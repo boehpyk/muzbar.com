@@ -63,6 +63,7 @@ final class PhoneNumberTest extends TestCase
         yield 'invalid UTF-8' => ["+4670\xC3"];
         yield 'full-width digits and plus' => ['＋４６７０１２３４５６７'];
         yield 'Arabic-Indic digits' => ['+٤٦٧٠١٢٣٤٥٦٧'];
+        yield 'ASCII country code then Arabic-Indic digits (a /u + \\d pattern lets these through)' => ['+46٧٠١٢٣٤٥٦٧'];
         yield 'trailing newline (/D)' => ["+46701234567\n"];
         yield 'trailing NUL is not trimmed' => ["+46701234567\0"];
         yield 'tab inside' => ["+46\t701234567"];

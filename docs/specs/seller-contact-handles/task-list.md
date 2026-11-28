@@ -51,7 +51,7 @@
 - [x] **T14:** `SearchIsolationTest` + `listing_seller_profile` (AC-19); confirm
       `ListingIsolationTest`, `IntendedActionRedirectTest`, `LoginOverlayMarkupTest` green
       (AC-20, AC-22).
-- [ ] **T15:** Mutations (a)–(q) from AC-23, each run and recorded in the commit message.
+- [x] **T15:** Mutations (a)–(q) from AC-23, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T16:** `CLAUDE.md` status entry + a short footgun block (*the public read joins on
