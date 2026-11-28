@@ -44,7 +44,7 @@
 ## Tests (qa)
 - [x] **T11:** Domain unit — `PhoneNumberTest`, `TelegramHandleTest`, `SellerProfileTest`
       (AC-1…AC-7).
-- [ ] **T12:** `SellerProfilePageTest` (from `Identity/ProfilePageTest`) — AC-8…AC-12, AC-21, the
+- [x] **T12:** `SellerProfilePageTest` (from `Identity/ProfilePageTest`) — AC-8…AC-12, AC-21, the
       409 race.
 - [ ] **T13:** `PublicListingTest` — AC-13…AC-18; rewrite the `seller_id` assertion to strip exactly
       `p.seller_id = l.seller_id` (AC-14); leave the account-row scan alone.
