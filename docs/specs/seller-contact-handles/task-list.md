@@ -29,7 +29,7 @@
       phone → Telegram → L-18; outside `holdSteady()` with the D6 comment).
 
 ## Infrastructure
-- [ ] **T5:** DBAL types `PhoneNumberType`, `TelegramHandleType` + `doctrine.yaml` registration.
+- [x] **T5:** DBAL types `PhoneNumberType`, `TelegramHandleType` + `doctrine.yaml` registration.
 - [ ] **T6:** `SellerProfile.orm.xml` + `DoctrineSellerProfileRepository` + `services.yaml` alias.
 - [ ] **T7:** `make migration.make` → `listing_seller_profile`; migrate dev + test; prove a second
       `make migration.make` is empty. (Same commit as T6 if the suite needs the table.)

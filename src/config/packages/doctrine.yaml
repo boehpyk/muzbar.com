@@ -71,6 +71,9 @@ doctrine:
             listing_category_id: App\Infrastructure\Listing\Persistence\Doctrine\Type\CategoryIdType
             listing_title: App\Infrastructure\Listing\Persistence\Doctrine\Type\ListingTitleType
             listing_description: App\Infrastructure\Listing\Persistence\Doctrine\Type\ListingDescriptionType
+            # Added by `seller-contact-handles` (ADR-0029): `SellerProfile`'s two handles.
+            listing_phone_number: App\Infrastructure\Listing\Persistence\Doctrine\Type\PhoneNumberType
+            listing_telegram_handle: App\Infrastructure\Listing\Persistence\Doctrine\Type\TelegramHandleType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
