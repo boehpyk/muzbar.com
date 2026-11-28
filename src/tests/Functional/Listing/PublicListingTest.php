@@ -256,8 +256,10 @@ final class PublicListingTest extends WebTestCase
         self::assertResponseStatusCodeSame(200);
         $onListings = array_values(array_filter($anonymous, static fn (string $q): bool => str_contains($q, 'listing_listing')));
         self::assertNotSame([], $onListings, 'The recorder saw no listing query, so "never seller_id" would pass vacuously.');
+        // ADR-0029 amends ADR-0021 d.10: the read joins on `seller_id` in exactly one predicate and
+        // still selects it nowhere — strip that one string, and nothing else may name it (AC-14).
         foreach ($anonymous as $query) {
-            self::assertStringNotContainsString('seller_id', $query);
+            self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
         }
 
         $this->signInAs('ann@example.com');
@@ -265,7 +267,7 @@ final class PublicListingTest extends WebTestCase
         self::assertResponseStatusCodeSame(200);
         foreach ($asSeller as $query) {
             if (str_contains($query, 'listing_')) {
-                self::assertStringNotContainsString('seller_id', $query);
+                self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
             }
         }
     }

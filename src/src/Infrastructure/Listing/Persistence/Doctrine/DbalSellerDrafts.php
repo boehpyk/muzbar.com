@@ -25,12 +25,18 @@ use Doctrine\DBAL\Connection;
  *
  * **`findPublished()` is the public page's read, and the one method here without a seller filter.**
  * It filters `status = 'published'` in SQL instead, and it **never selects `seller_id`**: the column
- * a page cannot leak is the one it never read (listing-publish D10, Constitution §8).
+ * a page cannot leak is the one it never read (listing-publish D10, Constitution §8). It **joins** on
+ * it, exactly once — the predicate `p.seller_id = l.seller_id`, never a select list, never PHP — to
+ * read the seller's contact handles, and each handle is gated by its own opt-in **in SQL**
+ * (`CASE WHEN p.phone_shown THEN p.phone END`): a handle the seller does not show never reaches PHP,
+ * so no template change can leak it (L-19, ADR-0021 d.10 as amended by ADR-0029). The join is
+ * `LEFT`: a seller with no profile row still has a page, with both handles null.
  *
  * `publishedAt` is an ISO 8601 string (`DATE_ATOM`), null for a listing that was never published.
  *
  * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: string, publishedAt: ?string}
- * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, publishedAt: string}
+ * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, publishedAt: string, phone: ?string, telegram: ?string}
+ * @phpstan-type ContactsRow array{phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool}
  */
 final readonly class DbalSellerDrafts
 {
@@ -103,14 +109,55 @@ final readonly class DbalSellerDrafts
             return null;
         }
 
-        // `published_at` is non-null for every published row (L-16, kept by the aggregate).
-        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: string}|false $row */
+        // `published_at` is non-null for every published row (L-16, kept by the aggregate). The
+        // handles ride this one statement (no second query); see the class docblock for why
+        // `seller_id` appears only in the ON predicate and the opt-in is a CASE, not a PHP `if`.
+        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: string, phone: ?string, telegram: ?string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT '.self::COLUMNS." FROM listing_listing WHERE id = :id AND status = 'published'",
+            "SELECT l.id, l.category_id, l.title, l.description, l.price_amount, l.price_currency, l.published_at,
+                    CASE WHEN p.phone_shown THEN p.phone END AS phone,
+                    CASE WHEN p.telegram_shown THEN p.telegram END AS telegram
+             FROM listing_listing l
+             LEFT JOIN listing_seller_profile p ON p.seller_id = l.seller_id
+             WHERE l.id = :id AND l.status = 'published'",
             ['id' => $listingId->toString()],
         );
 
-        return false === $row ? null : self::toRow($row) + ['publishedAt' => self::isoDate($row['published_at'])];
+        return false === $row ? null : self::toRow($row) + [
+            'publishedAt' => self::isoDate($row['published_at']),
+            'phone' => $row['phone'],
+            'telegram' => $row['telegram'],
+        ];
+    }
+
+    /**
+     * The seller's own contact channels, for the profile page's prefill — handles as stored (shown
+     * or not: the seller sees their own). No row (never saved) and a malformed id (answered without
+     * a query) both give the empty profile. DBAL, never the EntityManager: a GET reads, it does not
+     * load an aggregate it could flush (ADR-0015: no GET changes state).
+     *
+     * @return ContactsRow
+     */
+    public function contactsOf(string $sellerId): array
+    {
+        $none = ['phone' => null, 'showPhone' => false, 'telegram' => null, 'showTelegram' => false];
+
+        if (null === ($seller = self::sellerId($sellerId))) {
+            return $none;
+        }
+
+        /** @var array{phone: ?string, phone_shown: bool, telegram: ?string, telegram_shown: bool}|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT phone, phone_shown, telegram, telegram_shown FROM listing_seller_profile WHERE seller_id = :seller',
+            ['seller' => $seller->toString()],
+        );
+
+        return false === $row ? $none : [
+            'phone' => $row['phone'],
+            'showPhone' => $row['phone_shown'],
+            'telegram' => $row['telegram'],
+            'showTelegram' => $row['telegram_shown'],
+        ];
     }
 
     /**
