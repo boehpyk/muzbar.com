@@ -163,3 +163,13 @@ Recorded by the `listing-attribute-values` slice
 2. **The child table is unmapped and excluded by `doctrine.dbal.schema_filter`**, so it has no
    Doctrine safety net; its migration is hand-written and its shape is guarded by a test. An
    EntityManager flush alone persists none of it — the repository is the only writer.
+
+## Amendment, 2026-11-28 — a 1:1 aggregate of another context's root borrows that root's id
+
+Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md), decision 2).
+
+1. **`SellerProfile`'s identity is the `SellerId`** — mapped `<id name="sellerId" column="seller_id"
+   type="listing_seller_id">` with `<generator strategy="NONE"/>`, and its repository has no
+   `nextIdentity()`. When an aggregate exists at most once per root of another context, the PK *is*
+   the one-per-root rule; a surrogate UUID plus a unique column would be a column with no reader.
+2. Still no FK (ADR-0009). The first save is an INSERT that can race; a PK violation is the guard.

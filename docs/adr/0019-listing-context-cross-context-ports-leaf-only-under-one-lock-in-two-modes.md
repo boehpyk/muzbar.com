@@ -328,3 +328,13 @@ Recorded by the `listing-wizard` slice ([ADR-0027](./0027-symfony-ux-under-asset
    page's Details were rendered for, validated against the offered choices (invalid → empty on
    `/sell`, the stored category on edit). It is a UI fact; decision 5 is unchanged — the Domain still
    decides on `schemaOf()` read again under the lock, so a drift between morph and POST only refuses.
+
+## Amendment, 2026-11-28 — decision 5 binds writes of a `Listing`, not every write in the context
+
+Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md), decision 6).
+
+1. **"Every Listing write inside `holdSteady()`" now reads "every write of a `Listing` aggregate".**
+   The shared tree lock exists to keep L-2's fact true; `SellerProfile` writes read no Catalog fact
+   and run outside it. Calling the port from a handler with no catalog question would teach that the
+   lock is ritual. The rule stays uniform — per aggregate.
+2. **`SellerId` is now also a primary key** (`listing_seller_profile.seller_id`, ADR-0007 amendment).

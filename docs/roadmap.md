@@ -387,7 +387,7 @@ public state that a later slice must repair. Order is by dependency; the wizard 
 slices (7–9) have none on search and may be pulled forward. `/` stays the coming-soon stub throughout —
 launch is not a Phase 2 item.
 
-- [ ] `Search` context — **too big for one cycle, sliced:**
+- [x] `Search` context — **too big for one cycle, sliced:** *(closed 2026-11-28 — slices 1–4 done, the UI over them is item 7; what still touches Search is item 14's id filter on `SearchPort` and the item 15 benchmark re-run)*
   - [x] 1. `search-browse` — the `Search` context's first slice: `SearchPort` + `FacetedQuery` VO (in
         Search's own words — local id copies, ADR-0019) + the Postgres adapter, for **category subtree +
         choice and boolean facets + counts + paging, newest first**, published listings only. Consumer:
@@ -435,8 +435,8 @@ launch is not a Phase 2 item.
         **Done 2026-11-25** ([ADR-0026](./adr/0026-search-latency-proven-on-a-seeded-benchmark-database-on-the-box.md)). Box, 10 000 published: service p95 40–102 ms
         (B1–B8); 50 closed-loop clients **FAIL, CPU-bound** (p95 0.6–1.4 s at ~85 % of what 4 cores
         serve; slowest statement 57.5 ms; a 12-child FPM pool was 2 % slower). Owner re-read the
-        budget as **10 req/s arriving** (ADR-0026 amendment). **AC-10 deferred:** the 10 req/s box
-        re-run has not been made — due before `search-ui` (7), at the latest `phase2-gate` (15). No index, no
+        budget as **10 req/s arriving** (ADR-0026 amendment). **AC-10 met 2026-11-28:** the 10 req/s box
+        re-run **PASSED** (B1–B8 p95 46–97 ms, 0 dropped; image `fedc5f8`). No index, no
         promoted column. B9 (20 selections) is planner-bound — 1.4 s in `bind` — so **`/browse` is
         rate-limited, 30/min per IP**.
 - [x] 5. `public-styles` *(before the public search UI — `listing-publish` plan Q7)* — the public SCSS
@@ -471,7 +471,7 @@ launch is not a Phase 2 item.
       neither — a lazy Stimulus controller re-requests `/browse` itself, swaps `<main>` and pushes the
       response's canonical URL; one route, one response, one limiter token per update. 400 ms debounce,
       text on submit only, 429 stays. 0-result state with recovery links and the empty alert slot.
-      Merge waits on ADR-0026 AC-10 (the 10 req/s box re-run).
+      ADR-0026 AC-10 (the 10 req/s box re-run) met 2026-11-28 — PASS; merged as #41.
 - [ ] Seller contact channels *(before public launch — `listing-publish` plan Q4)* — the public listing
       page shows **no** seller data and no way to reach the seller. PRD §6: "explicitly preferred
       external channels" without exposing the email (Constitution §8). Each slice reverses

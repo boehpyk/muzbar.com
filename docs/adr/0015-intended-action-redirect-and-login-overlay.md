@@ -88,3 +88,11 @@ Symfony UX **Live Component** for the overlay. Implementing it surfaced four for
   — the only state-changing GETs (`/verify-email/{token}`, `/reset-password/{token}`) act on the
   token's owner, not the signed-in user. It makes one rule permanent: **no GET route may change state
   on behalf of the signed-in user.** (Recorded at `/verify`.)
+
+## Amendment, 2026-11-28 — `/profile` stops being a placeholder and moves to Listing
+
+Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md), decision 5). `/profile` is now the seller's
+contact form (`Infrastructure/Listing/Http/Controller/ProfileController`). Path, route name
+`app_profile`, `#[IsGranted('ROLE_USER')]`, the anchored `access_control` line and the layout's
+overlay link are unchanged, so this ADR's tests are untouched. **The accepted-risk rule binds it:**
+`GET /profile` writes nothing — a seller with no row gets an empty form and still has no row.
