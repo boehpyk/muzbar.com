@@ -20,9 +20,9 @@
 ## Domain — `Listing`
 - [x] **T1:** `PhoneNumber`, `TelegramHandle` + `InvalidPhoneNumber`, `InvalidTelegramHandle` (fixed
       messages). Settle plan Risk 1 (Telegram's `_`/`__` rules) by trying it.
-- [ ] **T2:** `SellerProfile` (`start()`, `changeContacts()` with L-18 before assignment, readers) +
+- [x] **T2:** `SellerProfile` (`start()`, `changeContacts()` with L-18 before assignment, readers) +
       `ContactChannelEmpty`; docblock with L-18…L-20.
-- [ ] **T3:** Port `SellerProfileRepository` (`find`, `save`).
+- [x] **T3:** Port `SellerProfileRepository` (`find`, `save`).
 
 ## Application
 - [ ] **T4:** `ChangeSellerContacts` (no defaults) + `ChangeSellerContactsHandler` (blank → null,
