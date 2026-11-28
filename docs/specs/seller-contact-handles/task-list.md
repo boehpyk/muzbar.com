@@ -42,7 +42,7 @@
       `rel="nofollow noopener"`, the empty sentence, the Q3 note) + `.listing-contact` styles.
 
 ## Tests (qa)
-- [ ] **T11:** Domain unit — `PhoneNumberTest`, `TelegramHandleTest`, `SellerProfileTest`
+- [x] **T11:** Domain unit — `PhoneNumberTest`, `TelegramHandleTest`, `SellerProfileTest`
       (AC-1…AC-7).
 - [ ] **T12:** `SellerProfilePageTest` (from `Identity/ProfilePageTest`) — AC-8…AC-12, AC-21, the
       409 race.
