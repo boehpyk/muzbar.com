@@ -477,9 +477,13 @@ launch is not a Phase 2 item.
       external channels" without exposing the email (Constitution §8). Each slice reverses
       `listing-publish`'s "the public read never selects `seller_id`" **for one named field only** —
       an ADR-0021 amendment, and `PublicListingTest`'s SQL assertion widened by exactly that field.
-  - [ ] 8. `seller-contact-handles` — phone and Telegram handle on the seller's profile (real content
+  - [x] 8. `seller-contact-handles` — phone and Telegram handle on the seller's profile (real content
         for the `/profile` placeholder, ADR-0015), opted in per channel, shown on their published
         listings. Validated as VOs (a Telegram handle is not free text).
+        **Done 2026-11-28** ([ADR-0029](./adr/0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md)):
+        `SellerProfile` in Listing keyed by `SellerId`; the public read `LEFT JOIN`s it on
+        `p.seller_id = l.seller_id` (never selected), each handle gated by a `CASE` in SQL; nothing
+        copied onto listings. 2574 tests; all AC-23 mutations bit.
   - [ ] 9. `ops-queue-age-readiness` *(devops; before the first new Phase 2 mail)* — teach
         `/health/ready` the age of the oldest `messenger_messages` row and the `failed` count, so a
         stopped worker stops looking healthy (infrastructure.md footgun #7, Phase 0 carry-over 2's

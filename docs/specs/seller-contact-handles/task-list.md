@@ -54,7 +54,7 @@
 - [x] **T15:** Mutations (a)–(q) from AC-23, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T16:** `CLAUDE.md` status entry + a short footgun block (*the public read joins on
+- [x] **T16:** `CLAUDE.md` status entry + a short footgun block (*the public read joins on
       `seller_id` once and never selects it; handles derived, never copied; `trim(' ')` not `trim()`;
       a new channel = VO + column pair + one `CASE`*); `docs/roadmap.md` item 8 ticked with a
       one-line summary; `FORboehpyk.md` chapter ("one person, two models"; the predicate that

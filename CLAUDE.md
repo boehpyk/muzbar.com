@@ -253,7 +253,20 @@ Docker Compose · Traefik · Nginx.
 > for `search-alert-subscribe` (13). Limit stays 30/min (Q2). All ten (a)–(j) mutations bit; 2461 tests.
 > [ADR-0028](./docs/adr/0028-search-page-enhanced-by-re-requesting-itself-the-url-is-the-state.md)
 > + ADR-0026/0027 amendments. AC-0 met: the 10 req/s box re-run **passed 2026-11-28**.
-> Next: `seller-contact-handles` (8).
+> `seller-contact-handles` (2026-11-28) — Phase 2 item 8 of 15: **one person, two models.** The
+> seller's phone and Telegram live on a new Listing aggregate, **`SellerProfile`**, whose id **is**
+> the `SellerId` (no `nextIdentity()`; the PK is L-20 — ADR-0007 amendment) — not on Identity's
+> `User`. **L-18** (shown ⇒ a handle) is the aggregate's, checked before assignment; **L-19** (a
+> handle shows on the seller's published listings while ticked) is one `CASE WHEN p.<ch>_shown` per
+> channel in `findPublished()`, which now `LEFT JOIN`s `listing_seller_profile` **on `seller_id`
+> and still never selects it** — the privacy test widened by exactly that predicate (ADR-0021
+> amendment). Handles are **derived, never copied**: un-ticking is one row update. `/profile` moved
+> to `Infrastructure/Listing` (same path/route; ADR-0015 amendment); profile writes run **outside
+> `holdSteady()`** (ADR-0019 d.5 now binds writes of a `Listing`). VOs are ASCII whitelists with
+> `/D`, no `/u`; the first-save PK race is a 409. All 18 (a)–(r) mutations bit; 2574 tests.
+> [ADR-0029](./docs/adr/0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md)
+> + ADR-0007/0009/0015/0019/0021 amendments.
+> Next: `ops-queue-age-readiness` (9).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy image check and the Phase 2 queue-age readiness item).
@@ -1069,6 +1082,25 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   query string — the controller pushes it.
 - **The compiled `controllers/search_controller-*.js` has its own Dockerfile `ls` and `deploy.yml`
   fetch** — app controllers follow ADR-0027's rule too. A new controller adds both.
+
+**Seller contact handles** ([ADR-0029](./docs/adr/0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md)):
+
+- **The public read names `seller_id` exactly once — in `p.seller_id = l.seller_id`.** Never in a
+  select list, a `WHERE`, or PHP. `PublicListingTest` strips that one string and asserts nothing
+  else names it. The opt-in is decided **in SQL** (`CASE WHEN p.phone_shown THEN p.phone END`),
+  never by a PHP `if` on a raw handle. `LEFT JOIN`: a seller with no row still has a page.
+- **Handles are derived, never copied** onto `listing_listing`. A sync job or a denormalised column
+  would make consent withdrawal late. Every public listing page now joins the table — migrate before
+  or with the code.
+- **`trim($raw, ' ')`, never `trim()`** — the default list eats `\0`, laundering `"bassmax\0"` into a
+  valid handle. Same reason the profile form has **`trim: false`** (Symfony's form trim strips
+  control characters). Regexes carry **`/D`** (else `$` matches before a trailing `\n`) and **no
+  `/u`** (ASCII whitelist refuses non-ASCII digits by construction).
+- **The profile form has `allow_extra_fields: true`** so a posted `seller_id` is ignored rather than
+  422-ing the save; the seller id comes **only** from the session (L-20).
+- **A new channel = a VO + a column pair + one `CASE`** in `findPublished()` + `contactsOf()`. Never a
+  domain event carrying a handle (PII in every listener and queue row).
+- **`listing_seller_profile` is on the erasure list** (ADR-0009 amendment); no FK, orphans possible.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):
