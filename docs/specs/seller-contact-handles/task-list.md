@@ -48,7 +48,7 @@
       409 race.
 - [x] **T13:** `PublicListingTest` — AC-13…AC-18; rewrite the `seller_id` assertion to strip exactly
       `p.seller_id = l.seller_id` (AC-14); leave the account-row scan alone.
-- [ ] **T14:** `SearchIsolationTest` + `listing_seller_profile` (AC-19); confirm
+- [x] **T14:** `SearchIsolationTest` + `listing_seller_profile` (AC-19); confirm
       `ListingIsolationTest`, `IntendedActionRedirectTest`, `LoginOverlayMarkupTest` green
       (AC-20, AC-22).
 - [ ] **T15:** Mutations (a)–(q) from AC-23, each run and recorded in the commit message.

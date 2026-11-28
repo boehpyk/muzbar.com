@@ -125,6 +125,22 @@ final class SearchIsolationTest extends TestCase
         self::assertSame([], $offences);
     }
 
+    /** seller-contact-handles AC-19: a handle is seller data, and Search never reads seller data (ADR-0023). */
+    public function testSearchInfrastructureNeverNamesTheSellerProfileTable(): void
+    {
+        $files = $this->phpFiles('Infrastructure/Search');
+        $offences = [];
+
+        foreach ($files as $file) {
+            if (str_contains($this->codeOf($file), 'listing_seller_profile')) {
+                $offences[] = $file->getFilename();
+            }
+        }
+
+        self::assertGreaterThan(0, \count($files), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertSame([], $offences);
+    }
+
     public function testTheSearchTemplateNeverNamesSellerData(): void
     {
         $template = \dirname(__DIR__, 4).'/templates/search/browse.html.twig';
