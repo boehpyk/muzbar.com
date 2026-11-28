@@ -25,7 +25,7 @@
 - [x] **T3:** Port `SellerProfileRepository` (`find`, `save`).
 
 ## Application
-- [ ] **T4:** `ChangeSellerContacts` (no defaults) + `ChangeSellerContactsHandler` (blank → null,
+- [x] **T4:** `ChangeSellerContacts` (no defaults) + `ChangeSellerContactsHandler` (blank → null,
       phone → Telegram → L-18; outside `holdSteady()` with the D6 comment).
 
 ## Infrastructure
