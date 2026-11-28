@@ -30,8 +30,8 @@
 
 ## Infrastructure
 - [x] **T5:** DBAL types `PhoneNumberType`, `TelegramHandleType` + `doctrine.yaml` registration.
-- [ ] **T6:** `SellerProfile.orm.xml` + `DoctrineSellerProfileRepository` + `services.yaml` alias.
-- [ ] **T7:** `make migration.make` → `listing_seller_profile`; migrate dev + test; prove a second
+- [x] **T6:** `SellerProfile.orm.xml` + `DoctrineSellerProfileRepository` + `services.yaml` alias.
+- [x] **T7:** `make migration.make` → `listing_seller_profile`; migrate dev + test; prove a second
       `make migration.make` is empty. (Same commit as T6 if the suite needs the table.)
 - [ ] **T8:** `DbalSellerDrafts::findPublished()` → plan D4's statement (`LEFT JOIN`, two `CASE`
       columns, `PublicRow` widened, docblock rewritten) + `contactsOf()`.
