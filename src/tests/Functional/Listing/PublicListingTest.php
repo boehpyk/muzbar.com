@@ -16,6 +16,8 @@ use App\Application\Catalog\Handler\DefineAttributeHandler;
 use App\Application\Catalog\Handler\EditAttributeHandler;
 use App\Application\Catalog\Handler\EditCategoryHandler;
 use App\Application\Catalog\Handler\RestoreAttributeHandler;
+use App\Application\Listing\Command\ChangeSellerContacts;
+use App\Application\Listing\Handler\ChangeSellerContactsHandler;
 use App\Domain\Catalog\Entity\Category;
 use App\Domain\Identity\Entity\User;
 use App\Domain\Listing\Entity\Listing;
@@ -40,6 +42,8 @@ use Symfony\Component\Uid\Uuid;
  * first page anyone but its author can see. Ann sells, Bob is another user; the fixture tree is the
  * spec's. Published D: "Fender Precision V", 1234.50 EUR, published at 2026-11-20 10:00:00 UTC, with
  * all five Electric details stored.
+ *
+ * seller-contact-handles AC-13 … AC-18: the opted-in handles on the same page, from the same statement.
  */
 final class PublicListingTest extends WebTestCase
 {
@@ -261,6 +265,7 @@ final class PublicListingTest extends WebTestCase
         foreach ($anonymous as $query) {
             self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
         }
+        self::assertCount(1, array_filter($anonymous, static fn (string $q): bool => str_contains($q, 'p.seller_id = l.seller_id')), 'The one permitted predicate is not in the listing statement, so the strip above proved nothing.');
 
         $this->signInAs('ann@example.com');
         $asSeller = $this->recordedGet($this->url($listing));
@@ -286,6 +291,19 @@ final class PublicListingTest extends WebTestCase
 
     #[DataProvider('viewers')]
     public function testADraftAWithdrawnListingAnUnknownIdAndAMalformedIdAreOneIdentical404(string $viewer): void
+    {
+        $this->assertTheFourNotFoundsAreOne($viewer);
+    }
+
+    #[DataProvider('viewers')]
+    public function testTheFourNotFoundsAreStillOneIdenticalPageWhenTheSellerHasAProfileRow(string $viewer): void
+    {
+        $this->storeContacts($this->ann, '+46 70 123 45 67', true, 'BassMax', true);
+
+        $this->assertTheFourNotFoundsAreOne($viewer);
+    }
+
+    private function assertTheFourNotFoundsAreOne(string $viewer): void
     {
         $draft = ListingFactory::new()->soldBy($this->ann)->inCategory($this->electric)->create();
         $withdrawn = ListingFactory::new()->soldBy($this->ann)->inCategory($this->electric)->withValues($this->requiredDetails())->withdrawn()->create();
@@ -376,6 +394,196 @@ final class PublicListingTest extends WebTestCase
         self::assertSame(1, substr_count($labelQueries[0], '?'), 'One stored option id, one placeholder: '.$labelQueries[0]);
         self::assertSame([], array_values(array_filter($sql, static fn (string $q): bool => 1 === preg_match('/FROM catalog_attribute_option\s+WHERE attribute_id/i', $q))), 'Something loaded an attribute\'s whole option list.');
         self::assertSame([['Wide brand', 'Brand 37']], $this->details($this->client->getCrawler()));
+    }
+
+    // ---------------------------------------------------------------- seller-contact-handles AC-13 … AC-18
+
+    private function storeContacts(User $seller, string $phone, bool $showPhone, string $telegram, bool $showTelegram): void
+    {
+        $handler = self::getContainer()->get(ChangeSellerContactsHandler::class);
+        self::assertInstanceOf(ChangeSellerContactsHandler::class, $handler);
+        $handler(new ChangeSellerContacts($seller->id()->toString(), $phone, $showPhone, $telegram, $showTelegram));
+    }
+
+    /**
+     * Ann saves her profile through the real page, signed in as her.
+     *
+     * @param array<string, string> $fields
+     *
+     * @return list<string> every SQL statement of the POST
+     */
+    private function saveProfileThroughThePage(array $fields): array
+    {
+        $page = $this->client->request('GET', '/profile');
+        $token = (string) $page->filter('input[name="form[_token]"]')->attr('value');
+
+        $pdo = $this->db->getNativeConnection();
+        self::assertInstanceOf(\PDO::class, $pdo);
+        QueryRecordingStatement::install($pdo);
+        try {
+            $this->client->request('POST', '/profile', ['form' => $fields + ['_token' => $token]]);
+        } finally {
+            $sql = QueryRecordingStatement::uninstall($pdo);
+        }
+        self::assertResponseStatusCodeSame(303);
+
+        return $sql;
+    }
+
+    public function testAnAnonymousVisitorSeesEachShownHandleAsALinkInTheContactSection(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', true, '@BassMax', true);
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertResponseStatusCodeSame(200);
+        $section = $page->filter('section.listing-contact');
+        self::assertCount(1, $section);
+        $phone = $section->filter('a[href="tel:+46701234567"]');
+        self::assertCount(1, $phone);
+        self::assertSame('+46701234567', trim($phone->text()));
+        $telegram = $section->filter('a[href="https://t.me/BassMax"]');
+        self::assertCount(1, $telegram);
+        self::assertSame('@BassMax', trim($telegram->text()));
+        self::assertSame('nofollow noopener', $telegram->attr('rel'));
+        self::assertSame('Contact details are provided by the seller; muzbar does not verify them.', trim($section->filter('p.listing-contact-note')->text()));
+        self::assertStringNotContainsString("hasn't shared", $section->text());
+    }
+
+    public function testAStoredButUnshownPhoneIsNowhereInThePageWhileTheShownTelegramIs(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', false, 'BassMax', true);
+
+        $this->client->request('GET', $this->url($listing));
+        $html = (string) $this->client->getResponse()->getContent();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('href="https://t.me/BassMax"', $html);
+        foreach (['+46701234567', '46701234567', '701234567', 'tel:'] as $phone) {
+            self::assertStringNotContainsString($phone, $html);
+        }
+    }
+
+    public function testAStoredButUnshownTelegramIsNowhereInThePageWhileTheShownPhoneIs(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', true, 'BassMax', false);
+
+        $this->client->request('GET', $this->url($listing));
+        $html = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringContainsString('href="tel:+46701234567"', $html);
+        self::assertStringNotContainsString('BassMax', $html);
+        self::assertStringNotContainsString('t.me', $html);
+    }
+
+    /**
+     * ADR-0029 amends ADR-0021 d.10: `seller_id` occurs only in `p.seller_id = l.seller_id`, and the
+     * select list names the two handle columns only through their two exact CASE expressions.
+     */
+    public function testTheStatementsNameSellerIdOnlyInTheJoinPredicateAndTheHandlesOnlyThroughTheirCaseExpressions(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', false, 'BassMax', true);
+
+        $anonymous = $this->recordedGet($this->url($listing));
+        self::assertResponseStatusCodeSame(200);
+        $this->signInAs('ann@example.com');
+        $asSeller = $this->recordedGet($this->url($listing));
+        self::assertResponseStatusCodeSame(200);
+
+        foreach ([$anonymous, $asSeller] as $statements) {
+            $withPredicate = array_values(array_filter($statements, static fn (string $q): bool => str_contains($q, 'p.seller_id = l.seller_id')));
+            self::assertCount(1, $withPredicate, 'Exactly one statement joins on the seller.');
+            foreach ($statements as $query) {
+                if (str_contains($query, 'listing_')) {
+                    self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
+                }
+            }
+
+            $listingStatement = preg_replace('/\s+/', ' ', $withPredicate[0]) ?? '';
+            $selectList = substr($listingStatement, 7, (int) strpos($listingStatement, ' FROM listing_listing l ') - 7);
+            self::assertStringStartsWith('SELECT l.id,', $listingStatement);
+            self::assertStringContainsString('CASE WHEN p.phone_shown THEN p.phone END', $selectList);
+            self::assertStringContainsString('CASE WHEN p.telegram_shown THEN p.telegram END', $selectList);
+            $remainder = str_replace(['CASE WHEN p.phone_shown THEN p.phone END AS phone', 'CASE WHEN p.telegram_shown THEN p.telegram END AS telegram'], '', $selectList);
+            self::assertStringNotContainsString('phone', $remainder, 'A handle column is selected outside its CASE: '.$selectList);
+            self::assertStringNotContainsString('telegram', $remainder, 'A handle column is selected outside its CASE: '.$selectList);
+            self::assertStringNotContainsString('seller_id', $selectList);
+        }
+    }
+
+    public function testUntickingAChannelOrClearingItRemovesItFromTheNextViewAndTheSaveTouchesNoListing(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', true, 'BassMax', true);
+        $this->signInAs('ann@example.com');
+        $this->client->request('GET', $this->url($listing));
+        self::assertStringContainsString('tel:+46701234567', (string) $this->client->getResponse()->getContent());
+
+        $untick = $this->saveProfileThroughThePage(['phone' => '+46 70 123 45 67', 'telegram' => 'BassMax', 'show_telegram' => '1']);
+
+        $page = $this->client->request('GET', $this->url($listing));
+        self::assertStringNotContainsString('46701234567', (string) $this->client->getResponse()->getContent());
+        self::assertCount(1, $page->filter('a[href="https://t.me/BassMax"]'));
+        self::assertNotSame([], $untick);
+        self::assertSame([], array_values(array_filter($untick, static fn (string $q): bool => str_contains($q, 'listing_listing'))), "The save touched listing_listing:\n".implode("\n", $untick));
+
+        $clear = $this->saveProfileThroughThePage(['phone' => '+46 70 123 45 67', 'telegram' => '']);
+
+        $page = $this->client->request('GET', $this->url($listing));
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('BassMax', $html);
+        self::assertStringNotContainsString('46701234567', $html);
+        self::assertStringContainsString("The seller hasn't shared a way to contact them yet.", $page->filter('section.listing-contact')->text());
+        self::assertCount(0, $page->filter('ul.listing-contact-channels'));
+        self::assertSame([], array_values(array_filter($clear, static fn (string $q): bool => str_contains($q, 'listing_listing'))));
+    }
+
+    public function testAPublishedListingWhoseSellerHasNoProfileRowIsStillA200WithTheNothingSharedSentence(): void
+    {
+        $listing = $this->publishedD();
+        self::assertSame(0, $this->db->fetchOne('SELECT count(*) FROM listing_seller_profile'));
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame("The seller hasn't shared a way to contact them yet.", trim($page->filter('section.listing-contact p')->first()->text()));
+        self::assertCount(0, $page->filter('ul.listing-contact-channels'));
+    }
+
+    public function testAListingWithNothingShownSaysSoEvenThoughHandlesAreStored(): void
+    {
+        $listing = $this->publishedD();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', false, 'BassMax', false);
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString("The seller hasn't shared a way to contact them yet.", $page->filter('section.listing-contact')->text());
+    }
+
+    public function testTheHandlesRideTheListingStatementAndAddNoStatement(): void
+    {
+        $lonely = CategoryFactory::createOne();
+        $bare = ListingFactory::new()->soldBy($this->ann)->inCategory($lonely)->published()->create();
+        $this->storeContacts($this->ann, '+46 70 123 45 67', true, 'BassMax', true);
+
+        $withoutValues = $this->recordedGet($this->url($bare));
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(3, $withoutValues, "Queries:\n".implode("\n", $withoutValues));
+        self::assertStringContainsString('tel:+46701234567', (string) $this->client->getResponse()->getContent());
+
+        $withValues = $this->budgetOf($this->publishedD());
+        self::assertStringContainsString('t.me/BassMax', (string) $this->client->getResponse()->getContent());
+
+        foreach ([$withoutValues, $withValues] as $statements) {
+            $profileStatements = array_values(array_filter($statements, static fn (string $q): bool => str_contains($q, 'listing_seller_profile')));
+            self::assertCount(1, $profileStatements, "Queries:\n".implode("\n", $statements));
+            self::assertStringContainsString('listing_listing', $profileStatements[0], 'The handles must ride the listing statement.');
+        }
     }
 
     // ---------------------------------------------------------------- AC-25

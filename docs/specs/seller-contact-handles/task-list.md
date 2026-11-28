@@ -46,7 +46,7 @@
       (AC-1…AC-7).
 - [x] **T12:** `SellerProfilePageTest` (from `Identity/ProfilePageTest`) — AC-8…AC-12, AC-21, the
       409 race.
-- [ ] **T13:** `PublicListingTest` — AC-13…AC-18; rewrite the `seller_id` assertion to strip exactly
+- [x] **T13:** `PublicListingTest` — AC-13…AC-18; rewrite the `seller_id` assertion to strip exactly
       `p.seller_id = l.seller_id` (AC-14); leave the account-row scan alone.
 - [ ] **T14:** `SearchIsolationTest` + `listing_seller_profile` (AC-19); confirm
       `ListingIsolationTest`, `IntendedActionRedirectTest`, `LoginOverlayMarkupTest` green
