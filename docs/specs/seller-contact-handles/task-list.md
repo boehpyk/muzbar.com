@@ -35,7 +35,7 @@
       `make migration.make` is empty. (Same commit as T6 if the suite needs the table.)
 - [x] **T8:** `DbalSellerDrafts::findPublished()` → plan D4's statement (`LEFT JOIN`, two `CASE`
       columns, `PublicRow` widened, docblock rewritten) + `contactsOf()`.
-- [ ] **T9:** Move `ProfileController` to `Infrastructure/Listing/Http/Controller/`; GET prefill,
+- [x] **T9:** Move `ProfileController` to `Infrastructure/Listing/Http/Controller/`; GET prefill,
       POST → handler, exception → field mapping, 409 on the PK race (`ponytail:` comment);
       `listing/profile.html.twig`; delete `identity/profile.html.twig`.
 - [ ] **T10:** `listing/show.html.twig` "Contact the seller" section (`tel:`, `https://t.me/`,

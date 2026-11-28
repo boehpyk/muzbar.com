@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Your seller profile{% endblock %}
+
+{% block body %}
+    <h1>Your seller profile</h1>
+
+    <p>Shown to anyone who opens one of your published listings. We never show your email address.</p>
+
+    {{ form_start(form) }}
+        {# Root errors: an invalid CSRF token and the first-save race (409) land on the form itself. #}
+        {{ form_errors(form) }}
+
+        <div class="profile-channel">
+            {{ form_row(form.phone) }}
+            {{ form_row(form.show_phone) }}
+            {# What is stored, not what was typed: it changes only on a successful save. #}
+            <p class="profile-channel-status">{{ shows_phone ? 'Shown on your published listings' : 'Not shown' }}</p>
+        </div>
+
+        <div class="profile-channel">
+            {{ form_row(form.telegram) }}
+            {{ form_row(form.show_telegram) }}
+            <p class="profile-channel-status">{{ shows_telegram ? 'Shown on your published listings' : 'Not shown' }}</p>
+        </div>
+
+        <button type="submit">Save</button>
+    {{ form_end(form) }}
+{% endblock %}

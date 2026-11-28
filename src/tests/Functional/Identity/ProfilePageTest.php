@@ -39,7 +39,7 @@ final class ProfilePageTest extends WebTestCase
         $crawler = $this->client->request('GET', '/profile');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSame('Profile', trim($crawler->filter('h1')->text()));
+        self::assertSame('Your seller profile', trim($crawler->filter('h1')->text()));
     }
 
     public function testThePageRendersNoEmailAndNoRole(): void
