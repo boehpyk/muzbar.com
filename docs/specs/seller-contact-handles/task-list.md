@@ -38,7 +38,7 @@
 - [x] **T9:** Move `ProfileController` to `Infrastructure/Listing/Http/Controller/`; GET prefill,
       POST → handler, exception → field mapping, 409 on the PK race (`ponytail:` comment);
       `listing/profile.html.twig`; delete `identity/profile.html.twig`.
-- [ ] **T10:** `listing/show.html.twig` "Contact the seller" section (`tel:`, `https://t.me/`,
+- [x] **T10:** `listing/show.html.twig` "Contact the seller" section (`tel:`, `https://t.me/`,
       `rel="nofollow noopener"`, the empty sentence, the Q3 note) + `.listing-contact` styles.
 
 ## Tests (qa)

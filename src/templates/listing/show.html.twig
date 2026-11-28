@@ -3,9 +3,10 @@
 {% block title %}{{ listing.title }}{% endblock %}
 
 {% block body %}
-    {# No seller data reaches this template, on purpose (PRD §6, Constitution §8): `findPublished()`
-       never selects `seller_id`, so there is nothing here to leak. Contact channels are their own
-       slice (listing-publish Q4). Unstyled semantic markup with stable class names (Q7). #}
+    {# No seller identity reaches this template, on purpose (PRD §6, Constitution §8): `findPublished()`
+       never selects `seller_id`. The only seller data here are the contact handles the seller chose
+       to show — each gated by its opt-in in SQL, so a handle that is not shown is null before PHP
+       ever sees it (L-19, ADR-0029). Unstyled semantic markup with stable class names (Q7). #}
     <article class="listing">
         <h1>{{ listing.title }}</h1>
         <p class="listing-price">{{ listing.price }} {{ listing.currency }}</p>
@@ -30,5 +31,23 @@
                 </dl>
             </section>
         {% endif %}
+
+        <section class="listing-contact">
+            <h2>Contact the seller</h2>
+            {% if listing.phone is null and listing.telegram is null %}
+                <p>The seller hasn't shared a way to contact them yet.</p>
+            {% else %}
+                <ul class="listing-contact-channels">
+                    {# Both values are canonical (`+` and digits; Telegram's username alphabet), and Twig escapes anyway. #}
+                    {% if listing.phone is not null %}
+                        <li><a href="tel:{{ listing.phone }}">{{ listing.phone }}</a></li>
+                    {% endif %}
+                    {% if listing.telegram is not null %}
+                        <li><a href="https://t.me/{{ listing.telegram }}" rel="nofollow noopener">@{{ listing.telegram }}</a></li>
+                    {% endif %}
+                </ul>
+            {% endif %}
+            <p class="listing-contact-note">Contact details are provided by the seller; muzbar does not verify them.</p>
+        </section>
     </article>
 {% endblock %}

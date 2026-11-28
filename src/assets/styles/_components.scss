@@ -191,6 +191,21 @@
     color: var(--faint);
 }
 
+.listing-contact {
+    margin-top: var(--space-5);
+}
+
+.listing-contact-channels {
+    padding: 0;
+    list-style: none;
+    font-size: var(--step-1);
+}
+
+.listing-contact-note {
+    color: var(--faint);
+    font-size: var(--step--1);
+}
+
 // ---------- the seller's pages (/sell, edit, your listings) ----------
 .listing-status {
     color: var(--muted);
