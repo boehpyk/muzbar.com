@@ -92,8 +92,11 @@ jobs:
             docker compose up -d app nginx
             # Stopped for the migration window rather than just restarted after it. The worker is the
             # one process that keeps executing application code while `migrate` runs, so leaving it up
-            # means old code writing against a schema that is changing under it. Messenger handles
-            # SIGTERM by finishing the message in flight, and mail is queued rather than lost.
+            # means old code writing against a schema that is changing under it. Mail is queued rather
+            # than lost — but the image has no `pcntl` (ADR-0010), so SIGTERM does NOT let Messenger
+            # finish the message in flight: a message being handled at the stop keeps its
+            # `delivered_at` and is not handed out again until the transport's `redeliver_timeout`
+            # (3600 s) has passed.
             docker compose stop messenger-worker
             docker compose exec -T app php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
             docker compose exec -T app php bin/console cache:clear
@@ -109,6 +112,18 @@ jobs:
                 exit 1
               fi
             done
+            # Right image is not enough: it must also STAY up. A worker crash-looping on boot (the
+            # ADR-0010 incident: EnvNotFoundException) is invisible to `/health/ready` while the queue
+            # is empty — `jobs.messenger.stale` needs a late message. Docker's restart backoff starts
+            # at 100 ms and a boot crash takes ~1 s, so a crash loop restarts several times in 15 s.
+            cid="$(docker compose ps -q messenger-worker)"
+            before="$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$cid")"
+            sleep 15
+            after="$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$cid")"
+            if [ "${before%% *}" != running ] || [ "$before" != "$after" ]; then
+              echo "::error::messenger-worker is not staying up ($before -> $after). docker compose logs messenger-worker"
+              exit 1
+            fi
 
       - name: Smoke check
         run: |
