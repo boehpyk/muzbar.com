@@ -116,6 +116,8 @@ jobs:
             # ADR-0010 incident: EnvNotFoundException) is invisible to `/health/ready` while the queue
             # is empty — `jobs.messenger.stale` needs a late message. Docker's restart backoff starts
             # at 100 ms and a boot crash takes ~1 s, so a crash loop restarts several times in 15 s.
+            # Ceiling: a worker that dies later than ~15 s after boot passes here; `stale` catches it
+            # once mail is 10 min late.
             cid="$(docker compose ps -q messenger-worker)"
             before="$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$cid")"
             sleep 15

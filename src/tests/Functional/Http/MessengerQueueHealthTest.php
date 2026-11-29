@@ -21,7 +21,7 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * Rows are written through the REAL `async` / `failed` transport services, so the table and queue
  * names are pinned to `messenger.yaml` rather than to a copy of them. No test here INSERTs by hand
  * and none UPDATEs a row: `available_at` / `delivered_at` are read back from what the transport wrote,
- * and the clock (a `FrozenClock`, whole seconds) is moved relative to them instead. The only raw SQL is
+ * and the clock (a `MovableClock`, whole seconds) is moved relative to them instead. The only raw SQL is
  * the read-back SELECT and AC-13's table rename, which is the failure being simulated.
  */
 final class MessengerQueueHealthTest extends WebTestCase

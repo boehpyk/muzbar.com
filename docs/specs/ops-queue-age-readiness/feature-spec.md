@@ -60,7 +60,7 @@ mail that depend on it.
 
 ## Acceptance criteria (the Definition of Done checklist)
 
-Tests: `MessengerQueueHealthTest` (functional, DAMA, `FrozenClock` swapped in as
+Tests: `MessengerQueueHealthTest` (functional, DAMA, `MovableClock` swapped in as
 `ChallengePruningHealthTest` does). Rows are written **through the real `messenger.transport.async`
 and `messenger.transport.failed` services**, never raw SQL, so the table and queue names are pinned
 to `messenger.yaml`, not to a copy of them.
