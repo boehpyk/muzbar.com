@@ -314,6 +314,7 @@ that 503s over it converts a hygiene problem into an outage, with Docker restart
 healthy container in a loop. It also keeps ADR-0010's genuinely open question — teaching
 `/health/ready` about queue depth — open and separate, rather than half-answering it in a slice about
 deleting rows.
+*(2026-11-29: answered by ADR-0010's `ops-queue-age-readiness` amendment — `jobs.messenger`, reported under this decision's rule.)*
 
 **Mechanism, for completeness, since these numbers are load-bearing but not architectural:** deletion
 proceeds in batches of 1000 per table, capped at 50 batches and 30 seconds of wall clock per run;

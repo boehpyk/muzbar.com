@@ -66,13 +66,13 @@ services:
     # between restarts — see infrastructure.md footgun #6) and Compose's restart policy brings it
     # straight back up, with no separate supervisord/systemd unit to install and monitor.
     #
-    # Watched consequence (ADR-0010): a stopped or crash-looping worker looks *exactly* like a
-    # healthy system to every check this stack has today. `/health/ready` probes Postgres and
-    # Redis, not queue depth — so this container can sit down silently and nothing here will turn
-    # red. Accepted for this slice; teaching `/health/ready` to notice a stale queue is Phase 2
-    # work — see ADR-0010's open question and the roadmap's Phase 2 entry. (This used to cite
-    # `docs/specs/identity-email-verification/technical-plan.md` Risks #2; that spec was retired
-    # once the slice shipped, so the citation now points at documents that outlive the slice.)
+    # Watched consequence (ADR-0010), now answered (ops-queue-age-readiness): a stopped or
+    # crash-looping worker used to look *exactly* like a healthy system. Two signals now see it:
+    # `/health/ready`'s `jobs.messenger.stale` turns true once a runnable mail has waited > 10 min
+    # (reported in the body, never a 503 — the status code still tracks only Postgres and Redis),
+    # and `deploy.yml` fails a deploy whose worker is not `running` or keeps restarting, which
+    # covers the empty-queue crash loop the age cannot show. Something must still *read* the
+    # field: the external monitor in docs/infrastructure.md's queue runbook.
     depends_on:
       postgres:
         condition: service_healthy

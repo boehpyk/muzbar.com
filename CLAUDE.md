@@ -266,10 +266,22 @@ Docker Compose · Traefik · Nginx.
 > `/D`, no `/u`; the first-save PK race is a 409. All 18 (a)–(r) mutations bit; 2574 tests.
 > [ADR-0029](./docs/adr/0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md)
 > + ADR-0007/0009/0015/0019/0021 amendments.
-> Next: `ops-queue-age-readiness` (9).
+> `ops-queue-age-readiness` (2026-11-29) — Phase 2 item 9 of 15, **zero Domain/Application code**
+> (the predicate that can be wrong is Messenger's, over Messenger's table — no aggregate owns it).
+> `/health/ready` gains `jobs.messenger = {stale, oldest_due_age_seconds, due, failed}` — **body only,
+> never the status code** (ADR-0012's rule). *Due* is the transport's own polling predicate
+> (`queue_name='default'`, `available_at <= now`, not held unless held > 3600 s); age runs from
+> **`available_at`**, never `created_at`. `stale` = age > 600 s **or unreadable** (a class constant,
+> no env var). One statement, no index, no migration. **Carry-over 4 closed: `failed` is never
+> pruned.** `deploy.yml` now fails unless the worker stays `running` with an unchanged
+> `RestartCount` across 15 s (the empty-queue crash loop). All 13 mutations bit; 2591 tests.
+> ADR-0010 amendment + ADR-0012 cross-reference. **Owner, after deploy:** an external keyword monitor
+> on `"messenger":{"stale":true` and the stop-the-worker hand-check (docs/infrastructure.md
+> §*Outgoing mail & the queue*).
+> Next: `seller-contact-relay` (10).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
-> failures (owned by the deploy image check and the Phase 2 queue-age readiness item).
+> failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
 
 ## Architecture — non-negotiable
 
@@ -624,8 +636,13 @@ make console cmd="muzbar:ops:sentry-check"                # then the same via `d
 
 **Async mail** ([ADR-0010](./docs/adr/0010-event-delivery-and-transactional-mail.md)): `SendEmailMessage`
 is routed to a Doctrine-backed `async` transport drained by the **`messenger-worker`** Compose
-service. Nothing is delivered while that container is down — and **a stopped worker looks exactly
-like a healthy system**, because `/health/ready` probes Postgres and Redis, not queue depth. Under
+service. Nothing is delivered while that container is down. **`/health/ready` reports it in the body only**
+(`jobs.messenger.stale`: oldest due mail > 600 s or unreadable) — the status stays 200, so only an
+external keyword monitor on `"messenger":{"stale":true` turns it into an alert (never a bare
+`"stale":true` — `challenge_pruning.stale` is true until its cron exists). **Changing `queue_name`,
+`table_name` or `redeliver_timeout` in `messenger.yaml` must change `HealthController::
+messengerStatus()`'s predicate too** — nothing else fails; `MessengerQueueHealthTest` writes through
+the real transports. **Never prune `failed`** — its rows are the undelivered mail. Under
 `APP_ENV=test` the same message is routed to `sync` so `MailerAssertionsTrait` works without a
 worker.
 

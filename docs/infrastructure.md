@@ -60,7 +60,7 @@ rails.
 | 4 | Bare `redis` hostname resolves to redis.com | intermittent cache failures / wrong host | Redis **password** + explicit Docker **network alias** |
 | 5 | Health check returns 200 because PHP runs | outages hidden behind a green check | Separate **liveness** (process up) from **readiness** (probe Postgres + Redis) |
 | 6 | PHP-FPM `max_children` / Doctrine hydration OOM | worker/app OOM under load on the shared box | Cap FPM children; partial hydration / batching in Doctrine; `--memory` on Messenger consume |
-| 7 | **Messenger worker stopped** (crashed, never restarted, wrong transport name) | mail simply never arrives; **every automated check stays green**, because `/health/ready` probes Postgres and Redis, not queue depth | `restart: unless-stopped` + `--time-limit=3600`; check `messenger_messages` depth and `messenger:failed:show` in the runbook below. Real fix (Phase 2): teach readiness about queue age |
+| 7 | **Messenger worker stopped** (crashed, never restarted, wrong transport name) | mail simply never arrives; **every automated check stays green**, because `/health/ready` probes Postgres and Redis, not queue depth | `restart: unless-stopped` + `--time-limit=3600`; **answered 2026-11-29** (`ops-queue-age-readiness`): `/health/ready`'s `jobs.messenger.stale` (oldest due mail > 10 min, body only — never the status code) read by an external monitor, plus a deploy check that the worker stays up. Runbook below |
 | 8 | Two dev containers sharing one live-mounted `var/cache/` | `require(var/cache/dev/ContainerXXXX/getSomeService.php): Failed to open stream` — a 500 on **every** route including the error page, from correct code with a green test suite | `docker-compose.dev.yml` gives `messenger-worker` an anonymous volume over `var/cache`. Prod is unaffected: no bind mount, so each container has its own `var/` |
 | 9 | `SENTRY_RELEASE` added to the box `.env` | every release reports as the same value, so Sentry cannot tell a regression from a still-open old bug — and nothing fails | `env_file:` outranks the image's `ENV`, so the baked git SHA is silently overridden. The release is **baked at build** (`ARG`/`ENV SENTRY_RELEASE`); never put it in `.env` or `.env.example` |
 
@@ -72,10 +72,14 @@ Traefik network pin, and blocks the commit (see [tooling.md](./tooling.md)).
 - `GET /health/live` → process is up (no dependency calls). For Docker/Traefik liveness.
 - `GET /health/ready` → actively probes Postgres (`SELECT 1`) and Redis (`PING`); returns per-check
   status and a non-200 if any dependency is down. Never a bare `return 'ok'`.
-- **What readiness does NOT cover, stated so nobody is surprised by it:** the `messenger-worker`
-  container. A worker that crashed an hour ago leaves `/health/ready` at 200, Traefik happy and
-  every uptime ping green, while no verification mail reaches anybody. Until readiness learns about
-  queue age (Phase 2), **the worker is monitored by the runbook below and by nothing else.**
+- **Its body also reports background work, and that part never changes the status code:**
+  `jobs.challenge_pruning` (ADR-0012) and `jobs.messenger` (ADR-0010, 2026-11-29 amendment). A
+  stopped worker or a stalled pruner is not a reason to stop serving traffic, and a 503 over one
+  would make the first Docker/Traefik healthcheck restart a healthy web container in a loop.
+- **The mail worker is now visible — but only to something that reads the body.** A worker that
+  stopped leaves the status at 200 and sets `jobs.messenger.stale: true` once the oldest waiting mail
+  is more than 10 minutes overdue. **With an empty queue there is no age**, so a dead worker shows
+  only after the next mail is 10 minutes late; the deploy covers the boot-crash case separately.
 
 ## Outgoing mail & the queue (runbook)
 
@@ -84,6 +88,7 @@ writes a `SendEmailMessage` into `messenger_messages` on `doctrine://default` an
 **`messenger-worker`** service drains it. Nothing is delivered while that container is down.
 
 ```bash
+curl -s localhost:8080/health/ready | jq .jobs.messenger  # the signal to trust (see below)
 docker compose ps messenger-worker                        # is it even up?
 docker compose logs messenger-worker --tail=50            # it exits hourly by design (--time-limit)
 make console cmd="messenger:failed:show"                  # exhausted retries land here
@@ -93,7 +98,67 @@ docker compose exec -T postgres psql -U "$DB_USERNAME" -d "$DB_DATABASE" \
   -c "select queue_name, count(*) from messenger_messages group by queue_name;"
 ```
 
-Three things to know before debugging:
+### Reading `jobs.messenger`
+
+```json
+"messenger": {"stale": false, "oldest_due_age_seconds": null, "due": 0, "failed": 0}
+```
+
+- **`due`** — mails a worker should have taken: on the `default` queue, `available_at` passed, and not
+  held by a live worker (a row held for > 3600 s counts again — a worker killed mid-send strands it,
+  and that is when the transport hands it out again). A delayed retry is **not** due until its
+  delay has passed. In a healthy system: 0, or a few for a second.
+- **`oldest_due_age_seconds`** — seconds since the oldest due mail became available (from
+  `available_at`, never `created_at`). `null` when nothing is due.
+- **`stale`** — `true` when that age is **> 600 s**, *or* when the table could not be read (then the
+  three numbers are `null`). **Act on it**: `docker compose ps messenger-worker`, its logs, restart it.
+- **`failed`** — mails that exhausted their retries. Each already reached Sentry as `critical`.
+  **Not part of `stale`, and never pruned** (ADR-0010 amendment, 2026-11-29): a `failed` row *is* the
+  undelivered mail and the only input `retry` has. Triage by hand:
+  ```bash
+  make console cmd="messenger:failed:show"            # what and why
+  # fix the cause (relay, template, config), then
+  make console cmd="messenger:failed:retry"           # or retry <id>
+  make console cmd="messenger:failed:remove <id>"     # mail that should never go (e.g. long expired link)
+  ```
+  A `failed` that only grows is a Sentry alert nobody acted on, not a database problem.
+
+### The external monitor (owner, once)
+
+Nothing in the stack polls `/health/ready`, so `stale` is accurate and unread until something does.
+Point a free external uptime monitor (keyword type) at `https://muzbar.com/health/ready` and alert
+when the body **contains** exactly:
+
+```
+"messenger":{"stale":true
+```
+
+**Never a bare `"stale":true`** — `jobs.challenge_pruning.stale` is `true` until the pruning cron is
+installed, so it would alert permanently. The key order is pinned by `MessengerQueueHealthTest`; keep
+the monitor's ordinary non-200 alert on too (Postgres/Redis). A 5-minute check interval is plenty.
+
+### The deploy proves the worker stays up
+
+After `up -d`, `deploy.yml` reads the worker's `State.Status` + `RestartCount`, waits 15 s, reads
+again, and fails unless both read `running` with the same count — the boot crash loop
+(`EnvNotFoundException`, ADR-0010) that an empty queue would hide. On failure:
+`docker compose logs messenger-worker`.
+
+### Post-deploy hand-check (once, after the first deploy of `ops-queue-age-readiness`)
+
+```bash
+curl -s https://muzbar.com/health/ready | jq .jobs.messenger   # expect stale:false, due:0
+docker compose stop messenger-worker      # hand-run compose needs MUZBAR_IMAGE (memory note)
+# register a throwaway account (or request a password reset), wait > 10 minutes
+curl -s https://muzbar.com/health/ready | jq .jobs.messenger   # expect stale:true, due ≥ 1, HTTP 200
+docker compose up -d messenger-worker     # watch it drain back to stale:false, due:0
+```
+
+| Date | stale:false before | stale:true while stopped | drained after | monitor alerted |
+|---|---|---|---|---|
+| — | | | | |
+
+### Three things to know before debugging
 
 - ✅ **`deploy.yml` used to never restart `messenger-worker` — fixed 2026-08-02.** For four releases
   the deploy did `docker compose pull app` and `docker compose up -d app nginx`, with the worker in
@@ -881,7 +946,7 @@ duration · count diff (empty, or each difference explained) · `migrations:up-t
   the `failed` transport). It does **not** see crash loops or pre-boot failures — see
   *Sentry (runbook)*.
 - Structured application logs to `storage/logs`, mounted out of the container.
-- Uptime ping against `/health/ready`.
+- Uptime ping against `/health/ready` — a **keyword** monitor on `"messenger":{"stale":true` (see *The external monitor* above), plus non-200.
 
 ## Environments
 

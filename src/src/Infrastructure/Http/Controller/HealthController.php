@@ -40,6 +40,25 @@ final class HealthController extends AbstractController
      */
     public const int PRUNING_STALE_AFTER_SECONDS = 10800;
 
+    /**
+     * How long the oldest *due* mail may wait before `/health/ready` calls the queue stale: 600 s.
+     *
+     * Longer than every benign pause — the worker's hourly `--time-limit` exit (seconds), the
+     * deploy's stop-migrate-start window (under two minutes), retry delays (1/2/4 s, and not due
+     * anyway) — and shorter than the shortest link any queued mail carries (password reset: 60
+     * minutes), so mail ten minutes late is already a user-visible failure. A class constant, not
+     * config: it has no per-environment value (tests move the clock, not the knob), and an env var
+     * would be a new boot-path input for a value that never changes. Compared strictly (`>`).
+     */
+    public const int MESSENGER_STALE_AFTER_SECONDS = 600;
+
+    /**
+     * The Doctrine transport's default `redeliver_timeout` (symfony/doctrine-messenger
+     * `Transport\Connection::DEFAULT_OPTIONS`); the `async` DSN in `messenger.yaml` does not set it.
+     * A row a worker claimed longer ago than this is handed out again — so it is due again here too.
+     */
+    private const int MESSENGER_REDELIVER_TIMEOUT_SECONDS = 3600;
+
     #[Route('/health/live', name: 'health_live', methods: ['GET'])]
     public function live(): JsonResponse
     {
@@ -75,6 +94,7 @@ final class HealthController extends AbstractController
                         $resetRequests,
                         $clock,
                     ),
+                    'messenger' => $this->messengerStatus($db, $clock),
                 ],
             ],
             $ready ? JsonResponse::HTTP_OK : JsonResponse::HTTP_SERVICE_UNAVAILABLE,
@@ -118,12 +138,10 @@ final class HealthController extends AbstractController
      * guards are per-reading rather than one around the lot so that a Redis outage does not also
      * hide the backlog, which is the number that matters most precisely when something is down.
      *
-     * WHAT THIS DELIBERATELY DOES NOT DO. ADR-0010 left a genuinely open question — teaching
-     * `/health/ready` about Messenger queue depth, after a session in which `messenger-worker`
-     * crash-looped while this endpoint reported 200 throughout. That question stays **open and
-     * separate**. Answering half of it here, in a slice about deleting rows, would leave the
-     * repository with one background job observable and another not, and a precedent that looked
-     * like the question had been settled.
+     * WHAT THIS DELIBERATELY DOES NOT DO. It says nothing about the mail queue. ADR-0010's open
+     * question — `messenger-worker` crash-looped while this endpoint reported 200 throughout — was
+     * kept out of this slice on purpose and answered by its own: see `messengerStatus()`, which
+     * applies the same report-never-gate rule to the other background job.
      *
      * @return array{last_run: string|null, age_seconds: int|null, overdue_verification: int|null, overdue_reset: int|null, stale: bool}
      */
@@ -192,6 +210,92 @@ final class HealthController extends AbstractController
         } catch (\Throwable) {
             // Same reasoning as above: Postgres being down already fails `checks.postgres` and
             // turns the response into a 503. It must not additionally turn it into a 500.
+        }
+
+        return $status;
+    }
+
+    /**
+     * Whether a worker is draining the `async` transport — **reported, never gated on**, for the
+     * same reason as `challengePruningStatus()`: a stopped worker does not stop this container from
+     * serving, and a 503 would restart a healthy web container without restarting the worker.
+     *
+     * "Due" is the transport's own polling predicate, verbatim (symfony/doctrine-messenger
+     * `Transport\Connection::createAvailableMessagesQueryBuilder()`): on the queue, `available_at`
+     * reached, and not held by a worker — or held longer than the redeliver timeout, i.e. stranded
+     * by a worker killed mid-handle. Age is measured from `available_at`, never `created_at`: a
+     * delayed retry cannot be late before it is allowed to run. So `stale` means exactly "a message
+     * a worker would take right now has waited more than ten minutes".
+     *
+     * An empty queue has no age, so a worker crash-looping on boot is invisible here until the
+     * first mail is late; `deploy.yml` catches that case at the deploy that causes it.
+     *
+     * `stale` starts `true` and is only argued down, as in `challengePruningStatus()`: a failed read
+     * reports `{stale: true, nulls}` — "could not read" is never "healthy". Key order is contract:
+     * the external monitor matches the substring `"messenger":{"stale":true`.
+     *
+     * @return array{stale: bool, oldest_due_age_seconds: int|null, due: int|null, failed: int|null}
+     */
+    private function messengerStatus(Connection $db, Clock $clock): array
+    {
+        $status = [
+            'stale' => true,
+            'oldest_due_age_seconds' => null,
+            'due' => null,
+            'failed' => null,
+        ];
+
+        try {
+            // The transport writes `available_at`/`delivered_at` as UTC wall time into
+            // `timestamp without time zone` columns, so both sides of every comparison are UTC.
+            $utc = new \DateTimeZone('UTC');
+            $now = $clock->now()->setTimezone($utc);
+            $redeliverBefore = $now->modify(\sprintf('-%d seconds', self::MESSENGER_REDELIVER_TIMEOUT_SECONDS));
+
+            // One statement over a near-empty table (ack/reject DELETE the row), so no index and
+            // no second query. Literals and their source — change them together with messenger.yaml:
+            //   messenger_messages — the transport's default `table_name` (no DSN sets it);
+            //   'default'          — `async`'s default `queue_name` (its DSN sets none);
+            //   'failed'           — `failed`'s DSN: `doctrine://default?queue_name=failed`.
+            $row = $db->fetchAssociative(
+                <<<'SQL'
+                    SELECT MIN(available_at) FILTER (WHERE queue_name = 'default' AND available_at <= :now
+                               AND (delivered_at IS NULL OR delivered_at < :redeliver_before)) AS oldest_due,
+                           COUNT(*) FILTER (WHERE queue_name = 'default' AND available_at <= :now
+                               AND (delivered_at IS NULL OR delivered_at < :redeliver_before)) AS due,
+                           COUNT(*) FILTER (WHERE queue_name = 'failed') AS failed
+                      FROM messenger_messages
+                    SQL,
+                [
+                    'now' => $now->format('Y-m-d H:i:s'),
+                    'redeliver_before' => $redeliverBefore->format('Y-m-d H:i:s'),
+                ],
+            );
+
+            // pdo_pgsql returns `bigint` counts as PHP ints; anything else is a read we do not
+            // understand, which reports as unreadable rather than as a guessed number.
+            if (false === $row || !\is_int($row['due']) || !\is_int($row['failed'])) {
+                return $status;
+            }
+
+            $age = null;
+            if (\is_string($row['oldest_due'])) {
+                // Parsed as UTC explicitly: the column has no zone, and the default timezone would
+                // shift every age by the server's UTC offset.
+                $oldestDue = new \DateTimeImmutable($row['oldest_due'], $utc);
+                $age = $now->getTimestamp() - $oldestDue->getTimestamp();
+            }
+
+            $status = [
+                'stale' => null !== $age && $age > self::MESSENGER_STALE_AFTER_SECONDS,
+                'oldest_due_age_seconds' => $age,
+                'due' => $row['due'],
+                'failed' => $row['failed'],
+            ];
+        } catch (\Throwable) {
+            // Swallowed on purpose, as in `challengePruningStatus()`: an unreadable table must not
+            // turn the one endpoint that answers while things are wrong into a 500. `$status` is
+            // still the stale-by-default shape.
         }
 
         return $status;

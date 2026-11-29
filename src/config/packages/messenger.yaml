@@ -21,6 +21,12 @@ framework:
         failure_transport: failed
 
         transports:
+            # COUPLED TO `HealthController::messengerStatus()` (ops-queue-age-readiness). Its query
+            # mirrors the Doctrine transport's polling predicate with these defaults spelled out:
+            # table `messenger_messages`, `async` on queue `default`, `failed` on queue `failed`,
+            # `redeliver_timeout` 3600 s. Setting `table_name`, `queue_name` or `redeliver_timeout`
+            # on either DSN here must change that predicate too, or `jobs.messenger` silently reads
+            # the wrong rows.
             # `doctrine://default`, NOT Redis — a constraint respected rather than a preference
             # (ADR-0010 decision 4). Messenger's Redis transport requires `ext-redis`, which this
             # image does not have; slice 1 reaches Redis through `predis/predis`, which the
