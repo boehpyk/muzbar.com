@@ -153,3 +153,41 @@ password-changed listener's two logs — now reaches Sentry through one Monolog 
 what finally makes window (iii) visible; retries (`warning`) are deliberately not. **Still not
 covered:** a stopped or crash-looping worker raises no error to report; that stays with the Phase 2
 queue-age readiness item.
+
+## Amendment, 2026-11-29 — the stopped worker is reported (`ops-queue-age-readiness`)
+
+The "a stopped worker looks exactly like a healthy system" consequence, and the deferred question of
+teaching `/health/ready` about the queue, are answered. Decisions 1–2 stand.
+
+1. **`/health/ready` reports `jobs.messenger = {stale, oldest_due_age_seconds, due, failed}`, in its
+   body only.** The HTTP status stays decided by Postgres and Redis — ADR-0012 decision 7's
+   report-not-gate rule, applied unchanged. A stopped worker does not make the web container unable
+   to serve, and the first Docker/Traefik healthcheck pointed at a gating field would restart a
+   healthy web container in a loop without ever restarting the worker.
+2. **"Due" is the transport's own polling predicate, and age runs from `available_at`.** A row is due
+   when `queue_name = 'default' AND available_at <= now AND (delivered_at IS NULL OR delivered_at <
+   now − 3600 s)` — verbatim from `doctrine-messenger`'s `Connection` (7.4.23; `redeliver_timeout`
+   default, which our DSN does not set). `created_at` would make a delayed retry look late before it
+   may run; excluding held rows keeps a live worker's message out, while the redeliver arm counts a
+   row stranded by a killed worker (no `pcntl`) at the moment the transport would hand it out again.
+   `messenger.yaml` carries a comment: a change to `queue_name`, `table_name` or `redeliver_timeout`
+   there must change the probe.
+3. **`stale` = oldest due age > 600 s, or the read failed.** A class constant
+   (`HealthController::MESSENGER_STALE_AFTER_SECONDS`), not an env var: it has no per-environment
+   value, and an env var would be a new boot-path input for nothing. 600 s outlasts every benign
+   pause (the hourly `--time-limit` exit, the deploy's stop-migrate-start window) and is shorter
+   than the shortest link a mail carries (password reset, 60 min). The endpoint logs nothing: a log
+   line from a probe fires only when something polls it. The steady-state reader is an **external
+   uptime monitor** matching the exact substring `"messenger":{"stale":true` (never a bare
+   `"stale":true` — `challenge_pruning.stale` is `true` until its cron is installed).
+4. **Phase 0 carry-over 4 (`messenger_messages` / `failed` growth) is closed by decision: nothing is
+   pruned.** `async` rows are deleted on ack, so the table grows only when the worker stops — which
+   decision 3 now reports. `failed` rows are the undelivered mail itself and the only input to
+   `messenger:failed:retry`; each already reached Sentry as `critical`. A clock-based prune would
+   delete undelivered mail silently, the opposite of "land somewhere inspectable". Triage is manual:
+   `messenger:failed:show` → fix → `retry`, or `messenger:failed:remove <id>`.
+5. **An empty queue has no age, so the deploy proves the worker stays up.** `deploy.yml` reads the
+   worker's `State.Status` and `RestartCount`, waits 15 s, reads again, and fails unless both reads
+   are `running` and unchanged — the boot crash loop this ADR's incident recorded. Between deploys, a
+   worker that dies with an empty queue is visible only once the first mail is 10 minutes late:
+   accepted.
