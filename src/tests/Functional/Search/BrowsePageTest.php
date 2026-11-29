@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Search;
 
+use App\Application\Listing\Command\ChangeSellerContacts;
+use App\Application\Listing\Handler\ChangeSellerContactsHandler;
 use App\Domain\Catalog\ValueObject\CategoryName;
 use App\Domain\Catalog\ValueObject\CategorySlug;
 use App\Tests\Factory\AttributeFactory;
@@ -165,6 +167,29 @@ final class BrowsePageTest extends WebTestCase
         );
         self::assertSame('1 listing', trim($page->filter('section.search-results > p')->first()->text()));
         self::assertSame($this->listingP1b, basename((string) $page->filter('li.search-hit a')->attr('href')));
+    }
+
+    /** seller-contact-handles AC-19: a seller's shown handles are on the listing page and nowhere in Search. */
+    public function testASellersShownHandlesAppearNeitherInBrowseNorInItsStatements(): void
+    {
+        $sellerId = $this->db->fetchOne('SELECT seller_id FROM listing_listing LIMIT 1');
+        self::assertIsString($sellerId);
+        $handler = self::getContainer()->get(ChangeSellerContactsHandler::class);
+        self::assertInstanceOf(ChangeSellerContactsHandler::class, $handler);
+        $handler(new ChangeSellerContacts($sellerId, '+46 70 123 45 67', true, 'BassMaxUnique', true));
+        $this->client->request('GET', '/listings/'.$this->listingP1);
+        self::assertStringContainsString('BassMaxUnique', (string) $this->client->getResponse()->getContent(), 'Control: the handles are public on the listing page.');
+
+        $sql = $this->recordedGet($this->browseUrl(['category' => $this->guitars->id()->toString()]));
+        $html = (string) $this->client->getResponse()->getContent();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertStringContainsString('Fender', $html, 'Control: the page rendered its hits.');
+        foreach (['BassMaxUnique', '+46701234567', '46701234567', 'tel:', 't.me'] as $handle) {
+            self::assertStringNotContainsString($handle, $html);
+        }
+        self::assertNotSame([], $this->searchStatements($sql));
+        self::assertSame([], array_values(array_filter($sql, static fn (string $q): bool => str_contains($q, 'listing_seller_profile'))));
     }
 
     public function testEachHitLinksTheListingWithTitlePriceAndDate(): void

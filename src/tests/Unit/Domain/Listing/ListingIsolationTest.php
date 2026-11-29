@@ -129,6 +129,17 @@ final class ListingIsolationTest extends TestCase
         );
     }
 
+    /** seller-contact-handles AC-20: the profile table belongs to Listing's Infrastructure alone — not Search (AC-19), not Identity. */
+    public function testTheSellerProfileTableIsNamedOnlyUnderListingInfrastructure(): void
+    {
+        $sources = $this->sourceWithoutComments();
+        $hits = $this->filesMatching($sources, '/\blisting_seller_profile\b/');
+
+        self::assertGreaterThan(0, \count($sources), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertNotSame([], $hits, 'The scan never found the table at all, so "only under Listing" proves nothing.');
+        self::assertSame([], array_values(array_filter($hits, static fn (string $path): bool => !str_starts_with($path, 'Infrastructure/Listing/'))));
+    }
+
     public function testTheCatalogAttributeTablesAreNamedOnlyUnderCatalogInfrastructure(): void
     {
         $sources = $this->sourceWithoutComments();

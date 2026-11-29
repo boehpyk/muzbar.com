@@ -288,3 +288,10 @@ aggregate but a row the database derives from one listing, written only by a tri
 means the derivation dies with its source. Decision 4's re-diff concern does not apply, because
 `schema_filter` hides the referencing table from Doctrine (AC-8: `doctrine:schema:update` reports
 nothing). `ListingSchemaTest` now admits exactly this one FK and no other.
+
+## Amendment, 2026-11-28 — erasure's list gains `listing_seller_profile`
+
+Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md)). The row (phone, Telegram username, consent
+flags) is personal data the seller chose to publish, keyed by the user's id with no FK. The
+GDPR-erasure design deletes it with the account; an orphan shows nothing (no published listing
+joins it once the listings are gone) but must not be kept.

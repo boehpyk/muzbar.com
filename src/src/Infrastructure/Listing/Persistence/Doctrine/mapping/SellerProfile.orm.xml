@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Doctrine mapping for `SellerProfile`: how a buyer reaches a seller (ADR-0029).
+
+    ADR-0007 applies, with its 2026-11-28 amendment: a 1:1 aggregate of another context's root
+    borrows that root's id. The primary key IS `seller_id` (L-20, "one profile per seller", is the
+    key, not a rule), minted by Identity, so `<generator strategy="NONE"/>` and no `nextIdentity()`.
+    No FK to `identity_user` (ADR-0009 d.4); the erasure design deletes the row with the account.
+
+    No CHECK for L-18 (`shown ⇒ handle ≠ null`): the aggregate is the only writer, and a hand-written
+    CHECK on a mapped table is a re-diff risk (ADR-0021 d.8). No index beyond the primary key: the
+    public read's join and the profile page's prefill are both PK lookups.
+
+    The handles are read publicly ONLY through `DbalSellerDrafts::findPublished()`, gated in SQL by
+    the `*_shown` columns (L-19). They are never copied onto `listing_listing`.
+
+    A later save is NOT a flush: `DoctrineSellerProfileRepository::save()` writes these four columns
+    by hand in one UPDATE (L-18 under two tabs). A new field here must be added there too.
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Listing\Entity\SellerProfile" table="listing_seller_profile">
+
+        <id name="sellerId" type="listing_seller_id" column="seller_id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <!-- Lengths mirror `PhoneNumber::MAX_LENGTH` and `TelegramHandle::MAX_LENGTH`. -->
+        <field name="phone" column="phone" type="listing_phone_number" length="16" nullable="true"/>
+        <field name="phoneShown" column="phone_shown" type="boolean" nullable="false"/>
+        <field name="telegram" column="telegram" type="listing_telegram_handle" length="32" nullable="true"/>
+        <field name="telegramShown" column="telegram_shown" type="boolean" nullable="false"/>
+
+    </entity>
+
+</doctrine-mapping>

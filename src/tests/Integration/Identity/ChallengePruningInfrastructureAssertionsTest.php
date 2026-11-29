@@ -84,6 +84,13 @@ final class ChallengePruningInfrastructureAssertionsTest extends KernelTestCase
             'identity_password_reset_request' => 'idx_identity_password_reset_request_expires_at',
         ] as $table => $index) {
             $connection = $this->seededConnection($table);
+            // The overdue tail is 50 rows and the LIMIT is 1000, so sorting 50 rows after a bitmap scan is a
+            // legitimate plan whose cost against the ordered index scan moves with the table's dead-tuple
+            // bloat (earlier tests' rolled-back rows) — it flaked once. This assertion is about *usability*:
+            // that `ORDER BY expires_at` can be answered in index order, with no Sort. Taking the bitmap
+            // plan off leaves exactly that choice (an ordered Index Scan, or a Seq Scan + Sort that the
+            // assertions below still reject). SET LOCAL dies with DAMA's rollback.
+            $connection->executeStatement('SET LOCAL enable_bitmapscan = off');
 
             $planText = $this->planTextOf($connection->fetchAllAssociative(\sprintf(
                 "EXPLAIN SELECT id FROM %s WHERE expires_at < now() - interval '30 days' ORDER BY expires_at LIMIT 1000",

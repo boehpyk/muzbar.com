@@ -195,7 +195,7 @@ final class LoginOverlayMarkupTest extends WebTestCase
         self::assertSame('http://localhost/profile', $this->client->getResponse()->headers->get('Location'));
         $this->client->followRedirect();
         self::assertResponseStatusCodeSame(200);
-        self::assertSelectorTextSame('h1', 'Profile');
+        self::assertSelectorTextSame('h1', 'Your seller profile');
     }
 
     private function signInFromTheForm(): void

@@ -316,3 +316,15 @@ Recorded by the `listing-wizard` slice ([ADR-0027](./0027-symfony-ux-under-asset
 3. **`/sell` may publish too:** `DraftListingHandler` drafts and publishes in one `holdSteady()`
    transaction (a refused publish leaves no row), releases `ListingPublished` inside and dispatches it
    after `holdSteady()` returns — decision 5's shape, now on a second handler.
+
+## Amendment, 2026-11-28 — the public read joins on `seller_id` once; it still never selects it
+
+Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact-handles-a-seller-profile-in-listing-derived-on-the-public-read.md), decisions 3–4). **Amends decision 10.**
+
+1. `findPublished()` gains `LEFT JOIN listing_seller_profile p ON p.seller_id = l.seller_id` and two
+   select-list columns, `CASE WHEN p.phone_shown THEN p.phone END` and `CASE WHEN p.telegram_shown
+   THEN p.telegram END`. Consent is decided in SQL; PHP never holds an unshown handle.
+2. **`seller_id` occurs exactly once, in that predicate** — never in a select list, never in PHP.
+   `PublicListingTest` strips that one string and asserts no statement still names `seller_id`.
+   Listing-publish AC-22's `identity_user` row scan is unchanged.
+3. Statement count unchanged (the handles ride the listing statement; the join is a PK lookup).
