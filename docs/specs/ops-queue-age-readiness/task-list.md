@@ -31,9 +31,9 @@
 - [x] **T4:** `docker-compose.yml`: worker comment — watched consequence answered.
 
 ## Tests (qa)
-- [ ] **T5:** `src/tests/Functional/Http/MessengerQueueHealthTest.php` — AC-1…AC-14.
-- [ ] **T6:** Run mutations AC-18 (a)–(m); record which test bit each in the commit message.
-- [ ] **T7:** Hand-check AC-15 in the dev stack (fail + pass outputs for the PR).
+- [x] **T5:** `src/tests/Functional/Http/MessengerQueueHealthTest.php` — AC-1…AC-14.
+- [x] **T6:** Run mutations AC-18 (a)–(m); record which test bit each in the commit message.
+- [x] **T7:** Hand-check AC-15 in the dev stack (fail + pass outputs for the PR).
 
 ## Docs
 - [ ] **T8:** infrastructure.md — footgun #7 row, *Health checks*, queue runbook (`jq .jobs.messenger`,
