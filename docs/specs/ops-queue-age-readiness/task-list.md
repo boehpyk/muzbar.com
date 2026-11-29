@@ -12,7 +12,7 @@
 - Test rows go **through the real transports**, never raw `INSERT`s (pins table/queue names).
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → dated **ADR-0010 amendment** (plan D2–D4, D7, D8; carry-over 4 decided) + a
+- [x] **T0:** `/adr` → dated **ADR-0010 amendment** (plan D2–D4, D7, D8; carry-over 4 decided) + a
       one-line cross-reference in ADR-0012. No code.
 
 ## Domain
@@ -36,7 +36,7 @@
 - [x] **T7:** Hand-check AC-15 in the dev stack (fail + pass outputs for the PR).
 
 ## Docs
-- [ ] **T8:** infrastructure.md — footgun #7 row, *Health checks*, queue runbook (`jq .jobs.messenger`,
+- [x] **T8:** infrastructure.md — footgun #7 row, *Health checks*, queue runbook (`jq .jobs.messenger`,
       reading `stale`/`due`/`failed`, `failed` triage: show → retry / remove, the external monitor and
       its exact keyword), the post-deploy hand-check log.
 - [ ] **T9:** roadmap (item 9 done; carry-over 2 remainder and carry-over 4 closed), CLAUDE.md status
