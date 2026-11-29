@@ -39,7 +39,7 @@
 - [x] **T8:** infrastructure.md — footgun #7 row, *Health checks*, queue runbook (`jq .jobs.messenger`,
       reading `stale`/`due`/`failed`, `failed` triage: show → retry / remove, the external monitor and
       its exact keyword), the post-deploy hand-check log.
-- [ ] **T9:** roadmap (item 9 done; carry-over 2 remainder and carry-over 4 closed), CLAUDE.md status
+- [x] **T9:** roadmap (item 9 done; carry-over 2 remainder and carry-over 4 closed), CLAUDE.md status
       + any new footgun, FORboehpyk.md (the slice's story: why a health check that can't fail the
       health check is still the fix, and why `available_at` not `created_at`).
 

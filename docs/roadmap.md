@@ -58,7 +58,9 @@ Stand up the skeleton the SDLC assumes. No product features yet.
 > 2. ~~Sentry, deliberately deferred to the first Identity slice (see above).~~
 >    **CLOSED 2026-11-13** by `observability-sentry` ([ADR-0013](./adr/0013-error-tracking-hosted-sentry-one-capture-path.md)): one Monolog capture path,
 >    scrubbed before send, proven by tests. The DSN is set by the owner at first deploy (task T15).
->    **Remainder, not closed:** crash loops and pre-boot failures never reach Sentry — a worker that
+>    **Remainder CLOSED 2026-11-29** by `ops-queue-age-readiness`: `/health/ready` reports
+>    `jobs.messenger.stale` and the deploy fails on a worker that does not stay up (ADR-0010 amendment).
+>    The original remainder: crash loops and pre-boot failures never reach Sentry — a worker that
 >    dies before the kernel boots, or is simply stopped, still looks like a healthy system. That is
 >    owned by the Phase 2 queue-age readiness item (infrastructure.md footgun #7) and the deploy's
 >    image check. History below is kept as the record of why it was due.
@@ -100,7 +102,10 @@ Stand up the skeleton the SDLC assumes. No product features yet.
 >    changed. **The lesson: when deferring a known bug, check what the *next* slice does, not what the
 >    stated trigger condition says.** A trigger condition is a guess made before the work that meets
 >    it.
-> 4. **`messenger_messages` and the `failed` queue still grow without bound.** They are Messenger's
+> 4. **CLOSED 2026-11-29 by decision — nothing is pruned** (ADR-0010 amendment, `ops-queue-age-readiness`):
+>    `async` rows are deleted on ack, so growth *is* the stopped worker now reported; `failed` rows are
+>    the undelivered mail and the only input to `retry`. Original note:
+>    **`messenger_messages` and the `failed` queue still grow without bound.** They are Messenger's
 >    tables with Messenger's semantics, and `identity-challenge-pruning` deliberately did not acquire
 >    them — a job named for `Identity` challenges must not quietly become the system's general
 >    garbage collector. Named here so nobody assumes slice 4 covered it. The pruning command is a
@@ -484,7 +489,11 @@ launch is not a Phase 2 item.
         `SellerProfile` in Listing keyed by `SellerId`; the public read `LEFT JOIN`s it on
         `p.seller_id = l.seller_id` (never selected), each handle gated by a `CASE` in SQL; nothing
         copied onto listings. 2574 tests; all AC-23 mutations bit.
-  - [ ] 9. `ops-queue-age-readiness` *(devops; before the first new Phase 2 mail)* — teach
+  - [x] 9. `ops-queue-age-readiness` *(devops; before the first new Phase 2 mail)* — **done
+        2026-11-29**: `jobs.messenger` (body only, never the status), a deploy check that the worker
+        stays up, carry-over 4 closed by decision (ADR-0010 amendment). Owner, after deploy: the
+        external keyword monitor and the stop-the-worker hand-check (infrastructure.md).
+        Original scope: — teach
         `/health/ready` the age of the oldest `messenger_messages` row and the `failed` count, so a
         stopped worker stops looking healthy (infrastructure.md footgun #7, Phase 0 carry-over 2's
         remainder). Phase 2 triples the mail kinds; this is the cheapest moment to stop being blind.
