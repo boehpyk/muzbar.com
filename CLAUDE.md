@@ -1101,6 +1101,10 @@ These are documented failure modes we design against (see [docs/infrastructure.m
 - **A new channel = a VO + a column pair + one `CASE`** in `findPublished()` + `contactsOf()`. Never a
   domain event carrying a handle (PII in every listener and queue row).
 - **`listing_seller_profile` is on the erasure list** (ADR-0009 amendment); no FK, orphans possible.
+- **A later profile save is one full-row `UPDATE` of all four columns, never a flush.** A flush names
+  only the changed columns and `find()` → `save()` holds no lock, so two tabs merged into
+  `phone_shown = true, phone = NULL` (L-18 broken in the row). Found by `/verify`; the adapter
+  detaches after the write. The first save still INSERTs through the EM (the 409 race needs it).
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

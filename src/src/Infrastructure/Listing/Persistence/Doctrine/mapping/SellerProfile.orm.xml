@@ -13,6 +13,9 @@
 
     The handles are read publicly ONLY through `DbalSellerDrafts::findPublished()`, gated in SQL by
     the `*_shown` columns (L-19). They are never copied onto `listing_listing`.
+
+    A later save is NOT a flush: `DoctrineSellerProfileRepository::save()` writes these four columns
+    by hand in one UPDATE (L-18 under two tabs). A new field here must be added there too.
 -->
 <doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

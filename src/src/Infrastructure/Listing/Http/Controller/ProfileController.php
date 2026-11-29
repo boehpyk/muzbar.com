@@ -92,13 +92,14 @@ final class ProfileController extends AbstractController
                 $form->get($e->channel())->addError(new FormError($e->getMessage()));
             } catch (UniqueConstraintViolationException) {
                 // Two first saves at once (no row yet): the loser hits the primary key (plan D9). The
-                // EntityManager is closed now, so this re-render reads nothing through it — only the
-                // submitted form and the `$stored` read taken before the handler ran.
+                // EntityManager is closed now, so this re-render reads nothing through it: the status
+                // lines are re-read through DBAL, so they describe the winner's row the message asks
+                // the seller to check, not the empty profile `$stored` saw.
                 // ponytail: one round trip lost on a double-click race; upgrade save() to
                 // INSERT … ON CONFLICT if Sentry ever shows it matters.
                 $form->addError(new FormError(self::RACED));
 
-                return $this->page($form, $stored, Response::HTTP_CONFLICT);
+                return $this->page($form, $this->drafts->contactsOf($user->id()), Response::HTTP_CONFLICT);
             }
         }
 

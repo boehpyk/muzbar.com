@@ -533,10 +533,64 @@ final class SellerProfilePageTest extends WebTestCase
         self::assertSame('+46 70 123 45 67', $this->valueOf($page, 'phone'));
         self::assertSame('bassmax', $this->valueOf($page, 'telegram'));
         self::assertNotNull($page->filter('input[name="form[show_phone]"]')->attr('checked'));
+        self::assertSame(
+            ['Shown on your published listings', 'Not shown'],
+            $page->filter('.profile-channel-status')->each(static fn (Crawler $line): string => trim($line->text())),
+            'The status lines describe the winner\'s row the message asks the seller to check.',
+        );
         $row = $this->db->fetchAssociative('SELECT * FROM listing_seller_profile WHERE seller_id = ?', [$annId]);
         self::assertIsArray($row);
         self::assertSame('+12025550123', $row['phone'], 'The winner\'s row must be untouched by the loser.');
         self::assertNull($row['telegram']);
         self::assertSame([], $this->sentryEvents(), 'A lost race is a user-visible retry, not an error.');
+        self::assertFalse($manager->isOpen(), 'D9\'s premise: the unique violation closed the EntityManager, so the 409 must re-render without it.');
+    }
+
+    /**
+     * Two tabs: this one read "phone stored, not shown"; another tab then ticked "show" and
+     * committed; this one now saves "phone cleared, not shown". A flush would UPDATE only `phone`
+     * (`phone_shown` did not change from what this tab read) and leave `phone_shown = true` over a
+     * NULL phone — a stored row breaking L-18. Each save writes the whole decision instead.
+     */
+    public function testAConcurrentSaveFromAnotherTabCannotMergeIntoARowThatBreaksL18(): void
+    {
+        $ann = $this->user('ann@example.com');
+        $this->storeFor($ann, '+46 70 123 45 67', false, '', false);
+        $db = $this->db;
+        $annId = $ann->id()->toString();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $manager);
+        $manager->clear();
+        $real = new DoctrineSellerProfileRepository($manager);
+        $ticked = false;
+        $double = new class($real, static function () use ($db, $annId, &$ticked): void {
+            $db->executeStatement('UPDATE listing_seller_profile SET phone_shown = true WHERE seller_id = ?', [$annId]);
+            $ticked = true;
+        }) implements SellerProfileRepository {
+            public function __construct(private readonly DoctrineSellerProfileRepository $real, private readonly \Closure $otherTabCommits)
+            {
+            }
+
+            public function find(SellerId $seller): ?SellerProfile
+            {
+                $profile = $this->real->find($seller);
+                ($this->otherTabCommits)();
+
+                return $profile;
+            }
+
+            public function save(SellerProfile $profile): void
+            {
+                $this->real->save($profile);
+            }
+        };
+
+        (new ChangeSellerContactsHandler($double))(new ChangeSellerContacts($annId, '', false, '', false));
+
+        self::assertTrue($ticked, 'The double never ran, so no race happened.');
+        $row = $this->rowOf($ann);
+        self::assertIsArray($row);
+        self::assertNull($row['phone']);
+        self::assertFalse($row['phone_shown'], 'The save must write its whole decision, not a column diff (L-18).');
     }
 }
