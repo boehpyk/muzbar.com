@@ -72,7 +72,7 @@
 - [x] **T21:** `SellerContactTest` — AC-6…AC-15, AC-22, AC-24 (send half).
 - [x] **T22:** `EnquiryAnswerTest` — AC-16…AC-21, AC-24 (answer half); throwing `Relay` double.
 - [x] **T23:** `EnquiryReportTest` — AC-26; `SpamReportsCommandTest` — AC-27.
-- [ ] **T24:** `RelayPrivacyTest` — AC-28, AC-29; `PublicListingTest` + `IntendedActionRedirectTest`
+- [x] **T24:** `RelayPrivacyTest` — AC-28, AC-29; `PublicListingTest` + `IntendedActionRedirectTest`
       for AC-12; `ListingIsolationTest`/`SearchIsolationTest` for AC-30.
 - [ ] **T25:** Mutations (a)–(ag) from AC-31, each run and recorded in the commit message.
 

@@ -162,4 +162,54 @@ final class ListingIsolationTest extends TestCase
         self::assertGreaterThan(0, \count($inner), 'The scan found no files: the path is wrong, so it would pass vacuously.');
         self::assertSame([], $this->filesMatching($inner, '/\b(?:listing|catalog)_(?:attribute\w*|listing|category)\b/'));
     }
+
+    /**
+     * seller-contact-relay AC-30: `listing_enquiry` belongs to Listing's Infrastructure alone — not Search
+     * (`SearchIsolationTest` says so too), not Identity. (The one other mention is the migration, which
+     * lives outside `src/src`.).
+     */
+    public function testTheEnquiryTableIsNamedOnlyUnderListingInfrastructure(): void
+    {
+        $sources = $this->sourceWithoutComments();
+        $hits = $this->filesMatching($sources, '/\blisting_enquiry\b/');
+
+        self::assertGreaterThan(0, \count($sources), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertNotSame([], $hits, 'The scan never found the table at all, so "only under Listing" proves nothing.');
+        self::assertSame([], array_values(array_filter($hits, static fn (string $path): bool => !str_starts_with($path, 'Infrastructure/Listing/'))));
+    }
+
+    /**
+     * AC-30 and ADR-0019 d.4: Identity's table is Identity's. Listing reaches an account's address only
+     * through the `Relay` port, whose adapter lives in Identity's Infrastructure.
+     */
+    public function testIdentitysUserTableIsNotNamedUnderListingInfrastructure(): void
+    {
+        $sources = array_map(static fn (string $code): string => preg_replace('/<!--.*?-->/s', '', $code) ?? $code, $this->sourceWithoutComments());
+        $inListing = array_filter($sources, static fn (string $path): bool => str_starts_with($path, 'Infrastructure/Listing/'), \ARRAY_FILTER_USE_KEY);
+
+        self::assertGreaterThan(0, \count($inListing), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertNotSame([], $this->filesMatching($sources, '/\bidentity_user\b/'), 'The scan never found the table anywhere, so "not under Listing" proves nothing.');
+        self::assertSame([], $this->filesMatching($inListing, '/\bidentity_user\b/'));
+    }
+
+    public function testTheRelaysAdapterLivesInIdentitysIntegrationDirectoryAndImplementsListingsPort(): void
+    {
+        $file = \dirname(__DIR__, 4).'/src/Infrastructure/Identity/Integration/RelayForListing.php';
+
+        self::assertFileExists($file);
+        $code = (string) file_get_contents($file);
+        self::assertStringContainsString('namespace App\\Infrastructure\\Identity\\Integration;', $code);
+        self::assertMatchesRegularExpression('/implements\s+Relay\b/', $code);
+        self::assertStringContainsString('use App\\Domain\\Listing\\Port\\Relay;', $code);
+    }
+
+    /** AC-30 / the task list's rule: nothing inside Listing holds an address, so nothing there can leak one. */
+    public function testListingsDomainAndApplicationNameNoEmailAddressOrMailbox(): void
+    {
+        $sources = $this->sourceWithoutComments();
+        $inner = array_filter($sources, static fn (string $path): bool => 1 === preg_match('#^(Domain|Application)/Listing/#', $path), \ARRAY_FILTER_USE_KEY);
+
+        self::assertGreaterThan(0, \count($inner), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertSame([], $this->filesMatching($inner, '/\b(?:e-?mail|mailbox|mailer)\b/i'));
+    }
 }
