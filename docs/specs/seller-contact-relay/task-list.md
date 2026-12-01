@@ -62,7 +62,7 @@
 - [x] **T16:** `EnquiryController` — enquiry GET/POST (404/409/422) + `listing/enquiry.html.twig`.
 - [x] **T17:** `EnquiryController` — `POST /enquiries/{id}/report` (CSRF, 404/422, 303 + flash) +
       the button / *"You reported…"* line on the enquiry page.
-- [ ] **T18:** `SpamReportsCommand` (`muzbar:listing:spam-reports`, `--limit`, D16 statement,
+- [x] **T18:** `SpamReportsCommand` (`muzbar:listing:spam-reports`, `--limit`, D16 statement,
       `ponytail:` index note).
 - [ ] **T19:** `listing/show.html.twig` `aside.listing-relay` after the article (D8) + minimal styles.
 
