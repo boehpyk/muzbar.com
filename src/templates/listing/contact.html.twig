@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Message the seller{% endblock %}
+
+{% block body %}
+    {# The buyer's half of the relay (ADR-0030). No seller data here beyond the public page's title:
+       `findPublished()` never selects `seller_id`. Root errors (CSRF, own listing, the three rate
+       limits) land on the form; text refusals on the textarea. #}
+    <section class="listing-relay-form">
+        <h1>Message the seller</h1>
+        <p>About <a href="{{ path('app_listing_show', {id: listing.id}) }}">{{ listing.title }}</a></p>
+
+        <p class="listing-relay-note">The seller gets your message by email. They do not see your email address; if they answer, you get their reply by email and can continue from there.</p>
+
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.text) }}
+            <button type="submit">Send</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

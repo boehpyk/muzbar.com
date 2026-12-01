@@ -56,10 +56,10 @@
 - [x] **T13:** `rate_limiter.yaml` — `seller_contact_sender`, `seller_contact_sender_daily`,
       `seller_contact_listing` (house-style comment); `ClearsRateLimiters` docblock inventory.
 - [x] **T14:** `DbalSellerDrafts::enquiryFor()` (incl. `reportedAt`).
-- [ ] **T15:** `EnquiryController` — contact GET/POST (published check → `firstMessage()` → hourly →
+- [x] **T15:** `EnquiryController` — contact GET/POST (published check → `firstMessage()` → hourly →
       daily → listing → handler; 404/422/429) + `listing/contact.html.twig`; two anchored
       `access_control` lines.
-- [ ] **T16:** `EnquiryController` — enquiry GET/POST (404/409/422) + `listing/enquiry.html.twig`.
+- [x] **T16:** `EnquiryController` — enquiry GET/POST (404/409/422) + `listing/enquiry.html.twig`.
 - [ ] **T17:** `EnquiryController` — `POST /enquiries/{id}/report` (CSRF, 404/422, 303 + flash) +
       the button / *"You reported…"* line on the enquiry page.
 - [ ] **T18:** `SpamReportsCommand` (`muzbar:listing:spam-reports`, `--limit`, D16 statement,

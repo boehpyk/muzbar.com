@@ -112,6 +112,12 @@ security:
         # Anchored like /profile: `^/sell` would also lock a future public `/sellers/{slug}` or
         # `/selling…` page. Belt and braces with `#[IsGranted('ROLE_USER')]` on `SellController`.
         - { path: ^/sell(/|$), roles: ROLE_USER }
+        # The seller-contact relay (ADR-0030): the contact form and the seller's enquiry pages. Anchored:
+        # `^/listings/` must stay public for the listing page itself, and `^/enquiries` alone would also
+        # lock a future `/enquiries-help`. Belt and braces with `#[IsGranted('ROLE_USER')]` on
+        # `EnquiryController`.
+        - { path: '^/listings/[^/]+/contact$', roles: ROLE_USER }
+        - { path: ^/enquiries(/|$), roles: ROLE_USER }
 
 when@test:
     security:

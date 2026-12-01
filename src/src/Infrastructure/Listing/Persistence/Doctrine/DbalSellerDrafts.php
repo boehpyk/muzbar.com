@@ -194,6 +194,8 @@ final readonly class DbalSellerDrafts
      * Dates are ISO 8601 strings (`DATE_ATOM`).
      *
      * @return EnquiryRow|null
+     *
+     * @phpstan-impure a database read: two calls in one request may differ (a concurrent answer)
      */
     public function enquiryFor(string $enquiryId, string $sellerId): ?array
     {

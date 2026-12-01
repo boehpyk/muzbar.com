@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}A buyer asked about "{{ enquiry.title }}"{% endblock %}
+
+{# A private page: its URL names one conversation between two members, so it is not counted (the
+   `_analytics.html.twig` rule, applied to a private id rather than a secret). #}
+{% block analytics %}{% endblock %}
+
+{% block body %}
+    {# The seller's half of the relay (ADR-0030). Nothing about the buyer is read (`enquiryFor()`
+       never selects `buyer_id`), and the text was never stored — the seller has it in the mail. #}
+    <section class="listing-relay-form">
+        <h1>A buyer asked about "{{ enquiry.title }}"</h1>
+        <p>Sent on <time datetime="{{ enquiry.sentAt }}">{{ enquiry.sentAt|date('j M Y') }}</time></p>
+
+        {% if enquiry.answeredAt is not null %}
+            <p class="enquiry-answered">You answered on {{ enquiry.answeredAt|date('j M Y') }}.</p>
+        {% elseif form is not null %}
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.text) }}
+                <p class="listing-relay-note">The buyer will get your answer by email with your email address as the reply address, so they can answer you directly.</p>
+                <button type="submit">Send answer</button>
+            {{ form_end(form) }}
+        {% endif %}
+    </section>
+{% endblock %}
