@@ -74,7 +74,7 @@
 - [x] **T23:** `EnquiryReportTest` — AC-26; `SpamReportsCommandTest` — AC-27.
 - [x] **T24:** `RelayPrivacyTest` — AC-28, AC-29; `PublicListingTest` + `IntendedActionRedirectTest`
       for AC-12; `ListingIsolationTest`/`SearchIsolationTest` for AC-30.
-- [ ] **T25:** Mutations (a)–(ag) from AC-31, each run and recorded in the commit message.
+- [x] **T25:** Mutations (a)–(ag) from AC-31, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T26:** `CLAUDE.md` status entry + a footgun block (*text never stored/logged/evented; addresses
