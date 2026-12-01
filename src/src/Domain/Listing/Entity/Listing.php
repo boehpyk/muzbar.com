@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Listing\Entity;
 
 use App\Domain\Listing\Event\ListingPublished;
+use App\Domain\Listing\Exception\CannotEnquireAboutOwnListing;
 use App\Domain\Listing\Exception\CategoryIsNotALeaf;
 use App\Domain\Listing\Exception\InvalidAttributeValue;
 use App\Domain\Listing\Exception\ListingIncomplete;
@@ -15,8 +16,10 @@ use App\Domain\Listing\Exception\UnknownCategory;
 use App\Domain\Listing\ValueObject\AttributeInput;
 use App\Domain\Listing\ValueObject\AttributeSchema;
 use App\Domain\Listing\ValueObject\AttributeValues;
+use App\Domain\Listing\ValueObject\BuyerId;
 use App\Domain\Listing\ValueObject\CategoryId;
 use App\Domain\Listing\ValueObject\CategoryStatus;
+use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
@@ -262,6 +265,33 @@ final class Listing
         }
 
         $this->status = ListingStatus::Withdrawn;
+    }
+
+    /**
+     * A member asks this listing's seller about it (ADR-0030). The listing decides the rules about
+     * itself and hands back a separate aggregate holding its **id** (the `Attribute::newOption()`
+     * shape): an enquiry has its own lifecycle and an unbounded count. No state change, no event.
+     *
+     * Order: L-21 → L-22, so a seller's own non-public listing looks like any other non-public one.
+     *
+     * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
+     *
+     * @throws ListingNotPublished          L-21
+     * @throws CannotEnquireAboutOwnListing L-22
+     */
+    public function enquire(EnquiryId $id, BuyerId $buyer, \DateTimeImmutable $now): Enquiry
+    {
+        if (ListingStatus::Published !== $this->status) {
+            throw ListingNotPublished::cannotEnquire($this->id);
+        }
+
+        // By value, on purpose: a buyer and a seller are two roles of one person, so two types, and
+        // `UuidIdShape::equals()` across types is a TypeError by design (ADR-0009 amendment).
+        if ($buyer->toString() === $this->sellerId->toString()) {
+            throw CannotEnquireAboutOwnListing::create();
+        }
+
+        return Enquiry::open($id, $this->id, $this->sellerId, $buyer, $now);
     }
 
     public function isSoldBy(SellerId $sellerId): bool
