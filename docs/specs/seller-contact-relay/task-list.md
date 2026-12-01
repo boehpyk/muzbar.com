@@ -42,7 +42,7 @@
 ## Application
 - [x] **T8:** `SendEnquiry` + `SendEnquiryHandler` (`firstMessage()` first; save → relay; D6 + D10 +
       D14 comments).
-- [ ] **T9:** `AnswerEnquiry` + `AnswerEnquiryHandler` (`fromString()` with the D14 exemption comment;
+- [x] **T9:** `AnswerEnquiry` + `AnswerEnquiryHandler` (`fromString()` with the D14 exemption comment;
       relay → save; D6 comment + `ponytail:`).
 - [ ] **T10:** `ReportEnquiry` + `ReportEnquiryHandler` (get → report → save).
 
