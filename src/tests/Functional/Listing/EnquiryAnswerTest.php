@@ -35,21 +35,6 @@ final class EnquiryAnswerTest extends WebTestCase
 
     // ---------------------------------------------------------------- helpers
 
-    /** Bob enquires about P (one mail, to Ann; the mail log is per request, so it is gone by the next one). Returns the enquiry id. */
-    private function bobEnquires(): string
-    {
-        $this->signInAs($this->bob);
-        $this->postContact($this->published, 'Is it still available?');
-        self::assertResponseStatusCodeSame(303);
-
-        return $this->onlyEnquiryId();
-    }
-
-    private function enquiryPath(string $id): string
-    {
-        return '/enquiries/'.$id;
-    }
-
     private function answerToken(string $id): string
     {
         $crawler = $this->client->request('GET', $this->enquiryPath($id));
