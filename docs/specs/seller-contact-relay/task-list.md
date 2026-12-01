@@ -26,7 +26,7 @@
       amendments to ADR-0009, ADR-0010, ADR-0015, ADR-0019 (plan Risk 7). No code.
 
 ## Domain — `Listing`
-- [ ] **T1:** `MessageText::fromString()` + `InvalidMessageText` (D9).
+- [x] **T1:** `MessageText::fromString()` + `InvalidMessageText` (D9).
 - [ ] **T2:** `MessageText::firstMessage()` — the probe, the three link rules, `LINK_TLDS` with its
       `ponytail:` ceiling comment, `InvalidMessageText::containsLink()` (D14, L-26).
 - [ ] **T3:** `EnquiryId`, `BuyerId` (`UuidIdShape`) + `InvalidEnquiryId`, `InvalidBuyerId`.
