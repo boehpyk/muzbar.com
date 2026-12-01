@@ -44,7 +44,7 @@
       D14 comments).
 - [x] **T9:** `AnswerEnquiry` + `AnswerEnquiryHandler` (`fromString()` with the D14 exemption comment;
       relay → save; D6 comment + `ponytail:`).
-- [ ] **T10:** `ReportEnquiry` + `ReportEnquiryHandler` (get → report → save).
+- [x] **T10:** `ReportEnquiry` + `ReportEnquiryHandler` (get → report → save).
 
 ## Infrastructure
 - [ ] **T11:** DBAL types `EnquiryIdType`, `BuyerIdType` + `doctrine.yaml`; `Enquiry.orm.xml`
