@@ -238,6 +238,7 @@ final class SellerContactTest extends WebTestCase
     public function testTheSellerMessagingTheirOwnListingIs422WithTheirTextKeptAndNothingSent(): void
     {
         $this->signInAs($this->ann);
+        $before = $this->remainingTokens($this->ann, $this->published);
 
         $page = $this->postContact($this->published, 'Talking to myself');
 
@@ -245,6 +246,8 @@ final class SellerContactTest extends WebTestCase
         self::assertStringContainsString('This is your own listing.', $this->pageText($page));
         self::assertSame('Talking to myself', $page->filter('textarea')->text());
         $this->assertNothingWasSent(0, 0);
+        // Else a seller retrying their own listing drains its bucket and locks buyers out (verify MINOR).
+        self::assertSame($before, $this->remainingTokens($this->ann, $this->published), 'An own-listing refusal consumed a limiter token.');
     }
 
     // ---------------------------------------------------------------- AC-10

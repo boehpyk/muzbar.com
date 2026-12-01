@@ -44,7 +44,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *   anyone but its seller, unknown and malformed ids (`enquiryFor()` filters the seller in SQL).
  * - **No GET writes** (ADR-0015): both GETs are reads; the enquiry exists only after the POST.
  * - **Limiters are consumed only by a request that would send** (plan D7, D13): after the published
- *   check and a valid form — CSRF and the text parsed by `MessageText::firstMessage()` — in the order
+ *   check, a valid form — CSRF and the text parsed by `MessageText::firstMessage()` — and L-22, in the order
  *   hourly → daily → listing, so a 404, a typo or a forged token costs no token, and an hourly refusal
  *   no daily one. Keyed by **ids, never the client IP**: the sender is signed in.
  * - **No `Length`/`NotBlank` and `trim: false`**: `MessageText` is the only bound, and the form's own
@@ -87,6 +87,14 @@ final class EnquiryController extends AbstractController
                 // Parsed here once, before the limiters, so a refused text (L-26 included) costs no
                 // token; the handler parses again — parsing is pure.
                 MessageText::firstMessage($text);
+
+                // L-22 pre-checked for the same reason: a seller trying their own listing must not
+                // drain its `listing` bucket and lock real buyers out for a day. `find()` filters
+                // the seller in SQL, so the public read still never selects `seller_id`; the
+                // handler's `enquire()` remains the rule.
+                if (null !== $this->drafts->find($listing['id'], $user->id())) {
+                    throw CannotEnquireAboutOwnListing::create();
+                }
 
                 foreach ([
                     [$this->sellerContactSenderLimiter, $user->id(), self::TOO_MANY_THIS_HOUR],
