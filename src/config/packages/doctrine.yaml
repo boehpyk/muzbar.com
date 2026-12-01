@@ -74,6 +74,9 @@ doctrine:
             # Added by `seller-contact-handles` (ADR-0029): `SellerProfile`'s two handles.
             listing_phone_number: App\Infrastructure\Listing\Persistence\Doctrine\Type\PhoneNumberType
             listing_telegram_handle: App\Infrastructure\Listing\Persistence\Doctrine\Type\TelegramHandleType
+            # Added by `seller-contact-relay` (ADR-0030): the `Enquiry` aggregate's id and its buyer.
+            listing_enquiry_id: App\Infrastructure\Listing\Persistence\Doctrine\Type\EnquiryIdType
+            listing_buyer_id: App\Infrastructure\Listing\Persistence\Doctrine\Type\BuyerIdType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore

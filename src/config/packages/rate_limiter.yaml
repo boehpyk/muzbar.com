@@ -175,3 +175,35 @@ framework:
             policy: 'sliding_window'
             limit: '%env(int:BROWSE_RATE_LIMIT)%'
             interval: '1 minute'
+
+        # ------------------------------------------------------------------
+        # SELLER CONTACT RELAY (`seller-contact-relay`, ADR-0030 plan D7/D13). Three limiters, two
+        # subjects: the SENDER (an hourly and a daily cap — the hourly one alone allows 240 a day, the
+        # daily one bounds a patient spammer to 20) and the LISTING (so one listing cannot be flooded
+        # by many accounts). `EnquiryController::contact()` consumes them hourly → daily → listing,
+        # and only for a request that would send: after the published check and a valid form, so a
+        # 404, a typo, a link or a forged token costs nothing, and an hourly refusal no daily token.
+        #
+        # KEYED BY IDS, NEVER THE CLIENT IP. The sender is signed in, so the account is the honest
+        # subject — and a shared IP (CGNAT, an office, the test suite's one synthesised address)
+        # would otherwise let one person lock out strangers. The listing key is its canonical id.
+        # So unlike every block above, these do not depend on `trusted_proxies` at all.
+        #
+        # Sliding, for the reason given at the top of this file: no boundary burst of 2× the limit.
+        # Default `cache.rate_limiter` pool, so `ClearsRateLimiters` clears them. NOT raised in the
+        # test env (unlike `browse`): no ordinary test sends ten enquiries, and the limiter tests
+        # exhaust these buckets on purpose through `limiter.seller_contact_*`.
+        seller_contact_sender:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+
+        seller_contact_sender_daily:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '24 hours'
+
+        seller_contact_listing:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '24 hours'

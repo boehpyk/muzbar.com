@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Identity;
 
+use App\Domain\Identity\Entity\User;
+use App\Tests\Factory\CategoryFactory;
+use App\Tests\Factory\ListingFactory;
+use App\Tests\Factory\UserFactory;
 use App\Tests\Support\ClearsRateLimiters;
 use App\Tests\Support\DrivesGoogleOAuth;
 use App\Tests\Support\RegistersAUserWithKnownCredentials;
 use App\Tests\Support\StashesTargetPath;
+use Doctrine\DBAL\Connection;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * The intended-action redirect (ADR-0015) through the real firewall: the one writer
@@ -33,12 +39,13 @@ final class IntendedActionRedirectTest extends WebTestCase
     private const string THROTTLED_MESSAGE = '/^Too many failed login attempts, please try again in 1[56] minutes\.$/';
 
     private KernelBrowser $client;
+    private User $member;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->clearRateLimiterPool();
-        $this->registerUserWithKnownCredentials(self::EMAIL, self::PASSWORD, verified: true);
+        $this->member = $this->registerUserWithKnownCredentials(self::EMAIL, self::PASSWORD, verified: true);
     }
 
     // ---- the intended-action redirect (AC-2 ... AC-8) -----------------------------------------
@@ -112,6 +119,119 @@ final class IntendedActionRedirectTest extends WebTestCase
         $this->signIn();
 
         self::assertLocationIs('http://localhost/profile', $this->client);
+    }
+
+    // ---- seller-contact-relay AC-12 / AC-16: the two new protected routes ---------------------
+
+    private function publishedListingOfSomeoneElse(): string
+    {
+        $listing = ListingFactory::new()->soldBy(UserFactory::createOne())->inCategory(CategoryFactory::createOne())->published()->create();
+
+        return $listing->id()->toString();
+    }
+
+    /** An enquiry about someone's listing, addressed to the signed-in member as its seller. */
+    private function enquiryForTheMember(): string
+    {
+        $id = Uuid::v7()->toRfc4122();
+        // The seller's page joins the listing for its title, so the listing must exist.
+        $listing = ListingFactory::new()->soldBy($this->member)->inCategory(CategoryFactory::createOne())->published()->create();
+        $this->connection()->executeStatement(
+            "INSERT INTO listing_enquiry (id, listing_id, seller_id, buyer_id, sent_at) VALUES (?, ?, ?, ?, '2026-11-30 10:00:00+00')",
+            [$id, $listing->id()->toString(), $this->member->id()->toString(), Uuid::v7()->toRfc4122()],
+        );
+
+        return $id;
+    }
+
+    private function connection(): Connection
+    {
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $connection);
+
+        return $connection;
+    }
+
+    private function enquiryRows(): int
+    {
+        $count = $this->connection()->fetchOne('SELECT count(*) FROM listing_enquiry');
+        self::assertIsInt($count);
+
+        return $count;
+    }
+
+    public function testAnAnonymousGetOfTheContactFormGoesToTheLoginPage(): void
+    {
+        $listing = $this->publishedListingOfSomeoneElse();
+
+        $this->client->request('GET', '/listings/'.$listing.'/contact');
+
+        self::assertResponseRedirects('/login');
+        self::assertSame(0, $this->enquiryRows());
+    }
+
+    public function testAnAnonymousPostToTheContactFormGoesToTheLoginPageAndWritesNothing(): void
+    {
+        $listing = $this->publishedListingOfSomeoneElse();
+
+        $this->client->request('POST', '/listings/'.$listing.'/contact', ['form' => ['text' => 'Hello', '_token' => 'x']]);
+
+        self::assertResponseRedirects('/login');
+        self::assertSame(0, $this->enquiryRows());
+    }
+
+    public function testTheContactFormIsTheIntendedActionAfterSignInFromTheOverlayLink(): void
+    {
+        $listing = $this->publishedListingOfSomeoneElse();
+        $contact = '/listings/'.$listing.'/contact';
+        $this->client->request('GET', '/login?'.http_build_query(['_target_path' => $contact]));
+        self::assertResponseStatusCodeSame(200);
+
+        $this->signIn();
+
+        self::assertLocationIs('http://localhost'.$contact, $this->client);
+        $page = $this->client->followRedirect();
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(1, $page->filter('section.listing-relay-form textarea'));
+    }
+
+    public function testAnAnonymousVisitOfTheContactFormIsItselfTheTargetAfterSignIn(): void
+    {
+        $listing = $this->publishedListingOfSomeoneElse();
+        $contact = '/listings/'.$listing.'/contact';
+        $this->client->request('GET', $contact);
+        self::assertResponseRedirects('/login');
+
+        $this->signIn();
+
+        self::assertLocationIs('http://localhost'.$contact, $this->client);
+    }
+
+    public function testAnAnonymousGetOfAnEnquiryPageGoesToLoginAndAfterSignInTheSellerLandsOnIt(): void
+    {
+        $enquiry = $this->enquiryForTheMember();
+        $this->client->request('GET', '/enquiries/'.$enquiry);
+        self::assertResponseRedirects('/login');
+
+        $this->signIn();
+
+        self::assertLocationIs('http://localhost/enquiries/'.$enquiry, $this->client);
+        $this->client->followRedirect();
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    public function testAnAnonymousPostToAnEnquiryOrItsReportGoesToLoginAndWritesNothing(): void
+    {
+        $enquiry = $this->enquiryForTheMember();
+
+        $this->client->request('POST', '/enquiries/'.$enquiry, ['form' => ['text' => 'Hello', '_token' => 'x']]);
+        self::assertResponseRedirects('/login');
+
+        $this->client->request('POST', '/enquiries/'.$enquiry.'/report', ['_token' => 'x']);
+        self::assertResponseRedirects('/login');
+
+        self::assertNull($this->connection()->fetchOne('SELECT reported_at FROM listing_enquiry WHERE id = ?', [$enquiry]));
+        self::assertNull($this->connection()->fetchOne('SELECT answered_at FROM listing_enquiry WHERE id = ?', [$enquiry]));
     }
 
     // ---- open-redirect prevention (AC-9 ... AC-13) --------------------------------------------

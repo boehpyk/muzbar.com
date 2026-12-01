@@ -228,6 +228,54 @@ final class PublicListingTest extends WebTestCase
         self::assertSame($anonymous, $asBob->filter('article.listing')->outerHtml());
     }
 
+    // ---------------------------------------------------------------- seller-contact-relay AC-12 (the links)
+
+    public function testAnAnonymousVisitorSeesTheMessageLinkAsTheLoginOverlayTriggerForTheContactForm(): void
+    {
+        $listing = $this->publishedD();
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        $link = $page->filter('aside.listing-relay a[data-auth-overlay]');
+        self::assertCount(1, $link);
+        self::assertSame('Message the seller', trim($link->text()));
+        // The spec writes the slashes percent-encoded; Symfony's generator leaves them bare in a query
+        // (both decode to the same value). What matters is where the link goes and what it asks for.
+        $href = $link->attr('href');
+        self::assertIsString($href);
+        self::assertSame('/login', parse_url($href, \PHP_URL_PATH));
+        parse_str((string) parse_url($href, \PHP_URL_QUERY), $query);
+        self::assertSame(['_target_path' => '/listings/'.$listing->id()->toString().'/contact'], $query);
+        self::assertCount(1, $page->filter('aside.listing-relay a'));
+    }
+
+    public function testSignedInAsBobTheMessageLinkIsAPlainLinkToTheContactForm(): void
+    {
+        $listing = $this->publishedD();
+        $this->bob();
+        $this->signInAs('bob@example.com');
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        $link = $page->filter('aside.listing-relay a');
+        self::assertCount(1, $link);
+        self::assertSame('/listings/'.$listing->id()->toString().'/contact', $link->attr('href'));
+        self::assertNull($link->attr('data-auth-overlay'));
+        self::assertCount(0, $page->filter('aside.listing-relay a[data-auth-overlay]'));
+    }
+
+    public function testTheMessageLinkSitsAfterTheArticleNeverInsideItSoTheArticleStaysTheSameForEveryViewer(): void
+    {
+        $listing = $this->publishedD();
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertCount(0, $page->filter('article.listing aside'));
+        self::assertCount(0, $page->filter('article.listing a[href*="contact"]'));
+        self::assertCount(0, $page->filter('article.listing [data-auth-overlay]'));
+        self::assertCount(1, $page->filter('article.listing + aside.listing-relay'), 'The aside must follow the article as its sibling.');
+    }
+
     // ---------------------------------------------------------------- AC-22
 
     public function testThePageContainsNothingFromTheSellersAccount(): void

@@ -1,0 +1,20 @@
+{# The enquiry mail to the seller (ADR-0030, L-25). Its plain-text twin is the mandatory part — see
+   `reset_password.txt.twig`. It names nobody: the buyer is "a muzbar member", with no address, name
+   or id, and `RelayForListing` sets no Reply-To. `text` is the buyer's message, never stored. #}
+Don't reply to this email — use the button below; that keeps your address private until you choose to answer.
+
+A muzbar member asked about “{{ title }}”:
+
+{{ text }}
+
+Answer on muzbar:
+
+{{ enquiryUrl }}
+
+Your answer is emailed to them with your email address as the reply address, so they can write back to you directly. If you don't answer, neither of you sees the other's address.
+
+The listing: {{ listingUrl }}
+
+--
+muzbar
+This is an automated message. Replies to it are not read.

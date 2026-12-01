@@ -206,6 +206,28 @@
     font-size: var(--step--1);
 }
 
+// The relay link, after the article (seller-contact-relay D8), and the two relay pages.
+.listing-relay {
+    max-width: 48rem;
+    margin-top: var(--space-4);
+    font-size: var(--step-1);
+}
+
+.listing-relay-form {
+    max-width: 40rem;
+}
+
+.listing-relay-note,
+.enquiry-answered,
+.enquiry-reported {
+    color: var(--faint);
+    font-size: var(--step--1);
+}
+
+.enquiry-report {
+    margin-top: var(--space-5);
+}
+
 // ---------- the seller's pages (/sell, edit, your listings) ----------
 .listing-status {
     color: var(--muted);

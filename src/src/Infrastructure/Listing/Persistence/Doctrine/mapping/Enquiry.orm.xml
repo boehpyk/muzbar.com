@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Doctrine mapping for `Enquiry`: a member's first message to a seller, relayed by muzbar (ADR-0030).
+
+    ADR-0007 applies unchanged: XML, explicit table and column names, `<generator strategy="NONE"/>`
+    because ids are minted by `EnquiryRepository::nextIdentity()`.
+
+    NO TEXT COLUMN, EVER (plan D2, AC-29). The message goes from the command to the `Relay` port and
+    nowhere else; this table records who asked whom about which listing, and when.
+
+    `listing_id`, `seller_id`, `buyer_id` are plain typed columns with no FK (ADR-0009 d.4). `seller_id`
+    is stored, not derived through the listing: L-23/L-27 are decided in memory, and a listing's
+    seller never changes. No secondary index: every read is by primary key (`enquiryFor()` filters
+    `seller_id` on the PK row); an index arrives with the first list page. On the erasure list for
+    both parties (ADR-0009 amendment).
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Listing\Entity\Enquiry" table="listing_enquiry">
+
+        <id name="id" type="listing_enquiry_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="listingId" column="listing_id" type="listing_listing_id" nullable="false"/>
+        <field name="sellerId" column="seller_id" type="listing_seller_id" nullable="false"/>
+        <field name="buyerId" column="buyer_id" type="listing_buyer_id" nullable="false"/>
+
+        <!-- Whole seconds from `Clock` (ADR-0007). `answered_at`: L-24, set once. `reported_at`:
+             L-28, set once (plan D15). -->
+        <field name="sentAt" column="sent_at" type="datetimetz_immutable" nullable="false"/>
+        <field name="answeredAt" column="answered_at" type="datetimetz_immutable" nullable="true"/>
+        <field name="reportedAt" column="reported_at" type="datetimetz_immutable" nullable="true"/>
+
+    </entity>
+
+</doctrine-mapping>

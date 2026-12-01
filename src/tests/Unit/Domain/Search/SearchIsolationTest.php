@@ -141,6 +141,22 @@ final class SearchIsolationTest extends TestCase
         self::assertSame([], $offences);
     }
 
+    /** seller-contact-relay AC-30: who contacted whom about which listing is not Search's to read (ADR-0023, ADR-0030). */
+    public function testSearchInfrastructureNeverNamesTheEnquiryTable(): void
+    {
+        $files = $this->phpFiles('Infrastructure/Search');
+        $offences = [];
+
+        foreach ($files as $file) {
+            if (str_contains($this->codeOf($file), 'listing_enquiry')) {
+                $offences[] = $file->getFilename();
+            }
+        }
+
+        self::assertGreaterThan(0, \count($files), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertSame([], $offences);
+    }
+
     public function testTheSearchTemplateNeverNamesSellerData(): void
     {
         $template = \dirname(__DIR__, 4).'/templates/search/browse.html.twig';

@@ -39,6 +39,14 @@ use Psr\Cache\CacheItemPoolInterface;
  * `search-benchmark` added `browse` (`/browse`, per IP per minute). The test env raises its limit
  * (`.env.test`) so ordinary search tests never meet it; only `BrowseRateLimitTest`, which exhausts
  * the bucket on purpose, needs this trait for it.
+ *
+ * `seller-contact-relay` added three more, keyed by **ids, not IP** (ADR-0030 plan D7/D13):
+ * `seller_contact_sender` (10/hour, the sender's user id), `seller_contact_sender_daily` (20/24 h,
+ * the sender's user id) and `seller_contact_listing` (20/24 h, the listing id) — eight limiters on the
+ * pool in all. They are **not** raised in the test env, so any test that POSTs
+ * `/listings/{id}/contact` uses this trait; the limiter tests exhaust them through
+ * `limiter.seller_contact_*`. Being keyed by id, a leftover counter leaks between tests only when
+ * fixture ids repeat — but they still survive suite runs, so clear them anyway.
  */
 trait ClearsRateLimiters
 {

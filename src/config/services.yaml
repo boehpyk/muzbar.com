@@ -48,9 +48,13 @@ services:
     App\Domain\Catalog\Port\AttributeOptionRepository: '@App\Infrastructure\Catalog\Persistence\Doctrine\DoctrineAttributeOptionRepository'
     App\Domain\Listing\Port\ListingRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineListingRepository'
     App\Domain\Listing\Port\SellerProfileRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineSellerProfileRepository'
+    App\Domain\Listing\Port\EnquiryRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineEnquiryRepository'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
     # port is implemented in Catalog's Infrastructure.
     App\Domain\Listing\Port\Categories: '@App\Infrastructure\Catalog\Integration\CategoriesForListing'
+    # The reverse direction (ADR-0030 plan D4): Listing's `Relay` is implemented in Identity's
+    # Infrastructure, because the one thing it reads — an account's address — is Identity's.
+    App\Domain\Listing\Port\Relay: '@App\Infrastructure\Identity\Integration\RelayForListing'
     App\Domain\Catalog\Port\CategoryUsage: '@App\Infrastructure\Listing\Integration\ListingCategoryUsage'
     App\Domain\Catalog\Port\AttributeUsage: '@App\Infrastructure\Listing\Integration\ListingAttributeUsage'
     # A read-only projection over Catalog's and Listing's tables (ADR-0023).

@@ -498,7 +498,14 @@ launch is not a Phase 2 item.
         stopped worker stops looking healthy (infrastructure.md footgun #7, Phase 0 carry-over 2's
         remainder). Phase 2 triples the mail kinds; this is the cheapest moment to stop being blind.
         Also owns the decision on carry-over 4 (`messenger_messages` / `failed` growth).
-  - [ ] 10. `seller-contact-relay` — a "message the seller" form that mails through the relay;
+  - [x] 10. `seller-contact-relay` — **done 2026-12-01** (ADR-0030): an `Enquiry` aggregate minted by
+        `Listing::enquire()`, answered once on `/enquiries/{id}` (answer mail `Reply-To` = seller,
+        enquiry mail none); the text is never stored; three id-keyed limiters (10/h, 20/day per
+        sender, 20/day per listing); no links in a first message; "Report as spam" + the owner's
+        `muzbar:listing:spam-reports`. 2823 tests; all AC-31 mutations bit. **Deferred:** member
+        suspension (an Identity slice that may read the reports); inbound relay for more than one
+        round (option C, its own ADR); a `listing_enquiry` retention window.
+        Original scope: — a "message the seller" form that mails through the relay;
         neither side sees the other's address until the seller replies. Signed-in senders only
         (overlay trigger, ADR-0015 shape), rate-limited per sender and per listing (one more
         `cache.rate_limiter` limiter → `ClearsRateLimiters`), body is a free-text VO (`\p{Cc}` rule).
