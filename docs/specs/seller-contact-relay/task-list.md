@@ -47,7 +47,7 @@
 - [x] **T10:** `ReportEnquiry` + `ReportEnquiryHandler` (get → report → save).
 
 ## Infrastructure
-- [ ] **T11:** DBAL types `EnquiryIdType`, `BuyerIdType` + `doctrine.yaml`; `Enquiry.orm.xml`
+- [x] **T11:** DBAL types `EnquiryIdType`, `BuyerIdType` + `doctrine.yaml`; `Enquiry.orm.xml`
       (incl. nullable `reported_at`); `DoctrineEnquiryRepository`; `services.yaml` alias;
       `make migration.make` → `listing_enquiry` with all seven columns; migrate dev + test; second
       `make migration.make` empty.
