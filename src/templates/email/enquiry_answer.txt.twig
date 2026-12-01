@@ -1,0 +1,14 @@
+{# The answer mail to the buyer (ADR-0030, L-25). `RelayForListing` sets Reply-To to the seller — the
+   reveal the seller chose — and that header is the ONLY place the seller's address appears: never in
+   this body. `text` is the seller's answer, never stored. #}
+The seller of “{{ title }}” answered:
+
+{{ text }}
+
+Reply to this email to answer the seller — your reply will show them your email address.
+
+The listing: {{ listingUrl }}
+
+--
+muzbar
+muzbar relayed this answer once; from here on, the conversation is ordinary email between you and the seller.

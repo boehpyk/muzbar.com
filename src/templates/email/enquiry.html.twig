@@ -1,0 +1,30 @@
+{# The HTML alternative of `enquiry.txt.twig`. Not `base.html.twig` (a web page, not a mail — see
+   `reset_password.html.twig`). The buyer's text goes through `nl2br`, which runs AFTER autoescape:
+   `<script>` arrives as text and line breaks as `<br>`. Never `|raw` on it (AC-15). #}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>A muzbar member asked about “{{ title }}”</title>
+    </head>
+    <body style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5; color: #222;">
+        <p><strong>Don't reply to this email — use the button below; that keeps your address private until you choose to answer.</strong></p>
+
+        <h1 style="font-size: 20px;">A muzbar member asked about “{{ title }}”</h1>
+
+        <blockquote style="margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid #ccc;">{{ text|nl2br }}</blockquote>
+
+        <p><a href="{{ enquiryUrl }}" style="display: inline-block; padding: 8px 16px; background: #222; color: #fff; text-decoration: none;">Answer on muzbar</a></p>
+        <p style="font-size: 13px;">Or open: <a href="{{ enquiryUrl }}">{{ enquiryUrl }}</a></p>
+
+        <p>Your answer is emailed to them with your email address as the reply address, so they can write
+            back to you directly. If you don't answer, neither of you sees the other's address.</p>
+
+        <p>The listing: <a href="{{ listingUrl }}">{{ listingUrl }}</a></p>
+
+        <hr>
+
+        <p style="color: #666; font-size: 13px;">This is an automated message from muzbar. Replies to
+            it are not read.</p>
+    </body>
+</html>

@@ -51,7 +51,7 @@
       (incl. nullable `reported_at`); `DoctrineEnquiryRepository`; `services.yaml` alias;
       `make migration.make` → `listing_enquiry` with all seven columns; migrate dev + test; second
       `make migration.make` empty.
-- [ ] **T12:** `RelayForListing` in `Infrastructure/Identity/Integration/` + the four mail templates;
+- [x] **T12:** `RelayForListing` in `Infrastructure/Identity/Integration/` + the four mail templates;
       `services.yaml` alias `Relay` → it (no port without its adapter).
 - [ ] **T13:** `rate_limiter.yaml` — `seller_contact_sender`, `seller_contact_sender_daily`,
       `seller_contact_listing` (house-style comment); `ClearsRateLimiters` docblock inventory.
