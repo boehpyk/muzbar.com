@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Listing\Persistence\Doctrine;
 
+use App\Domain\Listing\Exception\InvalidEnquiryId;
 use App\Domain\Listing\Exception\InvalidListingId;
 use App\Domain\Listing\Exception\InvalidSellerId;
 use App\Domain\Listing\ValueObject\Currency;
+use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
@@ -36,6 +38,7 @@ use Doctrine\DBAL\Connection;
  *
  * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: string, publishedAt: ?string}
  * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, publishedAt: string, phone: ?string, telegram: ?string}
+ * @phpstan-type EnquiryRow array{id: string, listingId: string, title: string, sentAt: string, answeredAt: ?string, reportedAt: ?string}
  * @phpstan-type ContactsRow array{phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool}
  */
 final readonly class DbalSellerDrafts
@@ -180,6 +183,47 @@ final readonly class DbalSellerDrafts
         );
 
         return $values;
+    }
+
+    /**
+     * One enquiry, for its seller's page (ADR-0030): the enquiry if it exists **and** `$sellerId` is
+     * its seller; null otherwise — someone else's, unknown, and malformed ids (answered without a
+     * query) all look the same, the read side of L-23. The seller filter is in the SQL, never PHP.
+     * **Never selects `buyer_id`**: the seller's page cannot show what it never read (L-25).
+     *
+     * Dates are ISO 8601 strings (`DATE_ATOM`).
+     *
+     * @return EnquiryRow|null
+     */
+    public function enquiryFor(string $enquiryId, string $sellerId): ?array
+    {
+        try {
+            $id = EnquiryId::fromString($enquiryId);
+        } catch (InvalidEnquiryId) {
+            return null;
+        }
+
+        if (null === ($seller = self::sellerId($sellerId))) {
+            return null;
+        }
+
+        /** @var array{id: string, listing_id: string, title: string, sent_at: string, answered_at: ?string, reported_at: ?string}|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT e.id, e.listing_id, l.title, e.sent_at, e.answered_at, e.reported_at
+             FROM listing_enquiry e
+             JOIN listing_listing l ON l.id = e.listing_id
+             WHERE e.id = :id AND e.seller_id = :seller',
+            ['id' => $id->toString(), 'seller' => $seller->toString()],
+        );
+
+        return false === $row ? null : [
+            'id' => $row['id'],
+            'listingId' => $row['listing_id'],
+            'title' => $row['title'],
+            'sentAt' => self::isoDate($row['sent_at']),
+            'answeredAt' => null === $row['answered_at'] ? null : self::isoDate($row['answered_at']),
+            'reportedAt' => null === $row['reported_at'] ? null : self::isoDate($row['reported_at']),
+        ];
     }
 
     private static function sellerId(string $value): ?SellerId
