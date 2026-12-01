@@ -40,7 +40,7 @@
       docblock).
 
 ## Application
-- [ ] **T8:** `SendEnquiry` + `SendEnquiryHandler` (`firstMessage()` first; save → relay; D6 + D10 +
+- [x] **T8:** `SendEnquiry` + `SendEnquiryHandler` (`firstMessage()` first; save → relay; D6 + D10 +
       D14 comments).
 - [ ] **T9:** `AnswerEnquiry` + `AnswerEnquiryHandler` (`fromString()` with the D14 exemption comment;
       relay → save; D6 comment + `ponytail:`).
