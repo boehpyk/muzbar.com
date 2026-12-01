@@ -23,5 +23,20 @@
                 <button type="submit">Send answer</button>
             {{ form_end(form) }}
         {% endif %}
+
+        {# A report is a fact, not a verdict (plan D15): it changes nothing else, and answering stays
+           possible either way. #}
+        {% if enquiry.reportedAt is not null %}
+            <p class="enquiry-reported">You reported this message as spam on {{ enquiry.reportedAt|date('j M Y') }}.</p>
+        {% else %}
+            <form method="post" action="{{ path('app_enquiry_report', {id: enquiry.id}) }}" class="enquiry-report">
+                {% if report_error is not null %}
+                    {# Shaped like Symfony's form errors, so `_forms.scss` styles it the same. #}
+                    <ul><li>{{ report_error }}</li></ul>
+                {% endif %}
+                <input type="hidden" name="_token" value="{{ csrf_token('enquiry-report-' ~ enquiry.id) }}">
+                <button type="submit">Report as spam</button>
+            </form>
+        {% endif %}
     </section>
 {% endblock %}

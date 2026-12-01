@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Listing\Http\Controller;
 
 use App\Application\Listing\Command\AnswerEnquiry;
+use App\Application\Listing\Command\ReportEnquiry;
 use App\Application\Listing\Command\SendEnquiry;
 use App\Application\Listing\Handler\AnswerEnquiryHandler;
+use App\Application\Listing\Handler\ReportEnquiryHandler;
 use App\Application\Listing\Handler\SendEnquiryHandler;
 use App\Domain\Listing\Exception\CannotEnquireAboutOwnListing;
 use App\Domain\Listing\Exception\EnquiryAlreadyAnswered;
@@ -53,6 +55,8 @@ final class EnquiryController extends AbstractController
 {
     private const string SENT = 'Your message was sent to the seller.';
     private const string ANSWERED = 'Your answer was sent. The buyer can now reply to you by email.';
+    private const string REPORTED = 'Thanks — your report was recorded.';
+    private const string SESSION_EXPIRED = 'Your session expired. Reload the page and try again.';
     private const string TOO_MANY_THIS_HOUR = 'You have sent a lot of messages in the last hour. Please try again later.';
     private const string TOO_MANY_TODAY = 'You have sent a lot of messages today. Please try again later.';
     private const string LISTING_TOO_MANY = 'This listing has received a lot of messages today. Please try again later.';
@@ -151,6 +155,39 @@ final class EnquiryController extends AbstractController
         return $this->enquiryPage($enquiry, $form, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 
+    /**
+     * "Report as spam" (plan D15): records a fact on the enquiry and nothing else — no mail, no
+     * event, no block. POST only (a GET is a 405: no GET writes). A repeat is the aggregate's no-op
+     * (L-28), so a double-click lands on the same 303 and flash.
+     *
+     * The lookup comes BEFORE the token: anyone but the seller gets the one 404 whatever they post,
+     * and only the seller can be shown their page with the session-expired error (422).
+     */
+    #[Route('/enquiries/{id}/report', name: 'app_enquiry_report', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function report(string $id, Request $request, #[CurrentUser] SecurityUser $user, ReportEnquiryHandler $reportEnquiry): Response
+    {
+        $enquiry = $this->drafts->enquiryFor($id, $user->id()) ?? throw $this->createNotFoundException();
+
+        // The raw body, never `InputBag::getString()`: an array `_token` must be a 422, not a 400.
+        $token = $request->request->all()['_token'] ?? null;
+        if (!\is_string($token) || !$this->isCsrfTokenValid('enquiry-report-'.$enquiry['id'], $token)) {
+            $form = null === $enquiry['answeredAt'] ? $this->answerForm($enquiry['id']) : null;
+
+            return $this->enquiryPage($enquiry, $form, Response::HTTP_UNPROCESSABLE_ENTITY, self::SESSION_EXPIRED);
+        }
+
+        try {
+            $reportEnquiry(new ReportEnquiry($enquiry['id'], $user->id()));
+        } catch (NotTheSeller|EnquiryNotFound) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->addFlash('success', self::REPORTED);
+
+        return $this->redirectToRoute('app_enquiry', ['id' => $enquiry['id']], Response::HTTP_SEE_OTHER);
+    }
+
     /** @return FormInterface<mixed> */
     private function messageForm(string $label): FormInterface
     {
@@ -185,13 +222,15 @@ final class EnquiryController extends AbstractController
 
     /**
      * @param array{id: string, listingId: string, title: string, sentAt: string, answeredAt: ?string, reportedAt: ?string} $enquiry
-     * @param FormInterface<mixed>|null                                                                                     $form    null once answered
+     * @param FormInterface<mixed>|null                                                                                     $form        null once answered
+     * @param string|null                                                                                                   $reportError the report form's refusal, shown beside its button
      */
-    private function enquiryPage(array $enquiry, ?FormInterface $form, int $status): Response
+    private function enquiryPage(array $enquiry, ?FormInterface $form, int $status, ?string $reportError = null): Response
     {
         return $this->render('listing/enquiry.html.twig', [
             'enquiry' => $enquiry,
             'form' => null === $form ? null : self::scrubbed($form),
+            'report_error' => $reportError,
         ], new Response(null, $status));
     }
 

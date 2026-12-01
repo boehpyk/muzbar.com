@@ -60,7 +60,7 @@
       daily → listing → handler; 404/422/429) + `listing/contact.html.twig`; two anchored
       `access_control` lines.
 - [x] **T16:** `EnquiryController` — enquiry GET/POST (404/409/422) + `listing/enquiry.html.twig`.
-- [ ] **T17:** `EnquiryController` — `POST /enquiries/{id}/report` (CSRF, 404/422, 303 + flash) +
+- [x] **T17:** `EnquiryController` — `POST /enquiries/{id}/report` (CSRF, 404/422, 303 + flash) +
       the button / *"You reported…"* line on the enquiry page.
 - [ ] **T18:** `SpamReportsCommand` (`muzbar:listing:spam-reports`, `--limit`, D16 statement,
       `ponytail:` index note).
