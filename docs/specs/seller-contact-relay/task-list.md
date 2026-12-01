@@ -30,7 +30,7 @@
 - [x] **T2:** `MessageText::firstMessage()` — the probe, the three link rules, `LINK_TLDS` with its
       `ponytail:` ceiling comment, `InvalidMessageText::containsLink()` (D14, L-26).
 - [x] **T3:** `EnquiryId`, `BuyerId` (`UuidIdShape`) + `InvalidEnquiryId`, `InvalidBuyerId`.
-- [ ] **T4:** `Enquiry` aggregate (`open()` `@internal`, `answer()` with L-23 → L-24 before assign,
+- [x] **T4:** `Enquiry` aggregate (`open()` `@internal`, `answer()` with L-23 → L-24 before assign,
       readers) + `EnquiryAlreadyAnswered`, `EnquiryNotFound`, `NotTheSeller::cannotAnswer()`; docblock
       L-21…L-28.
 - [ ] **T5:** `Enquiry::report()` (L-27, L-28 no-op) + `NotTheSeller::cannotReport()`, `reportedAt()`.
