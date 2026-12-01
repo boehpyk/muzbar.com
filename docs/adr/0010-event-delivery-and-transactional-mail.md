@@ -191,3 +191,16 @@ teaching `/health/ready` about the queue, are answered. Decisions 1–2 stand.
    are `running` and unchanged — the boot crash loop this ADR's incident recorded. Between deploys, a
    worker that dies with an empty queue is visible only once the first mail is 10 minutes late:
    accepted.
+
+## Amendment, 2026-12-01 — private member-to-member text rides the queue; mail called from a handler through another context's adapter
+
+Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)).
+
+1. **The relay's message text is never stored by muzbar, but it is inside the serialized
+   `SendEmailMessage`** — in `messenger_messages` until delivered, and in `failed` indefinitely
+   after exhausted retries (decision 4 of the 2026-11-29 amendment: `failed` is never pruned). The
+   GDPR-erasure design must reach both tables, not only the aggregates' rows.
+2. **A mail can be the use case itself.** `SendEnquiryHandler`/`AnswerEnquiryHandler` call
+   Listing's `Relay` port directly (no event, no listener); its adapter lives in
+   `Infrastructure/Identity/Integration` and sends through the same `MailerInterface` → `async`
+   path. Nothing new on the transport.

@@ -295,3 +295,18 @@ Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact
 flags) is personal data the seller chose to publish, keyed by the user's id with no FK. The
 GDPR-erasure design deletes it with the account; an orphan shows nothing (no published listing
 joins it once the listings are gone) but must not be kept.
+
+## Amendment, 2026-12-01 — erasure gains `listing_enquiry`; a third pair of opposite save orders; ids of two roles compared by value
+
+Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)).
+
+1. **Erasure's list gains `listing_enquiry`** — *who contacted whom about which listing*, keyed by
+   both `seller_id` and `buyer_id`, no FK. The GDPR-erasure design deletes rows for **either**
+   party's account. The message text is not in the database; its residual is in the queue (ADR-0010
+   amendment).
+2. **Decision 5's rule, twice in one slice, opposite answers.** `SendEnquiryHandler` saves the
+   enquiry, then relays (a surviving row is inert); `AnswerEnquiryHandler` relays, then saves (a
+   surviving gap is a duplicate answer, never a lost one). Each call site names the other.
+3. **Two roles of one person are two id types.** `Listing::enquire()` compares `BuyerId` with
+   `SellerId` by `toString()`, on purpose: `UuidIdShape::equals()` across types stays a
+   `TypeError` (the 2026-11-21 amendment), and the comparison says so at the call site.

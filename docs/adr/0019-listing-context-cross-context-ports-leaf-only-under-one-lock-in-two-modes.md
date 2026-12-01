@@ -338,3 +338,16 @@ Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact
    and run outside it. Calling the port from a handler with no catalog question would teach that the
    lock is ritual. The rule stays uniform — per aggregate.
 2. **`SellerId` is now also a primary key** (`listing_seller_profile.seller_id`, ADR-0007 amendment).
+
+## Amendment, 2026-12-01 — the first adapter in `Infrastructure/Identity/Integration`; a port names a need, not data
+
+Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)).
+
+1. **The reverse direction of `CategoriesForListing`.** Listing's `Port/Relay` is implemented by
+   `Infrastructure/Identity/Integration/RelayForListing`, with the data's owner (decision 4): it reads
+   Identity's `UserRepository` for two addresses. `identity_user` is still named under Identity only.
+2. **A port names a need, not data.** Listing needs "deliver this", not "give me an address". A port
+   that returns PII carries it through the Application layer; one that delivers keeps it inside one
+   adapter. Prefer the delivering shape whenever the data is private.
+3. **`listing_enquiry` is named only under `Infrastructure/Listing`**; Search does not read it
+   (`SearchIsolationTest`).

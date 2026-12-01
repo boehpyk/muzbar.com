@@ -96,3 +96,14 @@ contact form (`Infrastructure/Listing/Http/Controller/ProfileController`). Path,
 `app_profile`, `#[IsGranted('ROLE_USER')]`, the anchored `access_control` line and the layout's
 overlay link are unchanged, so this ADR's tests are untouched. **The accepted-risk rule binds it:**
 `GET /profile` writes nothing — a seller with no row gets an empty form and still has no row.
+
+## Amendment, 2026-12-01 — two more protected routes; an overlay trigger outside the article
+
+Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)).
+
+`/listings/{id}/contact` and `/enquiries/{id}` (incl. `POST /enquiries/{id}/report`) carry
+`#[IsGranted('ROLE_USER')]` **and** anchored `access_control` lines (`^/listings/[^/]+/contact$`,
+`^/enquiries(/|$)`). Both GETs write nothing (the accepted-risk rule); the report route is POST-only.
+The public listing page's "Message the seller" link is an overlay trigger (the layout's
+`is_granted` branch, copied) placed in `aside.listing-relay` **after** `article.listing`, so the
+article stays byte-identical for every viewer.

@@ -21,7 +21,7 @@
   hourly → daily → listing (D7, D13).
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → **ADR-0030** (plan D1–D16, alternatives A/B/C, the one-round ceiling, D14's
+- [x] **T0:** `/adr` → **ADR-0030** (plan D1–D16, alternatives A/B/C, the one-round ceiling, D14's
       link-rule ceiling and the answer's exemption, D15 "a report is a fact, not a verdict") + dated
       amendments to ADR-0009, ADR-0010, ADR-0015, ADR-0019 (plan Risk 7). No code.
 
