@@ -33,7 +33,7 @@
 - [x] **T4:** `Enquiry` aggregate (`open()` `@internal`, `answer()` with L-23 → L-24 before assign,
       readers) + `EnquiryAlreadyAnswered`, `EnquiryNotFound`, `NotTheSeller::cannotAnswer()`; docblock
       L-21…L-28.
-- [ ] **T5:** `Enquiry::report()` (L-27, L-28 no-op) + `NotTheSeller::cannotReport()`, `reportedAt()`.
+- [x] **T5:** `Enquiry::report()` (L-27, L-28 no-op) + `NotTheSeller::cannotReport()`, `reportedAt()`.
 - [ ] **T6:** `Listing::enquire()` (L-21 → L-22, by-value id comparison with its comment) +
       `ListingNotPublished::cannotEnquire()`, `CannotEnquireAboutOwnListing`.
 - [ ] **T7:** Ports `EnquiryRepository` (`nextIdentity`, `get`, `save`) and `Relay` (D4, L-25 in its

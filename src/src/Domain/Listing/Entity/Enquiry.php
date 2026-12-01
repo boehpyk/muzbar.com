@@ -48,6 +48,8 @@ final class Enquiry
 {
     private ?\DateTimeImmutable $answeredAt = null;
 
+    private ?\DateTimeImmutable $reportedAt = null;
+
     private function __construct(
         private EnquiryId $id,
         private ListingId $listingId,
@@ -87,6 +89,30 @@ final class Enquiry
         $this->answeredAt = $at;
     }
 
+    /**
+     * The seller's record that this enquiry was spam (plan D15) — a fact, not a verdict: no event, no
+     * mail, no block. Not blocked by an answer, and does not block one. On a reported enquiry a
+     * no-op that **keeps the first instant** (L-28: a double-click is not an error).
+     *
+     * Order: L-27 → L-28 → assign.
+     *
+     * @param \DateTimeImmutable $at the `Clock` port's now (whole seconds, ADR-0007)
+     *
+     * @throws NotTheSeller L-27
+     */
+    public function report(SellerId $by, \DateTimeImmutable $at): void
+    {
+        if (!$this->sellerId->equals($by)) {
+            throw NotTheSeller::cannotReport($this->id);
+        }
+
+        if (null !== $this->reportedAt) {
+            return;
+        }
+
+        $this->reportedAt = $at;
+    }
+
     public function id(): EnquiryId
     {
         return $this->id;
@@ -121,5 +147,11 @@ final class Enquiry
     public function isAnswered(): bool
     {
         return null !== $this->answeredAt;
+    }
+
+    /** Null until the seller reports it as spam (L-28: set once). */
+    public function reportedAt(): ?\DateTimeImmutable
+    {
+        return $this->reportedAt;
     }
 }
