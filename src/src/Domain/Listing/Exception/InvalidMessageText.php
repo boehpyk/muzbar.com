@@ -27,4 +27,10 @@ final class InvalidMessageText extends \DomainException
     {
         return new self("Your message contains characters we can't send. Remove them and try again.");
     }
+
+    /** L-26: a first message contains no link (plan D14). */
+    public static function containsLink(): self
+    {
+        return new self("Links aren't allowed in a first message.");
+    }
 }

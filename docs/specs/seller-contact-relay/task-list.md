@@ -27,7 +27,7 @@
 
 ## Domain — `Listing`
 - [x] **T1:** `MessageText::fromString()` + `InvalidMessageText` (D9).
-- [ ] **T2:** `MessageText::firstMessage()` — the probe, the three link rules, `LINK_TLDS` with its
+- [x] **T2:** `MessageText::firstMessage()` — the probe, the three link rules, `LINK_TLDS` with its
       `ponytail:` ceiling comment, `InvalidMessageText::containsLink()` (D14, L-26).
 - [ ] **T3:** `EnquiryId`, `BuyerId` (`UuidIdShape`) + `InvalidEnquiryId`, `InvalidBuyerId`.
 - [ ] **T4:** `Enquiry` aggregate (`open()` `@internal`, `answer()` with L-23 → L-24 before assign,
