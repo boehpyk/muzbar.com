@@ -169,6 +169,9 @@ transport (`MailerAssertionsTrait`).
       launder it); `"Hi\x0B"` (vertical tab); `"Hi\x7F"`; `"\x1B[31mred"`; `"Hi\u{0085}"` (NEL, a
       C1 control); `"ab\xC3"` (invalid UTF-8). The exception message is a fixed sentence (the
       too-long one carries the character count only) and **contains no part of the input**.
+      *Amended 2026-12-01 (the test won, on purpose):* the too-long sentence carries the **limit**
+      (2000, the failure contract's wording), never the input's length — the test asserts the
+      input's length does not appear.
 
 ### Aggregate (Domain unit)
 
@@ -209,7 +212,9 @@ transport (`MailerAssertionsTrait`).
       no token consumed.
 - [ ] **AC-12 (anonymous → overlay → intended action)** — anonymous `GET /listings/P` →
       `aside.listing-relay a[data-auth-overlay]` with `href` = `/login?_target_path=%2Flistings%2F<P>%2Fcontact`;
-      as Bob → a plain `a[href="/listings/<P>/contact"]` without `data-auth-overlay`. The existing
+      as Bob → a plain `a[href="/listings/<P>/contact"]` without `data-auth-overlay`.
+      *Amended 2026-12-01:* Symfony leaves `/` unencoded in a query string, so the test parses the
+      href and asserts `_target_path` = `/listings/<P>/contact` rather than the `%2F` spelling. The existing
       anonymous-vs-Bob `article.listing` equality test is **unchanged and green**. Anonymous `GET`
       and `POST /listings/P/contact` → redirect to `/login` (entry point), nothing written; after
       signing in from `/login?_target_path=/listings/P/contact`, Bob lands on the contact form
@@ -228,6 +233,9 @@ transport (`MailerAssertionsTrait`).
 - [ ] **AC-15 (HTML escaped)** — text `<script>alert(1)</script><a href="https://evil.example">x</a>`
       → the HTML part contains `&lt;script&gt;` and no `<script` and no `href="https://evil.example"`.
       Line breaks render as `<br>` (`nl2br` after escaping).
+      *Amended 2026-12-01:* this text contains a link, so as a **first message** it is a 422 (L-26).
+      The enquiry mail is tested with link-free markup; the literal text above runs on the **answer**
+      mail, where links are allowed.
 
 ### Answering (Feature, DAMA)
 
@@ -312,6 +320,14 @@ transport (`MailerAssertionsTrait`).
       `TestHandler` on every channel) contains the message text, `ann@example.test` or
       `bob@example.test`; every refusal in AC-8…AC-11, AC-13, AC-18, AC-19, AC-22, AC-24, AC-26 logs nothing at `error`
       and `RecordingSentryTransport` stays empty.
+      *Amended 2026-12-01 (the test won, on purpose):* the framework's `security` channel logs
+      `User was reloaded from a user provider (username=…)` at **debug** on every authenticated
+      request, so the **addresses** are scanned in what can leave the box (the `app` channel, and
+      every channel at warning+) — the `GoogleSignInPrivacyTest` rule; the **message text** is still
+      scanned in every record on every channel. Every 404 logs the framework's
+      `request.ERROR: Uncaught … NotFoundHttpException`, which the Sentry scrubber drops (ADR-0013
+      d.3): that one record is allowed for 404s only; 422/429/409 log no `error`; Sentry stays empty
+      for all.
 - [ ] **AC-30 (context isolation)** — `ListingIsolationTest` green: nothing under `Domain/Listing` or
       `Application/Listing` imports Identity; `identity_user` is not named under
       `Infrastructure/Listing`; `listing_enquiry` is named only under `Infrastructure/Listing` (and the

@@ -278,7 +278,23 @@ Docker Compose · Traefik · Nginx.
 > ADR-0010 amendment + ADR-0012 cross-reference. **Owner, after deploy:** an external keyword monitor
 > on `"messenger":{"stale":true` and the stop-the-worker hand-check (docs/infrastructure.md
 > §*Outgoing mail & the queue*).
-> Next: `seller-contact-relay` (10).
+> `seller-contact-relay` (2026-12-01) — Phase 2 item 10 of 15: "Message the seller", **one round,
+> answered through muzbar** (ADR-0030 option B). A new Listing aggregate, **`Enquiry`**, minted by
+> **`Listing::enquire()`** (L-21 published, L-22 not your own — compared by value, two roles are two
+> id types); `answer()` L-23/L-24, `report()` L-27/L-28 (a repeat is a no-op). **A port names a need,
+> not data:** Listing's `Relay` *delivers*; its adapter `Infrastructure/Identity/Integration/
+> RelayForListing` is the only place either address exists. The enquiry mail has **no `Reply-To`**;
+> the answer mail's `Reply-To` is **the seller** (L-25) — the reveal is the seller's choice. **The
+> text is never stored, logged or evented** (no event at all: the mail *is* the use case). Send
+> **saves then relays**, answer **relays then saves** — ADR-0009's rule, opposite answers, one slice.
+> **One text type, two doors:** `MessageText::firstMessage()` refuses links (L-26, a probe over
+> folded dots and stripped `\p{Cf}`, a TLD list with a recorded ceiling); the answer uses
+> `fromString()`. Three limiters keyed by **ids, not IP** (10/h, 20/day per sender, 20/day per
+> listing), consumed only after the 404 check and a valid form. "Report as spam" is **a fact, not a
+> verdict** — the owner reads `muzbar:listing:spam-reports`. All 33 AC-31 mutations bit (47
+> variants); 2823 tests. [ADR-0030](./docs/adr/0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)
+> + ADR-0009/0010/0015/0019 amendments.
+> Next: `listing-expiry` (11).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -621,6 +637,8 @@ make console cmd="muzbar:identity:prune-challenges --dry-run"    # report only; 
 make console cmd="muzbar:identity:prune-challenges --limit=100"  # a small, explicit bite
 make console cmd="muzbar:identity:prune-challenges"              # a full run; exit 0 even if truncated
 curl -s localhost:8080/health/ready | jq .jobs.challenge_pruning  # the backlog — the signal to trust
+# Seller-contact spam reports (read-only, ids only — map a buyer_id to an account with dbal:run-sql)
+make console cmd="muzbar:listing:spam-reports --limit=50"
 # Pre-launch "notify me" list (coming-soon stub at `/`, temporary — unmapped raw-DBAL table)
 make console cmd="dbal:run-sql 'SELECT email, locale, created_at FROM prelaunch_signup ORDER BY created_at'"
 # Mail & queue (dev)
@@ -1122,6 +1140,38 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   only the changed columns and `find()` → `save()` holds no lock, so two tabs merged into
   `phone_shown = true, phone = NULL` (L-18 broken in the row). Found by `/verify`; the adapter
   detaches after the write. The first save still INSERTs through the EM (the 409 race needs it).
+
+**The seller-contact relay** ([ADR-0030](./docs/adr/0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)):
+
+- **The message text is never stored, logged, or put in an event** — command → `Relay` → mail body.
+  `listing_enquiry` has no text column (`RelayPrivacyTest` checks `information_schema`). Its only
+  residual is the queue: `messenger_messages` until delivered, `failed` forever (ADR-0010 amendment).
+- **Addresses exist only inside `RelayForListing`.** Never add a port that *returns* an address;
+  nothing under `Domain/Listing`, `Application/Listing` or `Infrastructure/Listing` reads
+  `identity_user`. `spam-reports` prints ids only.
+- **The enquiry mail has no `Reply-To`; the answer mail's `Reply-To` is the seller.** Swapping or
+  "adding the obvious Reply-To" leaks the buyer — mutations (f)/(h).
+- **Send saves then relays; answer relays then saves.** Each call site names the other. Never
+  "align" them: a saved `answered_at` with no mail would make L-24 refuse every retry.
+- **`firstMessage()` vs `fromString()` — never align them.** The enquiry's door refuses links; the
+  answer is exempt on purpose (spam flows buyer → seller). The controller pre-parses with
+  `firstMessage()` so a refused text costs no limiter token, which hides the handler's own choice
+  from HTTP tests — `EnquiryHandlersTest` is what catches it (mutation (y)).
+- **`LINK_TLDS` leaves English-word TLDs out on purpose** (`to no it us by so at is`); growing it is
+  one line, any-letters is a rejected alternative (`great.Thanks`).
+- **Three limiters, keyed by user/listing id, never IP, in the order hourly → daily → listing, after
+  the published check and a valid form.** Not raised in the test env — tests exhaust them.
+- **A report triggers nothing** — no mail, no event, no threshold. Suspension is a future Identity
+  slice that may read the facts.
+- **The "Message the seller" link lives outside `article.listing`** (`aside.listing-relay`), so the
+  article stays byte-identical for every viewer (`PublicListingTest`, mutation (u)).
+- **The enquiry page empties `{% block analytics %}`** (its URL names a private conversation); the
+  contact page keeps it (public listing id only).
+- **`/enquiries/{id}` 404s for everyone but the seller, by SQL** (`enquiryFor()` filters
+  `seller_id`) — so dropping L-23 in the aggregate is visible only to `EnquiryTest` (mutation (d)).
+- **The framework's `security` channel logs the signed-in user's email at debug on every request.**
+  A "no address in any log" test scans what can leave the box (the `app` channel, warning+), as
+  `GoogleSignInPrivacyTest` does; the message text is scanned everywhere.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

@@ -77,7 +77,7 @@
 - [x] **T25:** Mutations (a)–(ag) from AC-31, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T26:** `CLAUDE.md` status entry + a footgun block (*text never stored/logged/evented; addresses
+- [x] **T26:** `CLAUDE.md` status entry + a footgun block (*text never stored/logged/evented; addresses
       only in `RelayForListing`; enquiry mail no `Reply-To`, answer mail `Reply-To` seller; the two
       save orders; three limiters keyed by id after validation; `firstMessage()` vs `fromString()` —
       never "align" them; `LINK_TLDS` leaves English-word TLDs out on purpose; a report triggers
