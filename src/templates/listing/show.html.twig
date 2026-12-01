@@ -50,4 +50,17 @@
             <p class="listing-contact-note">Contact details are provided by the seller; muzbar does not verify them.</p>
         </section>
     </article>
+
+    {# The relay (ADR-0030, plan D8) sits OUTSIDE `article.listing` on purpose: the article is the same
+       bytes for every viewer (PublicListingTest compares anonymous and signed-in), and this link is the
+       one per-viewer thing on the page. The layout's branch, copied: anonymous → the login overlay
+       with the contact form as the intended action (ADR-0015); signed in → the form. The seller sees
+       it on their own listing too (Q7) — L-22 refuses on POST. #}
+    <aside class="listing-relay">
+        {% if is_granted('IS_AUTHENTICATED') %}
+            <a href="{{ path('app_listing_contact', {id: listing.id}) }}">Message the seller</a>
+        {% else %}
+            <a href="{{ path('app_login', {_target_path: path('app_listing_contact', {id: listing.id})}) }}" data-auth-overlay>Message the seller</a>
+        {% endif %}
+    </aside>
 {% endblock %}

@@ -64,7 +64,7 @@
       the button / *"You reported…"* line on the enquiry page.
 - [x] **T18:** `SpamReportsCommand` (`muzbar:listing:spam-reports`, `--limit`, D16 statement,
       `ponytail:` index note).
-- [ ] **T19:** `listing/show.html.twig` `aside.listing-relay` after the article (D8) + minimal styles.
+- [x] **T19:** `listing/show.html.twig` `aside.listing-relay` after the article (D8) + minimal styles.
 
 ## Tests (qa)
 - [ ] **T20:** Domain unit — `MessageTextTest` (AC-1/2, AC-23, the `trim(` scan), `EnquiryTest`
