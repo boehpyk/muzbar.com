@@ -53,7 +53,7 @@
       `make migration.make` empty.
 - [x] **T12:** `RelayForListing` in `Infrastructure/Identity/Integration/` + the four mail templates;
       `services.yaml` alias `Relay` → it (no port without its adapter).
-- [ ] **T13:** `rate_limiter.yaml` — `seller_contact_sender`, `seller_contact_sender_daily`,
+- [x] **T13:** `rate_limiter.yaml` — `seller_contact_sender`, `seller_contact_sender_daily`,
       `seller_contact_listing` (house-style comment); `ClearsRateLimiters` docblock inventory.
 - [ ] **T14:** `DbalSellerDrafts::enquiryFor()` (incl. `reportedAt`).
 - [ ] **T15:** `EnquiryController` — contact GET/POST (published check → `firstMessage()` → hourly →
