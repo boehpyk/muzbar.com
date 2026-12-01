@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Domain\Identity\Entity\User;
+use App\Domain\Identity\Port\UserRepository;
 use App\Domain\Listing\Entity\Listing;
+use App\Infrastructure\Identity\Integration\RelayForListing;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
+use App\Tests\Fixture\FlakyRelay;
 use App\Tests\Fixture\QueryRecordingStatement;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * seller-contact-relay's fixture (feature-spec, Acceptance criteria): **Ann** (verified,
@@ -136,6 +141,31 @@ trait BuildsTheRelayFixture
 
     // ---------------------------------------------------------------- mail
 
+    /**
+     * Swaps the `Relay` for a `FlakyRelay` that passes through until told to `fail()`. Call it at the
+     * top of a test: `TestContainer::set()` refuses a service that is already initialised, and a
+     * built handler keeps the relay it was built with — so the real adapter is assembled by hand here.
+     */
+    private function installFlakyRelay(): FlakyRelay
+    {
+        $container = self::getContainer();
+        $users = $container->get(UserRepository::class);
+        $mailer = $container->get(MailerInterface::class);
+        $urls = $container->get(UrlGeneratorInterface::class);
+        self::assertInstanceOf(UserRepository::class, $users);
+        self::assertInstanceOf(MailerInterface::class, $mailer);
+        self::assertInstanceOf(UrlGeneratorInterface::class, $urls);
+
+        $flaky = new FlakyRelay(new RelayForListing($users, $mailer, $urls));
+        $container->set(RelayForListing::class, $flaky);
+
+        return $flaky;
+    }
+
+    /**
+     * The mails the **most recent request** sent: the mailer's message log is reset between requests
+     * even under `disableReboot()`, so read it straight after the request that is under test.
+     */
     private function mailCount(): int
     {
         return \count(self::getMailerMessages());
