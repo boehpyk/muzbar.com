@@ -67,7 +67,7 @@
 - [x] **T19:** `listing/show.html.twig` `aside.listing-relay` after the article (D8) + minimal styles.
 
 ## Tests (qa)
-- [ ] **T20:** Domain unit — `MessageTextTest` (AC-1/2, AC-23, the `trim(` scan), `EnquiryTest`
+- [x] **T20:** Domain unit — `MessageTextTest` (AC-1/2, AC-23, the `trim(` scan), `EnquiryTest`
       (AC-5, AC-25), `ListingEnquireTest` (AC-3/4); `UuidIdShapeTest` ring.
 - [ ] **T21:** `SellerContactTest` — AC-6…AC-15, AC-22, AC-24 (send half).
 - [ ] **T22:** `EnquiryAnswerTest` — AC-16…AC-21, AC-24 (answer half); throwing `Relay` double.

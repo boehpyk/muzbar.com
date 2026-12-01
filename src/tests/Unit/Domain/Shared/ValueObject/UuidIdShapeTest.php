@@ -12,7 +12,9 @@ use App\Domain\Identity\ValueObject\PasswordResetRequestId;
 use App\Domain\Identity\ValueObject\UserId;
 use App\Domain\Listing\ValueObject\AttributeId as ListingAttributeId;
 use App\Domain\Listing\ValueObject\AttributeOptionId as ListingAttributeOptionId;
+use App\Domain\Listing\ValueObject\BuyerId;
 use App\Domain\Listing\ValueObject\CategoryId as ListingCategoryId;
+use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Search\ValueObject\AttributeId as SearchAttributeId;
@@ -23,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The proof ADR-0009's 2026-11-14 amendment asked for: a cross-type `equals()` stays a `TypeError`
- * although all fourteen ids now get `equals(self $other)` from one trait, because `self` in a trait
+ * although all sixteen ids now get `equals(self $other)` from one trait, because `self` in a trait
  * resolves to the *using* class. The ring (row n against row n+1, the last against the first) puts every
  * id on both sides of a comparison with a different type, and the same-named pairs across contexts
  * (Catalog/Listing `CategoryId`, `AttributeId`, `AttributeOptionId`) sit adjacent, where a shared
@@ -57,7 +59,9 @@ final class UuidIdShapeTest extends TestCase
         yield 'Catalog AttributeOptionId vs Search CategoryId' => [CatalogAttributeOptionId::class, SearchCategoryId::class];
         yield 'Search CategoryId vs Search AttributeId' => [SearchCategoryId::class, SearchAttributeId::class];
         yield 'Search AttributeId vs Search OptionId' => [SearchAttributeId::class, SearchOptionId::class];
-        yield 'Search OptionId vs Identity UserId (closes the ring)' => [SearchOptionId::class, UserId::class];
+        yield 'Search OptionId vs Listing EnquiryId' => [SearchOptionId::class, EnquiryId::class];
+        yield 'Listing EnquiryId vs BuyerId' => [EnquiryId::class, BuyerId::class];
+        yield 'Listing BuyerId vs Identity UserId (closes the ring)' => [BuyerId::class, UserId::class];
     }
 
     /**
