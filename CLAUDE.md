@@ -290,7 +290,7 @@ Docker Compose · Traefik · Nginx.
 > **One text type, two doors:** `MessageText::firstMessage()` refuses links (L-26, a probe over
 > folded dots and stripped `\p{Cf}`, a TLD list with a recorded ceiling); the answer uses
 > `fromString()`. Three limiters keyed by **ids, not IP** (10/h, 20/day per sender, 20/day per
-> listing), consumed only after the 404 check and a valid form. "Report as spam" is **a fact, not a
+> listing), consumed only after the 404 check, a valid form and L-22 (an own-listing refusal costs no token). "Report as spam" is **a fact, not a
 > verdict** — the owner reads `muzbar:listing:spam-reports`. All 33 AC-31 mutations bit (47
 > variants); 2823 tests. [ADR-0030](./docs/adr/0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)
 > + ADR-0009/0010/0015/0019 amendments.
@@ -1160,7 +1160,9 @@ These are documented failure modes we design against (see [docs/infrastructure.m
 - **`LINK_TLDS` leaves English-word TLDs out on purpose** (`to no it us by so at is`); growing it is
   one line, any-letters is a rejected alternative (`great.Thanks`).
 - **Three limiters, keyed by user/listing id, never IP, in the order hourly → daily → listing, after
-  the published check and a valid form.** Not raised in the test env — tests exhaust them.
+  the published check, a valid form and the L-22 pre-check.** Not raised in the test env — tests exhaust them.
+  **Every refusal beside a limiter asserts "costs no token"** — AC-9 lacked it, so an own-listing
+  retry drained the listing bucket and 429'd every buyer (found by `/verify`).
 - **A report triggers nothing** — no mail, no event, no threshold. Suspension is a future Identity
   slice that may read the facts.
 - **The "Message the seller" link lives outside `article.listing`** (`aside.listing-relay`), so the

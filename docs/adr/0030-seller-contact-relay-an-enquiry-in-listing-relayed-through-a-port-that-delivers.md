@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
-- **Established by** the `seller-contact-relay` slice ([spec](../specs/seller-contact-relay/feature-spec.md)
-  Q1–Q11; [plan](../specs/seller-contact-relay/technical-plan.md) D1–D16; owner accepted the
+- **Established by** the `seller-contact-relay` slice ([spec](../specs/archive/seller-contact-relay/feature-spec.md)
+  Q1–Q11; [plan](../specs/archive/seller-contact-relay/technical-plan.md) D1–D16; owner accepted the
   recommendations incl. the anti-spam additions, 2026-12-01) — Phase 2 item 10.
 - **Amends** ADR-0009, ADR-0010, ADR-0015 and ADR-0019 — see the dated 2026-12-01 amendments at the
   foot of each. ADR-0021 d.10 and ADR-0029 are **unchanged**: the public read is not touched.
