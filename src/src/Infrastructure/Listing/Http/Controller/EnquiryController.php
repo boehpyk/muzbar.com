@@ -40,7 +40,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * THE RULES THIS CLASS KEEPS:
  * - **The member is always `SecurityUser::id()`**, never anything from the request (L-23's door).
  * - **No route `requirements`** and **one 404 per page**: the contact page's is the public page's
- *   (`findPublished()` — draft, withdrawn, unknown, malformed); the enquiry page's is the same for
+ *   (`findPublished()` — draft, withdrawn, expired, unknown, malformed); the enquiry page's is the same for
  *   anyone but its seller, unknown and malformed ids (`enquiryFor()` filters the seller in SQL).
  * - **No GET writes** (ADR-0015): both GETs are reads; the enquiry exists only after the POST.
  * - **Limiters are consumed only by a request that would send** (plan D7, D13): after the published
@@ -74,7 +74,7 @@ final class EnquiryController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function contact(string $id, Request $request, #[CurrentUser] SecurityUser $user, SendEnquiryHandler $sendEnquiry): Response
     {
-        // Per request, GET and POST: a listing withdrawn since the form loaded is this same 404.
+        // Per request, GET and POST: a listing withdrawn or expired since the form loaded is this same 404.
         $listing = $this->drafts->findPublished($id) ?? throw $this->createNotFoundException();
 
         $form = $this->messageForm('Your message');
@@ -117,7 +117,7 @@ final class EnquiryController extends AbstractController
             } catch (CannotEnquireAboutOwnListing $e) {
                 $form->addError(new FormError($e->getMessage()));
             } catch (ListingNotFound|ListingNotPublished) {
-                // Withdrawn between the published check and the handler's read.
+                // Withdrawn or expired between the live check and the handler's `enquire()` (L-21).
                 throw $this->createNotFoundException();
             }
         }

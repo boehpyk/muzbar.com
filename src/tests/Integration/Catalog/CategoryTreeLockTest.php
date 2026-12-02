@@ -31,9 +31,11 @@ use App\Application\Catalog\Handler\RemoveAttributeOptionHandler;
 use App\Application\Catalog\Handler\RestoreAttributeHandler;
 use App\Application\Catalog\Handler\RestoreAttributeOptionHandler;
 use App\Application\Listing\Command\DraftListing;
+use App\Application\Listing\Command\RenewListing;
 use App\Application\Listing\Command\ReviseListing;
 use App\Application\Listing\Command\WithdrawListing;
 use App\Application\Listing\Handler\DraftListingHandler;
+use App\Application\Listing\Handler\RenewListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Catalog\Port\CategoryTreeLock;
@@ -522,7 +524,7 @@ final class CategoryTreeLockTest extends KernelTestCase
     }
 
     /**
-     * @return array{ObservedCategories, DraftListingHandler, ReviseListingHandler, LockObservingDispatcher, WithdrawListingHandler}
+     * @return array{ObservedCategories, DraftListingHandler, ReviseListingHandler, LockObservingDispatcher, WithdrawListingHandler, RenewListingHandler}
      */
     private function observeListingHandlers(): array
     {
@@ -538,7 +540,7 @@ final class CategoryTreeLockTest extends KernelTestCase
         self::assertInstanceOf(Clock::class, $clock);
         $events = new LockObservingDispatcher($categories);
 
-        return [$categories, new DraftListingHandler($listings, $categories, $clock, $events), new ReviseListingHandler($listings, $categories, $clock, $events), $events, new WithdrawListingHandler($listings, $categories)];
+        return [$categories, new DraftListingHandler($listings, $categories, $clock, $events), new ReviseListingHandler($listings, $categories, $clock, $events), $events, new WithdrawListingHandler($listings, $categories), new RenewListingHandler($listings, $categories, $clock)];
     }
 
     public function testDraftListingHandlerReadsTheStatusAndSavesInsideHoldSteady(): void
@@ -650,6 +652,22 @@ final class CategoryTreeLockTest extends KernelTestCase
         } catch (ListingIncomplete) {
             self::assertSame([], $events->dispatched());
         }
+    }
+
+    /** listing-expiry AC-7 / mutation (n): a renew makes an expired listing public again, so it reads the schema fact and saves under the lock. */
+    public function testRenewListingHandlerReadsTheStatusAndSchemaAndSavesInsideHoldSteady(): void
+    {
+        $category = CategoryFactory::createOne();
+        $listing = ListingFactory::new()->inCategory($category)->published(ListingFactory::defaultPublishedAt()->modify('-40 days'))->create();
+        [$categories, , , , , $renew] = $this->observeListingHandlers();
+
+        $renew(new RenewListing($listing->id()->toString(), $listing->sellerId()->toString()));
+
+        self::assertSame(1, $categories->entries());
+        self::assertSame([['get', true], ['statusOf', true], ['schemaOf', true], ['save', true]], $categories->calls());
+        $expiresAt = $this->db->fetchOne('SELECT extract(epoch FROM expires_at)::bigint FROM listing_listing WHERE id = ?', [$listing->id()->toString()]);
+        self::assertIsNumeric($expiresAt);
+        self::assertGreaterThan(time(), (int) $expiresAt, 'The renew did not happen (a vacuous pass otherwise).');
     }
 
     public function testWithdrawListingHandlerLoadsAndSavesInsideHoldSteady(): void

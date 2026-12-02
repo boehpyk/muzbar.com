@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Listing\Http\Controller;
 
 use App\Application\Listing\Command\DraftListing;
+use App\Application\Listing\Command\RenewListing;
 use App\Application\Listing\Command\ReviseListing;
 use App\Application\Listing\Command\WithdrawListing;
 use App\Application\Listing\Handler\DraftListingHandler;
+use App\Application\Listing\Handler\RenewListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Listing\Exception\CategoryIsNotALeaf;
@@ -42,7 +44,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * A seller's private listing surface: draft, list, edit, publish, withdraw (plan D13, listing-publish). Unstyled semantic markup (Q7).
+ * A seller's private listing surface: draft, list, edit, publish, withdraw, renew (plan D13, listing-publish, listing-expiry). Unstyled semantic markup (Q7).
  *
  * `#[IsGranted]` is belt and braces with `security.yaml`'s anchored `^/sell(/|$)` rule, as for
  * `/account`. THE RULES THIS CLASS KEEPS:
@@ -75,6 +77,9 @@ final class SellController extends AbstractController
     private const string DETAILS_FOR_ANOTHER_CATEGORY = 'The details shown are for another category. Reload the page.';
     private const string WITHDRAWN = 'Withdrawn. It is no longer public.';
     private const string NOT_PUBLISHED = 'Only a published listing can be withdrawn.';
+    private const string RENEWED = 'Renewed. It is public until %s.';
+    private const string NOT_PUBLISHED_RENEW = 'Only a published listing can be renewed.';
+    private const string NEEDS_UPDATING = 'This listing needs updating before it can be renewed. Edit it, save, then renew.';
 
     public function __construct(
         private readonly DbalCategoryOutline $outline,
@@ -299,6 +304,42 @@ final class SellController extends AbstractController
             // A draft: a stale tab or a tampered POST. A user error, not logged (AC-27).
             $this->addFlash('error', self::NOT_PUBLISHED);
         }
+
+        return $this->redirectToRoute('app_sell_drafts', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /** `withdraw()`'s shape exactly (listing-expiry T7): token, then lookup, then handler, then 303. */
+    #[Route('/drafts/{id}/renew', name: 'app_sell_draft_renew', methods: ['POST'])]
+    public function renew(string $id, Request $request, #[CurrentUser] SecurityUser $user, RenewListingHandler $renewListing): Response
+    {
+        // The token before the lookup, as in `withdraw()`: one 403 for every id.
+        if (!$this->isCsrfTokenValid('renew-listing-'.$id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $listing = $this->drafts->find($id, $user->id()) ?? throw $this->createNotFoundException();
+
+        try {
+            // Never a no-op: a double-submit renews twice, at most a second apart (D7). Harmless.
+            $renewListing(new RenewListing($listing['id'], $user->id()));
+        } catch (NotTheSeller|ListingNotFound) {
+            throw $this->createNotFoundException();
+        } catch (ListingNotPublished) {
+            // A draft or a withdrawn listing: a stale tab or a tampered POST. Not logged (AC-20).
+            $this->addFlash('error', self::NOT_PUBLISHED_RENEW);
+
+            return $this->redirectToRoute('app_sell_drafts', [], Response::HTTP_SEE_OTHER);
+        } catch (ListingIncomplete|InvalidAttributeValue|UnknownCategory|CategoryIsNotALeaf) {
+            // Publish's gate against today's schema (L-31). The edit form names the fields: L-13
+            // bites on revise while published. Not logged (AC-20).
+            $this->addFlash('error', self::NEEDS_UPDATING);
+
+            return $this->redirectToRoute('app_sell_drafts', [], Response::HTTP_SEE_OTHER);
+        }
+
+        // The handler returns nothing (as withdraw's does): re-read for the new expiry.
+        $expiresAt = $this->drafts->find($listing['id'], $user->id())['expiresAt'] ?? throw new \LogicException('A renewed listing has an expiry (L-29).');
+        $this->addFlash('success', \sprintf(self::RENEWED, new \DateTimeImmutable($expiresAt)->setTimezone(new \DateTimeZone('UTC'))->format('j F Y')));
 
         return $this->redirectToRoute('app_sell_drafts', [], Response::HTTP_SEE_OTHER);
     }

@@ -41,6 +41,7 @@ final class ListingSchemaTest extends KernelTestCase
         self::assertSame([
             'category_id' => ['uuid', null, 'NO'],
             'description' => ['character varying', 5000, 'NO'],
+            'expires_at' => ['timestamp with time zone', null, 'YES'],
             'id' => ['uuid', null, 'NO'],
             'price_amount' => ['bigint', null, 'NO'],
             'price_currency' => ['character varying', 3, 'NO'],
@@ -64,6 +65,35 @@ final class ListingSchemaTest extends KernelTestCase
         // `DEFAULT NULL` is introspected as an explicit NULL cast; either way no value is invented.
         self::assertContains($row['column_default'], [null, 'NULL::timestamp with time zone']);
         self::assertSame('YES', $row['is_nullable']);
+    }
+
+    /** listing-expiry AC-9: whole-second, nullable, defaults to nothing. */
+    public function testExpiresAtIsWholeSecondAndNullableDefaultingToNull(): void
+    {
+        $row = $this->db->fetchAssociative(
+            "SELECT data_type, datetime_precision, column_default, is_nullable FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'listing_listing' AND column_name = 'expires_at'",
+        );
+
+        self::assertIsArray($row);
+        self::assertSame('timestamp with time zone', $row['data_type']);
+        self::assertSame(0, $row['datetime_precision']);
+        self::assertContains($row['column_default'], [null, 'NULL::timestamp with time zone']);
+        self::assertSame('YES', $row['is_nullable']);
+    }
+
+    /** listing-expiry AC-9: no index (plan D9) and no CHECK (ADR-0007) names the column. */
+    public function testNoIndexAndNoCheckConstraintNamesExpiresAt(): void
+    {
+        $indexes = $this->db->fetchFirstColumn(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'listing_listing' AND indexdef LIKE '%expires_at%'",
+        );
+        $checks = $this->db->fetchFirstColumn(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'listing_listing'::regclass AND contype = 'c'",
+        );
+
+        self::assertSame([], $indexes);
+        self::assertSame([], array_values(array_filter($checks, static fn (mixed $def): bool => \is_string($def) && str_contains($def, 'expires_at'))));
     }
 
     public function testARowWrittenWithoutPublishedAtReadsAsADraftThatWasNeverPublished(): void

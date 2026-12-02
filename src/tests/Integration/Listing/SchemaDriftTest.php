@@ -64,8 +64,6 @@ final class SchemaDriftTest extends KernelTestCase
 {
     use BuildsTheValuesTree;
 
-    private const string T = '2026-11-21 10:00:00';
-
     private Connection $db;
     private EntityManagerInterface $em;
     private Category $vintage;
@@ -103,7 +101,7 @@ final class SchemaDriftTest extends KernelTestCase
 
     private static function t(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable(self::T, new \DateTimeZone('UTC'));
+        return ListingFactory::yesterdayAt('10:00:00');
     }
 
     /**

@@ -47,7 +47,8 @@ final readonly class SendEnquiryHandler
 
         // Deliberately NOT inside `Categories::holdSteady()`: this reads a `Listing` and writes an
         // `Enquiry`, never a `Listing` (plan D10). A withdrawal racing this request is harmless —
-        // the enquiry was about a listing that was public when it was read.
+        // the enquiry was about a listing that was public when it was read. A listing that expires
+        // racing this request is the same harmless case (L-21 amended, ADR-0031).
         $listing = $this->listings->get(self::listingId($command->listingId));
         $enquiry = $listing->enquire($this->enquiries->nextIdentity(), $buyer, $this->clock->now());
 

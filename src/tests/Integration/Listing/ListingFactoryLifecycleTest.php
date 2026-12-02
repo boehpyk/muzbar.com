@@ -66,8 +66,20 @@ final class ListingFactoryLifecycleTest extends KernelTestCase
         self::assertIsArray($row);
         self::assertSame('published', $row['status']);
         self::assertIsString($row['published_at']);
-        self::assertSame(ListingFactory::PUBLISHED_AT, (new \DateTimeImmutable($row['published_at']))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+        self::assertSame(ListingFactory::defaultPublishedAt()->format('Y-m-d H:i:s'), (new \DateTimeImmutable($row['published_at']))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
         self::assertSame(2, $this->db->fetchOne('SELECT count(*) FROM listing_attribute_value WHERE listing_id = ?', [$listing->id()->toString()]));
+    }
+
+    public function testADefaultPublishedListingIsLiveUnderTheRealClockWithAtLeast29DaysLeft(): void
+    {
+        $listing = ListingFactory::new()->inCategory($this->electric)->withValues($this->requiredValues())->published()->create();
+        $loaded = $this->fresh($listing->id());
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        self::assertTrue($loaded->isLiveAt($now));
+        $expiresAt = $loaded->expiresAt();
+        self::assertNotNull($expiresAt);
+        self::assertGreaterThanOrEqual(29 * 86400, $expiresAt->getTimestamp() - $now->getTimestamp());
     }
 
     public function testPublishedReleasesTheEventsSoNoPhantomListingPublishedSurvives(): void
@@ -90,7 +102,7 @@ final class ListingFactoryLifecycleTest extends KernelTestCase
 
         $loaded = $this->fresh($listing->id());
         self::assertSame(ListingStatus::Withdrawn, $loaded->status());
-        self::assertSame(ListingFactory::PUBLISHED_AT, $loaded->publishedAt()?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
+        self::assertSame(ListingFactory::defaultPublishedAt()->format('Y-m-d H:i:s'), $loaded->publishedAt()?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
         self::assertSame([], $listing->releaseEvents());
     }
 

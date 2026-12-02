@@ -21,6 +21,7 @@ use App\Domain\Search\ValueObject\RangeFacet;
 use App\Domain\Search\ValueObject\SearchResult;
 use App\Domain\Search\ValueObject\Selection;
 use App\Domain\Search\ValueObject\TextMatch;
+use App\Domain\Shared\Port\Clock;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -53,7 +54,8 @@ use Doctrine\DBAL\ParameterType;
  *    and `value_bool` are all NULL), carrying `min`/`max` of `value_int` — never group by
  *    `value_int`, or the count becomes per value. Number facets add no statement.
  *
- * **The one fragment** ({@see matching()}) holds every predicate — status, subtree, choice/boolean
+ * **The one fragment** ({@see matching()}) holds every predicate — status and expiry (S-19: `expires_at >= :now`, one `Clock`
+ * instant per request), subtree, choice/boolean
  * selections, range selections and the price filter (S-1/S-2/S-6/S-11/S-13) — so total, hits and
  * every count apply them alike. The price filter is no facet's own selection: never omitted.
  *
@@ -83,6 +85,7 @@ final readonly class PostgresSearch implements SearchPort
 {
     public function __construct(
         private Connection $connection,
+        private Clock $clock,
     ) {
     }
 
@@ -140,17 +143,20 @@ final readonly class PostgresSearch implements SearchPort
 
     public function search(FacetedQuery $query): SearchResult
     {
+        // S-19: "now" is read once per request and bound into every statement, so the total, the
+        // hits and every count agree even when a listing expires mid-request (listing-expiry D4).
+        $now = $this->clock->now()->format('Y-m-d H:i:sP');
         $text = $query->text();
         $match = null === $text ? null : TextMatch::Exact;
-        $total = $this->total($query, $match);
+        $total = $this->total($query, $match, $now);
 
         // S-18: decided once, here, with every selection applied; every statement below uses it.
         if (null !== $text && $text->fallsBackAt($total)) {
             $match = TextMatch::Similar;
-            $total = $this->total($query, $match);
+            $total = $this->total($query, $match, $now);
         }
 
-        [$with, $body, $params, $types] = $this->matching($query, $match);
+        [$with, $body, $params, $types] = $this->matching($query, $match, $now);
 
         /** @var list<array{id: string, title: string, price_amount: int, price_currency: string, published_at: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
@@ -172,12 +178,12 @@ final readonly class PostgresSearch implements SearchPort
             );
         }, $rows);
 
-        return new SearchResult($hits, $total, $this->facets($query, $match), $query, $match);
+        return new SearchResult($hits, $total, $this->facets($query, $match, $now), $query, $match);
     }
 
-    private function total(FacetedQuery $query, ?TextMatch $match): int
+    private function total(FacetedQuery $query, ?TextMatch $match, string $now): int
     {
-        [$with, $body, $params, $types] = $this->matching($query, $match);
+        [$with, $body, $params, $types] = $this->matching($query, $match, $now);
 
         /** @var int $total */
         $total = $this->connection->fetchOne($with.'SELECT count(*) '.$body, $params, $types);
@@ -191,7 +197,7 @@ final readonly class PostgresSearch implements SearchPort
      *
      * @return list<Facet|RangeFacet>
      */
-    private function facets(FacetedQuery $query, ?TextMatch $match): array
+    private function facets(FacetedQuery $query, ?TextMatch $match, string $now): array
     {
         $schemaFacets = $query->facets()->facets();
         $unselected = [];
@@ -206,11 +212,11 @@ final readonly class PostgresSearch implements SearchPort
         }
 
         if ([] !== $unselected) {
-            $this->count($query, $match, $unselected, null, $counts, $labels, $stats);
+            $this->count($query, $match, $now, $unselected, null, $counts, $labels, $stats);
         }
 
         foreach ($query->selections() as $selection) {
-            $this->count($query, $match, [$selection->attributeId()->toString()], $selection, $counts, $labels, $stats);
+            $this->count($query, $match, $now, [$selection->attributeId()->toString()], $selection, $counts, $labels, $stats);
         }
 
         $facets = [];
@@ -241,9 +247,9 @@ final readonly class PostgresSearch implements SearchPort
      * @param array<string, array<string, string>>                 $labels   attribute id => option id => label
      * @param array<string, array{count: int, lo: ?int, hi: ?int}> $stats    number attribute id => count, observed range
      */
-    private function count(FacetedQuery $query, ?TextMatch $match, array $facetIds, ?Selection $omit, array &$counts, array &$labels, array &$stats): void
+    private function count(FacetedQuery $query, ?TextMatch $match, string $now, array $facetIds, ?Selection $omit, array &$counts, array &$labels, array &$stats): void
     {
-        [$with, $body, $params, $types] = $this->matching($query, $match, $omit);
+        [$with, $body, $params, $types] = $this->matching($query, $match, $now, $omit);
 
         /** @var list<array{attribute_id: string, option_id: ?string, label: ?string, value_bool: ?bool, listings: int, lo: ?int, hi: ?int}> $rows */
         $rows = $this->connection->fetchAllAssociative(
@@ -272,7 +278,7 @@ final readonly class PostgresSearch implements SearchPort
     }
 
     /**
-     * The matching fragment — S-1, S-2, S-6, S-11, S-13 and S-17 have exactly this one definition, used
+     * The matching fragment — S-1, S-2, S-6, S-11, S-13, S-17 and S-19 (live only) have exactly this one definition, used
      * by every statement. Returns the `WITH` prefix (the depth-bounded subtree, only when a category is
      * browsed), the `FROM … WHERE …` body, and its parameters. `$match` is the request's text match
      * (`null` without search terms). `$omit` leaves one selection out (S-7, S-11); the text predicate
@@ -281,7 +287,7 @@ final readonly class PostgresSearch implements SearchPort
      *
      * @return array{string, string, array<string, mixed>, array<string, ArrayParameterType|ParameterType>}
      */
-    private function matching(FacetedQuery $query, ?TextMatch $match, ?Selection $omit = null): array
+    private function matching(FacetedQuery $query, ?TextMatch $match, string $now, ?Selection $omit = null): array
     {
         $with = '';
         $join = '';
@@ -300,7 +306,13 @@ final readonly class PostgresSearch implements SearchPort
             $types = ['max_depth' => ParameterType::INTEGER];
         }
 
-        $where = "l.status = 'published'";
+        // S-19, live only (L-30, ADR-0031): live *at* the expiry second; `:now` is the Clock's,
+        // never the database's; never subject to `$omit`.
+        // ponytail: no index — the predicate filters rows the plans already fetch (D9). Add a partial
+        // index `(expires_at) WHERE status = 'published'`, or retention for long-expired rows, when
+        // EXPLAIN on real volume shows expired rows dominating the scan.
+        $where = "l.status = 'published' AND l.expires_at >= :now";
+        $params['now'] = $now;
 
         $text = $query->text();
 

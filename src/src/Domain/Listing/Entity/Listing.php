@@ -58,6 +58,15 @@ use App\Domain\Shared\Event\RecordsEvents;
  * incomplete only when its seller next touches it. That is the design (roadmap D11.2), not a gap —
  * do not add a sweep.
  *
+ * THE EXPIRY CONTRACT (L-29…L-31, ADR-0031). Expired is a **predicate on a stored instant**, not a
+ * status: `expiresAt` is set by every real `publish()` and moved by every `renew()`, and by nothing
+ * else (L-29); a listing is live while `Published` and `now ≤ expiresAt` (L-30). An expired listing
+ * is **still published** for every write rule — L-11, L-13 and L-15 key on the status — it is only
+ * hidden from every public read. Never add a sweep or an `Expired` status: no job can be late at
+ * hiding what a predicate hides. Readers repeat L-30 in SQL with the `Clock` instant bound as a
+ * parameter, never the database's clock. `renew()` (L-31) is the seller's, runs publish's gate and
+ * never moves `publishedAt`.
+ *
  * Events: `publish()` records `ListingPublished` (not on a no-op); nothing else records. The handler
  * releases them inside `Categories::holdSteady()` and dispatches after it returns — after commit,
  * not merely after `save()` (ADR-0008 amendment, plan D5).
@@ -74,6 +83,9 @@ final class Listing
 {
     use RecordsEvents;
 
+    /** How long a publish or a renew keeps a listing live (L-29). */
+    public const int LIFETIME_DAYS = 30;
+
     private function __construct(
         private ListingId $id,
         private SellerId $sellerId,
@@ -84,6 +96,7 @@ final class Listing
         private ListingStatus $status,
         private AttributeValues $attributeValues,
         private ?\DateTimeImmutable $publishedAt,
+        private ?\DateTimeImmutable $expiresAt,
     ) {
     }
 
@@ -113,7 +126,7 @@ final class Listing
     ): self {
         self::assertFileableUnder($categoryId, $categoryStatus);
 
-        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null);
+        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null);
     }
 
     /**
@@ -237,12 +250,11 @@ final class Listing
             return;
         }
 
-        self::assertFileableUnder($this->categoryId, $categoryStatus);
-        $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
-        self::assertComplete($schema, $this->attributeValues);
+        $this->assertPublishable($categoryStatus, $schema);
 
         $this->status = ListingStatus::Published;
         $this->publishedAt = $now;
+        $this->expiresAt = self::expiryFrom($now);
         $this->recordThat(new ListingPublished($this->id, $this->sellerId, $this->categoryId, $now));
     }
 
@@ -268,11 +280,42 @@ final class Listing
     }
 
     /**
+     * Keeps a published listing — live or expired — live for another `LIFETIME_DAYS` from `$now`
+     * (L-31). It makes an expired listing public again, so it runs publish's gate on the listing's
+     * own category, read inside `holdSteady()`. Every check happens before the assignment. Never a
+     * no-op (time moves), never moves `publishedAt`, records no event (plan D8).
+     *
+     * Order: L-6 → status → L-2 → L-9 on the stored values in force → L-13 → assign.
+     *
+     * @throws NotTheSeller
+     * @throws ListingNotPublished
+     * @throws UnknownCategory
+     * @throws CategoryIsNotALeaf
+     * @throws InvalidAttributeValue
+     * @throws ListingIncomplete
+     */
+    public function renew(SellerId $by, CategoryStatus $categoryStatus, AttributeSchema $schema, \DateTimeImmutable $now): void
+    {
+        if (!$this->isSoldBy($by)) {
+            throw NotTheSeller::of($this->id);
+        }
+
+        if (ListingStatus::Published !== $this->status) {
+            throw ListingNotPublished::cannotRenew($this->id);
+        }
+
+        $this->assertPublishable($categoryStatus, $schema);
+
+        $this->expiresAt = self::expiryFrom($now);
+    }
+
+    /**
      * A member asks this listing's seller about it (ADR-0030). The listing decides the rules about
      * itself and hands back a separate aggregate holding its **id** (the `Attribute::newOption()`
      * shape): an enquiry has its own lifecycle and an unbounded count. No state change, no event.
      *
      * Order: L-21 → L-22, so a seller's own non-public listing looks like any other non-public one.
+     * L-21 (amended, ADR-0031): only a **live** listing — an expired one is refused like a withdrawn one.
      *
      * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
      *
@@ -281,7 +324,7 @@ final class Listing
      */
     public function enquire(EnquiryId $id, BuyerId $buyer, \DateTimeImmutable $now): Enquiry
     {
-        if (ListingStatus::Published !== $this->status) {
+        if (!$this->isLiveAt($now)) {
             throw ListingNotPublished::cannotEnquire($this->id);
         }
 
@@ -343,6 +386,45 @@ final class Listing
     public function publishedAt(): ?\DateTimeImmutable
     {
         return $this->publishedAt;
+    }
+
+    /** The last second the listing is live; null exactly when it was never published (L-29). */
+    public function expiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    /**
+     * L-30: published and not past its expiry. Live **at** the expiry second, expired one second
+     * later (the I-18 convention). Never published means never live.
+     */
+    public function isLiveAt(\DateTimeImmutable $now): bool
+    {
+        return ListingStatus::Published === $this->status
+            && null !== $this->expiresAt
+            && $now <= $this->expiresAt;
+    }
+
+    /**
+     * What makes a listing fit to be public, on its own category: L-2, L-9 on the stored values in
+     * force (L-14), L-13.
+     *
+     * @throws UnknownCategory
+     * @throws CategoryIsNotALeaf
+     * @throws InvalidAttributeValue
+     * @throws ListingIncomplete
+     */
+    private function assertPublishable(CategoryStatus $categoryStatus, AttributeSchema $schema): void
+    {
+        self::assertFileableUnder($this->categoryId, $categoryStatus);
+        $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
+        self::assertComplete($schema, $this->attributeValues);
+    }
+
+    /** L-29: `$now` is whole-second UTC (the `Clock`), so this is exactly 2 592 000 s. */
+    private static function expiryFrom(\DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return $now->add(new \DateInterval(\sprintf('P%dD', self::LIFETIME_DAYS)));
     }
 
     /**

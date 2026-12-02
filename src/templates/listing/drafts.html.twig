@@ -13,14 +13,25 @@
     {% else %}
         <ul class="drafts">
             {% for draft in drafts %}
-                <li class="draft draft-{{ draft.status }}">
+                {# `expired` is decided in SQL against the Clock (listing-expiry D13) — never compare
+                   dates here, or the page holds a fourth definition of "live". #}
+                <li class="draft draft-{{ draft.status }}{{ draft.expired ? ' draft-expired' }}">
                     <span class="draft-title">{{ draft.title }}</span>
-                    <span class="draft-status">{{ draft.status|capitalize }}</span>
+                    <span class="draft-status">{{ draft.expired ? 'Expired' : draft.status|capitalize }}</span>
                     <span class="draft-price">{{ draft.price }} {{ draft.currency }}</span>
                     <span class="draft-category">{{ paths[draft.categoryId] ?? 'Unknown category' }}</span>
+                    {% if draft.status == 'published' and draft.expiresAt is not null %}
+                        <span class="draft-expiry">{{ draft.expired ? 'Expired on' : 'Expires on' }} {{ draft.expiresAt|date('j F Y', 'UTC') }}</span>
+                    {% endif %}
                     <a href="{{ path('app_sell_draft_edit', {id: draft.id}) }}">Edit</a>
-                    {% if draft.status == 'published' %}
+                    {% if draft.status == 'published' and not draft.expired %}
                         <a class="draft-view" href="{{ path('app_listing_show', {id: draft.id}) }}">View</a>
+                    {% endif %}
+                    {% if draft.status == 'published' %}
+                        <form class="draft-renew" method="post" action="{{ path('app_sell_draft_renew', {id: draft.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('renew-listing-' ~ draft.id) }}">
+                            <button type="submit">Renew</button>
+                        </form>
                     {% endif %}
                 </li>
             {% endfor %}

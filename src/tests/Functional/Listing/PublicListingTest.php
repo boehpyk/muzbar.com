@@ -17,13 +17,16 @@ use App\Application\Catalog\Handler\EditAttributeHandler;
 use App\Application\Catalog\Handler\EditCategoryHandler;
 use App\Application\Catalog\Handler\RestoreAttributeHandler;
 use App\Application\Listing\Command\ChangeSellerContacts;
+use App\Application\Listing\Command\RenewListing;
 use App\Application\Listing\Handler\ChangeSellerContactsHandler;
+use App\Application\Listing\Handler\RenewListingHandler;
 use App\Domain\Catalog\Entity\Category;
 use App\Domain\Identity\Entity\User;
 use App\Domain\Listing\Entity\Listing;
 use App\Tests\Factory\AttributeFactory;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
+use App\Tests\Fixture\MovableClock;
 use App\Tests\Fixture\QueryRecordingStatement;
 use App\Tests\Support\BuildsTheValuesTree;
 use App\Tests\Support\ClearsRateLimiters;
@@ -40,7 +43,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * listing-publish AC-21 … AC-25 (and AC-12's HTTP half): the public page `GET /listings/{id}`, the
  * first page anyone but its author can see. Ann sells, Bob is another user; the fixture tree is the
- * spec's. Published D: "Fender Precision V", 1234.50 EUR, published at 2026-11-20 10:00:00 UTC, with
+ * spec's. Published D: "Fender Precision V", 1234.50 EUR, published at the factory's default instant (now - 1 h), with
  * all five Electric details stored.
  *
  * seller-contact-handles AC-13 … AC-18: the opted-in handles on the same page, from the same statement.
@@ -56,6 +59,7 @@ final class PublicListingTest extends WebTestCase
     private const string PASSWORD = 'a-correct-password-1';
 
     private KernelBrowser $client;
+    private MovableClock $clock;
     private Connection $db;
     private User $ann;
 
@@ -63,6 +67,8 @@ final class PublicListingTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
+        // listing-expiry: a clock the test can move, installed before anything resolves `SystemClock`.
+        $this->clock = MovableClock::install(self::getContainer());
         $this->clearRateLimiterPool();
         $db = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $db);
@@ -154,8 +160,8 @@ final class PublicListingTest extends WebTestCase
         self::assertSame('Fender Precision V', trim($page->filter('article.listing h1')->text()));
         self::assertSame('1234.50 EUR', trim($page->filter('p.listing-price')->text()));
         self::assertSame('Instruments › Guitars › Electric', trim($page->filter('p.listing-category')->text()));
-        self::assertSame('Listed on 20 Nov 2026', trim($page->filter('p.listing-published')->text()));
-        self::assertStringStartsWith('2026-11-20T10:00:00', (string) $page->filter('p.listing-published time')->attr('datetime'));
+        self::assertSame('Listed on '.ListingFactory::defaultPublishedAt()->format('j M Y'), trim($page->filter('p.listing-published')->text()));
+        self::assertStringStartsWith(ListingFactory::defaultPublishedAt()->format('Y-m-d\TH:i:s'), (string) $page->filter('p.listing-published time')->attr('datetime'));
     }
 
     public function testDetailsListEveryStoredValueInSchemaOrderWithLabelsUnitsAndYesNo(): void
@@ -323,6 +329,83 @@ final class PublicListingTest extends WebTestCase
                 self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
             }
         }
+    }
+
+    // ---------------------------------------------------------------- listing-expiry AC-11
+
+    private function expiryOf(Listing $listing): \DateTimeImmutable
+    {
+        return $listing->expiresAt() ?? throw new \LogicException('A published fixture has an expiry.');
+    }
+
+    public function testAListingIsPublicAtItsExpirySecondAndGoneOneSecondLater(): void
+    {
+        $listing = $this->publishedD();
+        $expiresAt = $this->expiryOf($listing);
+
+        $this->clock->at($expiresAt->modify('-1 second'));
+        $this->client->request('GET', $this->url($listing));
+        self::assertResponseStatusCodeSame(200);
+
+        $this->clock->at($expiresAt);
+        $this->client->request('GET', $this->url($listing));
+        self::assertResponseStatusCodeSame(200, 'Live AT the expiry second (L-30).');
+
+        $this->clock->at($expiresAt->modify('+1 second'));
+        $this->client->request('GET', $this->url($listing));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    #[DataProvider('viewers')]
+    public function testAnExpiredListingIsTheSame404AsAWithdrawnAnUnknownAndAMalformedId(string $viewer): void
+    {
+        $expired = $this->publishedD();
+        $withdrawn = ListingFactory::new()->soldBy($this->ann)->inCategory($this->electric)->withValues($this->requiredDetails())->withdrawn()->create();
+        $unknown = Uuid::v7()->toRfc4122();
+        $this->bob();
+        if ('anonymous' !== $viewer) {
+            $this->signInAs($viewer);
+        }
+        $ids = [$expired->id()->toString(), $withdrawn->id()->toString(), $unknown, 'not-a-uuid'];
+        $this->clock->at($this->expiryOf($expired)->modify('+1 second'));
+
+        $bodies = [];
+        foreach ($ids as $id) {
+            $this->client->request('GET', $this->url($id));
+            self::assertResponseStatusCodeSame(404, $id);
+            $bodies[] = $this->normalised((string) $this->client->getResponse()->getContent(), $ids);
+        }
+
+        self::assertCount(1, array_unique($bodies), 'The expired listing\'s 404 differs from the others, so it leaks that the listing exists.');
+    }
+
+    public function testRenewingBringsAnExpiredListingBackToThePublicPage(): void
+    {
+        $listing = $this->publishedD();
+        $this->clock->at($this->expiryOf($listing)->modify('+1 second'));
+        $this->client->request('GET', $this->url($listing));
+        self::assertResponseStatusCodeSame(404);
+
+        $renew = self::getContainer()->get(RenewListingHandler::class);
+        self::assertInstanceOf(RenewListingHandler::class, $renew);
+        $renew(new RenewListing($listing->id()->toString(), $this->ann->id()->toString()));
+
+        $this->client->request('GET', $this->url($listing));
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    public function testThePageKeepsItsStatementBudgetAtTheBoundarySecond(): void
+    {
+        $bare = ListingFactory::new()->soldBy($this->ann)->inCategory(CategoryFactory::createOne())->published()->create();
+        $withValues = $this->publishedD();
+
+        $this->clock->at($this->expiryOf($bare));
+        $without = $this->recordedGet($this->url($bare));
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(3, $without, "Queries:\n".implode("\n", $without));
+
+        $this->clock->at($this->expiryOf($withValues));
+        $this->budgetOf($withValues);
     }
 
     // ---------------------------------------------------------------- AC-23

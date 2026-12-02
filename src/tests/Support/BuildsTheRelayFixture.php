@@ -11,6 +11,7 @@ use App\Infrastructure\Identity\Integration\RelayForListing;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
 use App\Tests\Fixture\FlakyRelay;
+use App\Tests\Fixture\MovableClock;
 use App\Tests\Fixture\QueryRecordingStatement;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -40,6 +41,7 @@ trait BuildsTheRelayFixture
     private const string CAROL_EMAIL = 'carol@example.test';
 
     private KernelBrowser $client;
+    private MovableClock $clock;
     private Connection $db;
     private User $ann;
     private User $bob;
@@ -53,6 +55,8 @@ trait BuildsTheRelayFixture
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
+        // listing-expiry: a clock the test can move, installed before anything resolves `SystemClock`.
+        $this->clock = MovableClock::install(self::getContainer());
         $this->clearRateLimiterPool();
         $db = self::getContainer()->get(Connection::class);
         self::assertInstanceOf(Connection::class, $db);

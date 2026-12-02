@@ -19,6 +19,12 @@ final class SearchIsolationTest extends TestCase
     private const string QUERY_FUNCTIONS = '/\b(?:to_tsquery|plainto_tsquery|websearch_to_tsquery|phraseto_tsquery|unaccent)\s*\(/i';
 
     /**
+     * listing-expiry AC-16 (S-19, ADR-0031): "now" is the `Clock`'s, bound as a parameter — never the
+     * database's. `now()` as a SQL call, not `$clock->now()` or a PHP method named `now` (what the lookbehinds spare).
+     */
+    private const string DATABASE_CLOCK = '/(?<![\w$>:])(?<!function )now\s*\(|\b(?:CURRENT_TIMESTAMP|LOCALTIMESTAMP|clock_timestamp|statement_timestamp|transaction_timestamp)\b/i';
+
+    /**
      * @return list<\SplFileInfo> every `.php` file under `src/<dir>`
      */
     private function phpFiles(string $dir): array
@@ -211,5 +217,32 @@ final class SearchIsolationTest extends TestCase
 
         self::assertGreaterThan(0, $inSearch, 'The scan never saw the table in Infrastructure/Search: the path or the name is wrong, so it would pass vacuously.');
         self::assertSame([], $offences, 'A table name appears only in its owner\'s Infrastructure (ADR-0019 d.4, ADR-0025).');
+    }
+
+    /** listing-expiry AC-16: S-19's `:now` comes from the `Clock`, so a test can move time. */
+    public function testSearchInfrastructureNeverAsksTheDatabaseForTheTime(): void
+    {
+        $files = $this->phpFiles('Infrastructure/Search');
+        $offences = [];
+
+        foreach ($files as $file) {
+            preg_match_all(self::DATABASE_CLOCK, $this->codeOf($file), $m);
+            foreach ($m[0] as $hit) {
+                $offences[] = $file->getFilename().': '.$hit;
+            }
+        }
+
+        self::assertGreaterThan(0, \count($files), 'The scan found no files: the path is wrong, so it would pass vacuously.');
+        self::assertSame([], $offences, 'Bind the Clock\'s instant as :now instead (ADR-0031).');
+    }
+
+    public function testTheDatabaseClockPatternBitesOnEachSpellingAndSparesTheClockPort(): void
+    {
+        foreach (['l.expires_at >= now()', 'NOW ()', 'now()', 'CURRENT_TIMESTAMP', 'current_timestamp', 'LOCALTIMESTAMP', 'clock_timestamp()', 'statement_timestamp()', 'Transaction_Timestamp()', "'x' || now()"] as $sql) {
+            self::assertSame(1, preg_match(self::DATABASE_CLOCK, $sql), $sql.' must be caught.');
+        }
+        foreach (['$this->clock->now()', '$clock->now()', 'self::now()', ':now', 'l.expires_at >= :now', '$now', 'known()', 'renew()', 'private function now(): string'] as $fine) {
+            self::assertSame(0, preg_match(self::DATABASE_CLOCK, $fine), $fine.' must be spared.');
+        }
     }
 }

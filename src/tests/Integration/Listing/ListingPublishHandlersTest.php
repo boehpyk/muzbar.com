@@ -38,7 +38,7 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * listing-publish AC-9, AC-10, AC-12 and AC-13 against the real `muzbar_test` database (DAMA
- * rollback), with a recording `DomainEventDispatcher` and a Clock frozen at T = 2026-11-20 10:00:00
+ * rollback), with a recording `DomainEventDispatcher` and a Clock frozen at T = yesterday 10:00:00
  * UTC. Every read-back that must reflect a handler's write clears the EntityManager first.
  * "Unchanged" means both listing tables, every column, before and after. Ann owns draft D on Electric.
  */
@@ -80,7 +80,7 @@ final class ListingPublishHandlersTest extends KernelTestCase
 
     private static function t(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable('2026-11-20 10:00:00', new \DateTimeZone('UTC'));
+        return ListingFactory::yesterdayAt('10:00:00');
     }
 
     /**
@@ -204,7 +204,7 @@ final class ListingPublishHandlersTest extends KernelTestCase
     public function testSaveAndPublishAgainAfterAWithdrawMovesPublishedAtToTheClock(): void
     {
         $id = $this->withdrawnD();
-        $later = new \DateTimeImmutable('2026-11-21 12:00:00', new \DateTimeZone('UTC'));
+        $later = self::t()->modify('+1 day +2 hours');
         $listings = $this->service(ListingRepository::class);
         $revise = new ReviseListingHandler($listings, $this->service(Categories::class), new FrozenClock($later), $this->events);
 

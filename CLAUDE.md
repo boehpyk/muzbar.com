@@ -294,7 +294,22 @@ Docker Compose · Traefik · Nginx.
 > verdict** — the owner reads `muzbar:listing:spam-reports`. All 33 AC-31 mutations bit (47
 > variants); 2823 tests. [ADR-0030](./docs/adr/0030-seller-contact-relay-an-enquiry-in-listing-relayed-through-a-port-that-delivers.md)
 > + ADR-0009/0010/0015/0019 amendments.
-> Next: `listing-expiry` (11).
+> `listing-expiry` (2026-12-02, **passed `/verify` 2026-12-02 first time** — 1 MINOR fixed anyway: "Your listings" flagged expired with `expires_at < :now`, NULL on a published row with no expiry; now `(expires_at >= :now) IS NOT TRUE`) — Phase 2 item 11 of 15: **expired is a predicate, not a status.**
+> `listing_listing.expires_at` (L-29: set by `publish()` to `publishedAt + 30 d` and by `renew()` to
+> `now + 30 d`, nothing else; null exactly when never published). **Live** (L-30) =
+> `Published ∧ now ≤ expiresAt` — live *at* the expiry second — in **three** readers:
+> `Listing::isLiveAt()`, `findPublished()` (public page + contact) and `PostgresSearch::matching()`
+> (S-19). No job, no sweep, no `ListingStatus::Expired`: an expired listing is still `Published` for
+> every write rule. **"Now" is the `Clock`'s, bound as `:now`** — read once per `search()` — never
+> `now()` (scans in both isolation tests). **Renew** (L-31, "Your listings", `POST
+> /sell/drafts/{id}/renew`) passes publish's gate (shared `assertPublishable()`), always from now,
+> never moves `published_at`, records no event, runs inside `holdSteady()`. L-21 narrowed to live.
+> Backfill = deploy time + 30 d (**run the post-deploy check**, docs/infrastructure.md §*Listing:
+> `expires_at` backfill*). **The suite was a time bomb** — fixtures published at fixed November dates;
+> `ListingFactory::defaultPublishedAt()`/`yesterdayAt()` are relative now. All 19 (a)–(s) mutations
+> bit; 2922 tests. [ADR-0031](./docs/adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)
+> + ADR-0021/0023/0030 amendments.
+> Next: `listing-renewal-reminder` (12).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1174,6 +1189,30 @@ These are documented failure modes we design against (see [docs/infrastructure.m
 - **The framework's `security` channel logs the signed-in user's email at debug on every request.**
   A "no address in any log" test scans what can leave the box (the `app` channel, warning+), as
   `GoogleSignInPrivacyTest` does; the message text is scanned everywhere.
+
+**Listing expiry** ([ADR-0031](./docs/adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)):
+
+- **Expired is a predicate, never a status or a job.** No `ListingStatus::Expired`, no sweep, no
+  flag column. A late job would leave gear public; a comparison cannot be late.
+- **`:now` comes from `Clock`, bound as a parameter — never `now()`/`CURRENT_TIMESTAMP`** in any read
+  (the AC-16 scans; the migration's backfill is the one exception). Read it **once** per request.
+- **Live at the expiry second:** `expires_at >= :now`, `isLiveAt()` is `$now <= $expiresAt`. Test both
+  sides of every boundary.
+- **Every new public reader adds the predicate** (a sitemap, a feed, Phase 3's API, item 14's
+  matching) — there are three copies today and nothing else will notice a fourth missing one.
+- **An "expired" flag is `(expires_at >= :now) IS NOT TRUE`, never `expires_at < :now`** — the
+  latter is NULL for a NULL expiry, so it disagrees with the live predicate (found by `/verify`).
+- **Two test runs at once share one Redis** — each `setUp()` clears the limiter pool, so a parallel
+  run (a reviewer agent's, say) turns 429s into 303s. Never run suites concurrently; rerun alone.
+- **Never move `published_at` on renew** — that turns renew into a free bump (a paid feature later).
+- **Fixtures are relative to the real now** (`ListingFactory::defaultPublishedAt()`, `yesterdayAt()`);
+  a fixed calendar date in a published fixture goes dark 30 days later with no code change. A raw
+  `INSERT` of a published row must set `expires_at`.
+- **Catalog's guards stay blind to expiry** (C-23…C-26) — an expired listing can be renewed.
+- **`MovableClock::install()` before anything resolves `SystemClock`** (right after `disableReboot()`
+  / `bootKernel()`), or the swap is silently ignored.
+- **The commit-msg hook rejects subjects over 72 characters** — it fails after the pre-commit stage
+  passed, so check `git log` that the commit landed.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

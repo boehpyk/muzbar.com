@@ -328,3 +328,15 @@ Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact
    `PublicListingTest` strips that one string and asserts no statement still names `seller_id`.
    Listing-publish AC-22's `identity_user` row scan is unchanged.
 3. Statement count unchanged (the handles ride the listing statement; the join is a PK lookup).
+
+## Amendment, 2026-12-02 — expiry is a predicate, not a status
+
+Recorded by the `listing-expiry` slice ([ADR-0031](./0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)).
+
+1. **The Consequences' prediction is reversed:** expiry adds **neither** a status nor a transition.
+   L-12 keeps three statuses. *Expired* is `now > expires_at`; an expired listing is still
+   `Published` for every write rule.
+2. **Decision 9 extends to expiry:** C-23…C-26 stay blind to status **and** expiry — an expired
+   listing can be renewed, so it must stay on a leaf with values that mean something.
+3. **Decision 10's single 404 now includes expired listings:** `findPublished()` adds
+   `AND l.expires_at >= :now` with the `Clock`'s instant bound.

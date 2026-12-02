@@ -200,7 +200,7 @@ final class BrowsePageTest extends WebTestCase
         self::assertSame('/listings/'.$this->listingF, $hit->filter('a')->attr('href'));
         self::assertSame('Fender Precision V', trim($hit->filter('a')->text()));
         self::assertSame('1234.50 EUR', trim($hit->filter('span')->text()));
-        self::assertSame('20 Nov 2026', trim($hit->filter('time')->text()));
+        self::assertSame(ListingFactory::defaultPublishedAt()->format('j M Y'), trim($hit->filter('time')->text()));
         self::assertNotSame('', (string) $hit->filter('time')->attr('datetime'));
     }
 
@@ -284,8 +284,8 @@ final class BrowsePageTest extends WebTestCase
     {
         // A thousand more published listings (raw rows, test-only; browsing with no category needs no values).
         $this->db->executeStatement(
-            "INSERT INTO listing_listing (id, seller_id, category_id, title, description, price_amount, price_currency, status, published_at)
-             SELECT gen_random_uuid(), gen_random_uuid(), ?, 'Bulk ' || n, '', 100, 'EUR', 'published', now() - n * interval '1 second'
+            "INSERT INTO listing_listing (id, seller_id, category_id, title, description, price_amount, price_currency, status, published_at, expires_at)
+             SELECT gen_random_uuid(), gen_random_uuid(), ?, 'Bulk ' || n, '', 100, 'EUR', 'published', now() - n * interval '1 second', now() + interval '29 days'
              FROM generate_series(1, 1001) AS n",
             [$this->electric->id()->toString()],
         );

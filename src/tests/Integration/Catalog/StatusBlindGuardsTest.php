@@ -74,10 +74,25 @@ final class StatusBlindGuardsTest extends KernelTestCase
             $this->condition->id()->toString() => $this->optionIdOf($this->condition, 'Used'),
             $this->brand->id()->toString() => $this->optionIdOf($this->brand, 'Fender'),
         ]);
-        ('published' === $status ? $factory->published() : $factory->withdrawn())->create();
+        $this->inStatus($factory, $status)->create();
 
         self::assertSame(1, $this->rows('listing_listing'));
-        self::assertSame(1, $this->rows('listing_listing', \sprintf("status = '%s'", $status)));
+        self::assertSame(1, $this->rows('listing_listing', \sprintf("status = '%s'", 'expired' === $status ? 'published' : $status)));
+        self::assertSame('expired' === $status ? 0 : 1, $this->rows('listing_listing', 'expires_at IS NULL OR expires_at >= now()'));
+    }
+
+    /**
+     * `expired` (listing-expiry AC-21) is a published listing whose `expires_at` has passed: not a
+     * status, so the guards must be blind to it too (ADR-0031).
+     */
+    private function inStatus(ListingFactory $factory, string $status): ListingFactory
+    {
+        return match ($status) {
+            'published' => $factory->published(),
+            'withdrawn' => $factory->withdrawn(),
+            'expired' => $factory->published(ListingFactory::defaultPublishedAt()->modify('-40 days')),
+            default => throw new \LogicException('Unknown status '.$status),
+        };
     }
 
     /**
@@ -85,7 +100,7 @@ final class StatusBlindGuardsTest extends KernelTestCase
      */
     public static function nonDraftStatuses(): array
     {
-        return [['published'], ['withdrawn']];
+        return [['published'], ['withdrawn'], ['expired']];
     }
 
     /** C-23 — deleting a category with listings filed under it. A bare leaf: no C-13 in the way. */
@@ -93,8 +108,7 @@ final class StatusBlindGuardsTest extends KernelTestCase
     public function testDeletingACategoryWithOnlyAListingOfThatStatusIsRefused(string $status): void
     {
         $leaf = CategoryFactory::createOne();
-        $factory = ListingFactory::new()->inCategory($leaf);
-        ('published' === $status ? $factory->published() : $factory->withdrawn())->create();
+        $this->inStatus(ListingFactory::new()->inCategory($leaf), $status)->create();
 
         try {
             ($this->service(DeleteCategoryHandler::class))(new DeleteCategory($leaf->id()->toString()));
@@ -109,8 +123,7 @@ final class StatusBlindGuardsTest extends KernelTestCase
     public function testCreatingAChildUnderACategoryWithOnlyAListingOfThatStatusIsRefused(string $status): void
     {
         $leaf = CategoryFactory::createOne();
-        $factory = ListingFactory::new()->inCategory($leaf);
-        ('published' === $status ? $factory->published() : $factory->withdrawn())->create();
+        $this->inStatus(ListingFactory::new()->inCategory($leaf), $status)->create();
         $categories = $this->rows('catalog_category');
 
         try {

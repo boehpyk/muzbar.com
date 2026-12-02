@@ -56,8 +56,24 @@ use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
  */
 final class ListingFactory extends PersistentObjectFactory
 {
-    /** The default `publishedAt` of `published()` — a whole second, like every instant the Clock port gives. */
-    public const string PUBLISHED_AT = '2026-11-20 10:00:00';
+    /**
+     * The default `publishedAt` of `published()`: the real now minus one hour, whole seconds, UTC
+     * (AC-23: a listing expires 30 days after it is published, so a fixed calendar date is a time
+     * bomb). Anchored on the process start (`REQUEST_TIME`), so every default-published listing of a run shares one instant,
+     * as the old constant made them (ties are ordered by id; tests rely on that).
+     */
+    public static function defaultPublishedAt(): \DateTimeImmutable
+    {
+        $start = $_SERVER['REQUEST_TIME'];
+
+        return new \DateTimeImmutable('@'.((\is_int($start) ? $start : time()) - 3600))->setTimezone(new \DateTimeZone('UTC'));
+    }
+
+    /** Yesterday (relative to `defaultPublishedAt()`) at `HH:MM[:SS]` UTC: a stable relative order, ~29 days of life left. */
+    public static function yesterdayAt(string $time): \DateTimeImmutable
+    {
+        return self::defaultPublishedAt()->modify('-1 day')->modify($time);
+    }
 
     public static function class(): string
     {
@@ -138,11 +154,11 @@ final class ListingFactory extends PersistentObjectFactory
     /**
      * Public: through `publish()` (L-13 applies — every `required` attribute of the category's
      * lineage must have a value, so give `withValues()` the required ones). `$at` defaults to
-     * `PUBLISHED_AT`; pass a whole-second instant.
+     * `defaultPublishedAt()`; pass a whole-second instant.
      */
     public function published(?\DateTimeImmutable $at = null): static
     {
-        return $this->with(['publishedAt' => $at ?? new \DateTimeImmutable(self::PUBLISHED_AT, new \DateTimeZone('UTC'))]);
+        return $this->with(['publishedAt' => $at ?? self::defaultPublishedAt()]);
     }
 
     /** Was public, is not now: `published()` then `withdraw()`; `published_at` kept. */

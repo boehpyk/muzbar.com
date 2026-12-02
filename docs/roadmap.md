@@ -477,7 +477,7 @@ launch is not a Phase 2 item.
       response's canonical URL; one route, one response, one limiter token per update. 400 ms debounce,
       text on submit only, 429 stays. 0-result state with recovery links and the empty alert slot.
       ADR-0026 AC-10 (the 10 req/s box re-run) met 2026-11-28 — PASS; merged as #41.
-- [ ] Seller contact channels *(before public launch — `listing-publish` plan Q4)* — the public listing
+- [x] Seller contact channels *(before public launch — `listing-publish` plan Q4)* — **done 2026-12-01** (8 handles, 9 queue readiness, 10 relay) — the public listing
       page shows **no** seller data and no way to reach the seller. PRD §6: "explicitly preferred
       external channels" without exposing the email (Constitution §8). Each slice reverses
       `listing-publish`'s "the public read never selects `seller_id`" **for one named field only** —
@@ -510,7 +510,7 @@ launch is not a Phase 2 item.
         (overlay trigger, ADR-0015 shape), rate-limited per sender and per listing (one more
         `cache.rate_limiter` limiter → `ClearsRateLimiters`), body is a free-text VO (`\p{Cc}` rule).
 - [ ] 30-day ad lifecycle (PRD §6):
-  - [ ] 11. `listing-expiry` — `expires_at` on publish (+30 days), **hidden from the public page and
+  - [x] 11. `listing-expiry` — **done 2026-12-02** ([ADR-0031](./adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)): a predicate, `expires_at >= :now` with the `Clock`'s instant bound, in three readers; renew re-checks like publish, never moves `published_at`; backfill = deploy + 30 d. — `expires_at` on publish (+30 days), **hidden from the public page and
         search the moment it passes**, renew from "Your listings" (+30 days). Plan question to answer
         first: is "expired" a **predicate** (`expires_at > now` in the public reads — no job can be
         late, the `required`-is-never-retroactive argument again) or an L-12 **state** that a job
@@ -537,7 +537,8 @@ launch is not a Phase 2 item.
         was **no listener**; there now is) and ADR-0010's outbox trigger. Decide whether a renewal
         (slice 11/12) or re-publish of a withdrawn listing re-fires alerts.
 - [ ] 15. `phase2-gate` — both gates below, as one proof slice like `phase1-gate`: re-run slice 4's
-      benchmark on the final query; send renewal and alert mail through the production relay to
+      benchmark on the final query — **seed some expired rows** (ADR-0031: expired listings stay
+      `published` forever, and the seeder makes only live ones); send renewal and alert mail through the production relay to
       Gmail/Outlook/Yahoo test inboxes with SPF/DKIM/DMARC aligned, logged in docs/infrastructure.md.
 - [ ] `admin-styles` *(unnumbered; whenever admin's unstyled pages start to hurt)* — Tailwind via
       `symfonycasts/tailwind-bundle`, `admin.css` on `admin/layout.html.twig`, theme read from

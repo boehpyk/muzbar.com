@@ -269,7 +269,7 @@
     text-transform: uppercase;
 }
 
-.draft-published .draft-status {
+.draft-published:not(.draft-expired) .draft-status {
     border-color: var(--accent);
     color: var(--accent);
 }

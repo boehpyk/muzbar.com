@@ -126,6 +126,46 @@ final class EnquiryHandlersTest extends KernelTestCase
         }
     }
 
+    /** listing-expiry AC-5 / mutation (o): the controller's `findPublished()` hides this from HTTP tests. */
+    public function testSendingAboutAnExpiredListingIsRefusedAndWritesNothing(): void
+    {
+        $expired = ListingFactory::new()->soldBy($this->ann)->inCategory(CategoryFactory::createOne())->published(ListingFactory::defaultPublishedAt()->modify('-31 days'))->create();
+        self::assertSame('published', $this->db->fetchOne('SELECT status FROM listing_listing WHERE id = ?', [$expired->id()->toString()]));
+
+        try {
+            ($this->send)(new SendEnquiry($expired->id()->toString(), $this->bob->id()->toString(), 'Hello'));
+            self::fail('Expected ListingNotPublished.');
+        } catch (ListingNotPublished) {
+            self::assertSame(0, $this->enquiries());
+            self::assertEmailCount(0);
+        }
+    }
+
+    public function testTheOwnListingRefusalDoesNotMaskTheExpiredOneForTheSeller(): void
+    {
+        $expired = ListingFactory::new()->soldBy($this->ann)->inCategory(CategoryFactory::createOne())->published(ListingFactory::defaultPublishedAt()->modify('-31 days'))->create();
+
+        $this->expectException(ListingNotPublished::class);
+
+        ($this->send)(new SendEnquiry($expired->id()->toString(), $this->ann->id()->toString(), 'Hello'));
+    }
+
+    // ---------------------------------------------------------------- listing-expiry AC-13
+
+    public function testAnEnquirySentWhileLiveCanStillBeAnsweredAndReportedAfterTheListingExpires(): void
+    {
+        $id = $this->enquired();
+        // Time passes: the listing's expiry moves into the past.
+        $this->db->executeStatement("UPDATE listing_listing SET expires_at = now() - interval '1 day' WHERE id = ?", [$this->published->id()->toString()]);
+
+        ($this->report)(new ReportEnquiry($id, $this->ann->id()->toString()));
+        ($this->answer)(new AnswerEnquiry($id, $this->ann->id()->toString(), 'Yes, still here.'));
+
+        self::assertNotNull($this->db->fetchOne('SELECT answered_at FROM listing_enquiry WHERE id = ?', [$id]));
+        self::assertNotNull($this->db->fetchOne('SELECT reported_at FROM listing_enquiry WHERE id = ?', [$id]));
+        self::assertEmailCount(2, message: 'The enquiry mail and the answer mail.');
+    }
+
     public function testTheSellerCannotEnquireAboutTheirOwnListingAndNothingIsWritten(): void
     {
         try {
