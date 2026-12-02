@@ -108,3 +108,11 @@ replies.** Forces:
 - **Watch items:** never "align" `firstMessage()` and `fromString()`; never add `Reply-To` to the
   enquiry mail; never let an address or the text into a log line, event or command output; any new
   relay channel (a second round, a buyer copy) goes through `RelayForListing`.
+
+## Amendment, 2026-12-02 — L-21 means live
+
+Recorded by the `listing-expiry` slice ([ADR-0031](./0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md), D6).
+**Amends decision 3.** L-21 narrows from "published" to **live** (`Listing::isLiveAt($now)`): an
+expired listing takes no new enquiry, with the same exception and the same 404. Enquiries sent while
+it was live can still be answered and reported — an enquiry outlives expiry as it outlives a
+withdrawal.

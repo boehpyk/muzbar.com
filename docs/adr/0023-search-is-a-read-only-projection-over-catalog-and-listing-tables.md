@@ -119,3 +119,14 @@ Established by `search-range-facets` ([spec](../specs/search-range-facets/featur
 4. **Watch item:** a rename or type change of `listing_listing.title`/`description` must redefine
    `search_listing_text_sync()` **in the same migration** — the trigger breaks at the next write, not
    at the rename.
+
+## Amendment, 2026-12-02 — S-19, live only; no database clock
+
+Recorded by the `listing-expiry` slice ([ADR-0031](./0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)).
+
+1. **S-19 — live only:** the one matching fragment's fixed clause becomes `l.status = 'published'
+   AND l.expires_at >= :now`, never subject to `$omit`, so the total, hits, every count and number
+   stats agree.
+2. **`:now` is read from `Clock` once per `search()`** and bound into every statement. The fence
+   gains a scan: no `now()`, `CURRENT_TIMESTAMP`, `LOCALTIMESTAMP`, `clock_timestamp`,
+   `statement_timestamp` or `transaction_timestamp` in `Infrastructure/Search/`.

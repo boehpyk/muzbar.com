@@ -477,7 +477,7 @@ launch is not a Phase 2 item.
       response's canonical URL; one route, one response, one limiter token per update. 400 ms debounce,
       text on submit only, 429 stays. 0-result state with recovery links and the empty alert slot.
       ADR-0026 AC-10 (the 10 req/s box re-run) met 2026-11-28 — PASS; merged as #41.
-- [ ] Seller contact channels *(before public launch — `listing-publish` plan Q4)* — the public listing
+- [x] Seller contact channels *(before public launch — `listing-publish` plan Q4)* — **done 2026-12-01** (8 handles, 9 queue readiness, 10 relay) — the public listing
       page shows **no** seller data and no way to reach the seller. PRD §6: "explicitly preferred
       external channels" without exposing the email (Constitution §8). Each slice reverses
       `listing-publish`'s "the public read never selects `seller_id`" **for one named field only** —
