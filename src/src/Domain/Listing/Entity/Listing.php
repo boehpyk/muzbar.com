@@ -74,6 +74,9 @@ final class Listing
 {
     use RecordsEvents;
 
+    /** How long a publish or a renew keeps a listing live (L-29). */
+    public const int LIFETIME_DAYS = 30;
+
     private function __construct(
         private ListingId $id,
         private SellerId $sellerId,
@@ -84,6 +87,7 @@ final class Listing
         private ListingStatus $status,
         private AttributeValues $attributeValues,
         private ?\DateTimeImmutable $publishedAt,
+        private ?\DateTimeImmutable $expiresAt,
     ) {
     }
 
@@ -113,7 +117,7 @@ final class Listing
     ): self {
         self::assertFileableUnder($categoryId, $categoryStatus);
 
-        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null);
+        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null);
     }
 
     /**
@@ -237,12 +241,11 @@ final class Listing
             return;
         }
 
-        self::assertFileableUnder($this->categoryId, $categoryStatus);
-        $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
-        self::assertComplete($schema, $this->attributeValues);
+        $this->assertPublishable($categoryStatus, $schema);
 
         $this->status = ListingStatus::Published;
         $this->publishedAt = $now;
+        $this->expiresAt = self::expiryFrom($now);
         $this->recordThat(new ListingPublished($this->id, $this->sellerId, $this->categoryId, $now));
     }
 
@@ -343,6 +346,45 @@ final class Listing
     public function publishedAt(): ?\DateTimeImmutable
     {
         return $this->publishedAt;
+    }
+
+    /** The last second the listing is live; null exactly when it was never published (L-29). */
+    public function expiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    /**
+     * L-30: published and not past its expiry. Live **at** the expiry second, expired one second
+     * later (the I-18 convention). Never published means never live.
+     */
+    public function isLiveAt(\DateTimeImmutable $now): bool
+    {
+        return ListingStatus::Published === $this->status
+            && null !== $this->expiresAt
+            && $now <= $this->expiresAt;
+    }
+
+    /**
+     * What makes a listing fit to be public, on its own category: L-2, L-9 on the stored values in
+     * force (L-14), L-13.
+     *
+     * @throws UnknownCategory
+     * @throws CategoryIsNotALeaf
+     * @throws InvalidAttributeValue
+     * @throws ListingIncomplete
+     */
+    private function assertPublishable(CategoryStatus $categoryStatus, AttributeSchema $schema): void
+    {
+        self::assertFileableUnder($this->categoryId, $categoryStatus);
+        $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
+        self::assertComplete($schema, $this->attributeValues);
+    }
+
+    /** L-29: `$now` is whole-second UTC (the `Clock`), so this is exactly 2 592 000 s. */
+    private static function expiryFrom(\DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return $now->add(new \DateInterval(\sprintf('P%dD', self::LIFETIME_DAYS)));
     }
 
     /**

@@ -24,7 +24,7 @@
       the clock scan) and ADR-0030 (L-21 now means live). No code.
 
 ## Domain — `Listing`
-- [ ] **T1:** In `Listing`, add the `expiresAt` property and reader, `LIFETIME_DAYS = 30`,
+- [x] **T1:** In `Listing`, add the `expiresAt` property and reader, `LIFETIME_DAYS = 30`,
       `expiryFrom()`, and `publish()` setting `expiresAt` (L-29). Add `isLiveAt()` (L-30). Extract
       the private `assertPublishable()` from `publish()`, a pure refactor that must keep
       `ListingTest` green.
