@@ -51,7 +51,7 @@
 - [x] **T7:** `RemindRenewalsCommand` + the `renewal_reminders` Monolog channel (added to the
       `pruning` handler's channels and excluded from `main` in `prod` and `test`).
 - [x] **T8:** `HealthController::renewalRemindersStatus()` (`stale` first; body only).
-- [ ] **T9:** `composer require symfony/scheduler:7.4.*`; move the recipe's `src/Schedule.php` to
+- [x] **T9:** `composer require symfony/scheduler:7.4.*`; move the recipe's `src/Schedule.php` to
       `Infrastructure/Scheduling/DefaultSchedule.php` with the anchored hourly `RunCommandMessage`
       (D1); `deptrac --fail-on-uncovered` green.
 - [ ] **T10:** `docker-compose.yml`: worker consumes `scheduler_default async` (comment updated).
