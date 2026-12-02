@@ -67,6 +67,16 @@ use App\Domain\Shared\Event\RecordsEvents;
  * parameter, never the database's clock. `renew()` (L-31) is the seller's, runs publish's gate and
  * never moves `publishedAt`.
  *
+ * The renewal reminder (L-32, L-33, ADR-0032). A live listing is **due** once its `expiresAt` is at
+ * most `RENEWAL_REMINDER_DAYS` away and it has not been reminded for that `expiresAt`;
+ * `remindToRenew()` decides that and records the mark, `renewalRemindedFor` = the `expiresAt` it
+ * warned about. A renew or a publish-again moves `expiresAt` strictly forward, so the mark stops
+ * matching and the next period is due again — no reset code, and nothing else touches the mark.
+ * **The mark is persisted by `ListingRepository::saveRenewalReminder()`, a compare-and-set of that
+ * one column — never by `save()`** (plan D5). The job loads a listing without excluding its seller,
+ * and `save()` rewrites every field and value from the loaded copy, so a `save()` here would
+ * silently revert a seller's edit committed in between.
+ *
  * Events: `publish()` records `ListingPublished` (not on a no-op); nothing else records. The handler
  * releases them inside `Categories::holdSteady()` and dispatches after it returns — after commit,
  * not merely after `save()` (ADR-0008 amendment, plan D5).
@@ -86,6 +96,12 @@ final class Listing
     /** How long a publish or a renew keeps a listing live (L-29). */
     public const int LIFETIME_DAYS = 30;
 
+    /**
+     * How long before `expiresAt` the seller is reminded to renew (L-32; PRD §6: "3 days before").
+     * Must stay below `LIFETIME_DAYS`, or a fresh publish would be due at once.
+     */
+    public const int RENEWAL_REMINDER_DAYS = 3;
+
     private function __construct(
         private ListingId $id,
         private SellerId $sellerId,
@@ -97,6 +113,7 @@ final class Listing
         private AttributeValues $attributeValues,
         private ?\DateTimeImmutable $publishedAt,
         private ?\DateTimeImmutable $expiresAt,
+        private ?\DateTimeImmutable $renewalRemindedFor,
     ) {
     }
 
@@ -126,7 +143,7 @@ final class Listing
     ): self {
         self::assertFileableUnder($categoryId, $categoryStatus);
 
-        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null);
+        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null, null);
     }
 
     /**
@@ -337,6 +354,44 @@ final class Listing
         return Enquiry::open($id, $this->id, $this->sellerId, $buyer, $now);
     }
 
+    /**
+     * The system reminds the seller that this listing stops being public soon. Not due → false and
+     * nothing changes (L-28's "a repeat is a no-op" shape: not due is the job's normal case, not an
+     * error). Due → the mark is set to the warned-about `expiresAt` and true is returned. No event:
+     * the mail is the use case (plan D10).
+     *
+     * L-32 (due): live at `$now` (L-30), `expiresAt ≤ renewalReminderDueBy($now)`, and not yet
+     * reminded for this `expiresAt`. L-33 (once per period): the mark is the `expiresAt` it warned
+     * about, compared by value.
+     *
+     * Persist the result with `ListingRepository::saveRenewalReminder()`, **never `save()`** (D5).
+     *
+     * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
+     */
+    public function remindToRenew(\DateTimeImmutable $now): bool
+    {
+        $expiresAt = $this->expiresAt;
+
+        if (null === $expiresAt || !$this->isLiveAt($now) || $expiresAt > self::renewalReminderDueBy($now)) {
+            return false;
+        }
+
+        // By value: the mark and `expiresAt` are separately hydrated instances of one instant.
+        if (null !== $this->renewalRemindedFor && $this->renewalRemindedFor->getTimestamp() === $expiresAt->getTimestamp()) {
+            return false;
+        }
+
+        $this->renewalRemindedFor = $expiresAt;
+
+        return true;
+    }
+
+    /** The latest `expiresAt` that is due for a reminder at `$now` (L-32): `$now + RENEWAL_REMINDER_DAYS`. */
+    public static function renewalReminderDueBy(\DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return $now->add(new \DateInterval(\sprintf('P%dD', self::RENEWAL_REMINDER_DAYS)));
+    }
+
     public function isSoldBy(SellerId $sellerId): bool
     {
         return $this->sellerId->equals($sellerId);
@@ -392,6 +447,12 @@ final class Listing
     public function expiresAt(): ?\DateTimeImmutable
     {
         return $this->expiresAt;
+    }
+
+    /** The `expiresAt` the seller was last reminded about; null when never reminded (L-33). */
+    public function renewalRemindedFor(): ?\DateTimeImmutable
+    {
+        return $this->renewalRemindedFor;
     }
 
     /**

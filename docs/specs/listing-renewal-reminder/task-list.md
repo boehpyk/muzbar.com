@@ -28,7 +28,7 @@
       its own commit with the reason. No code.
 
 ## Domain — `Listing`
-- [ ] **T1:** `Listing`: `RENEWAL_REMINDER_DAYS = 3`, `renewalRemindedFor` + reader (null in
+- [x] **T1:** `Listing`: `RENEWAL_REMINDER_DAYS = 3`, `renewalRemindedFor` + reader (null in
       `draft()`), `renewalReminderDueBy()`, `remindToRenew()` (L-32, L-33); EXPIRY CONTRACT docblock
       extended with the "claim, never `save()`" warning.
 - [ ] **T2:** Ports: `ListingRepository` gains `dueForRenewalReminder()`,
