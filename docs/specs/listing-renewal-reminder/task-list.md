@@ -60,7 +60,7 @@
       `messenger_messages` row together (D6).
 
 ## Tests (qa)
-- [ ] **T11:** Domain unit `ListingRenewalReminderTest` — AC-1…AC-3.
+- [x] **T11:** Domain unit `ListingRenewalReminderTest` — AC-1…AC-3.
 - [ ] **T12:** Integration — selection (AC-4), claim (AC-5 with `QueryRecordingStatement`), column
       shape (AC-15), `SendRenewalRemindersHandlerTest` (AC-6, AC-8), `CategoryTreeLockTest` case +
       throwing-double rollback (AC-7).
