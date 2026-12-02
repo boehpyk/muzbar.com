@@ -36,7 +36,7 @@
       `Port/RenewalReminders::send(Listing)`.
 
 ## Application
-- [ ] **T3:** `SendRenewalReminders` (`int $limit`, no default), `RenewalReminderRun`,
+- [x] **T3:** `SendRenewalReminders` (`int $limit`, no default), `RenewalReminderRun`,
       `SendRenewalRemindersHandler` — one `Clock` read, the D6 closure with its comment naming
       `SendEnquiryHandler`/`AnswerEnquiryHandler`, the D8 `ponytail:` at the loop.
 
