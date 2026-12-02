@@ -75,7 +75,7 @@
 - [x] **T14:** Functional: `PublicListingTest` (AC-11, `MovableClock`), the contact and enquiry
       tests (AC-12, AC-13), and the new `SellRenewTest` (AC-18…AC-20, including the Sentry
       silence check).
-- [ ] **T15:** Search: the `BrowseListingsTest` L1/L2 twin (AC-14), a counting clock (AC-15), the
+- [x] **T15:** Search: the `BrowseListingsTest` L1/L2 twin (AC-14), a counting clock (AC-15), the
       no-database-clock scans in `SearchIsolationTest` and `ListingIsolationTest` (AC-16), and a
       confirmation that `SearchIndexUsageTest` passes unchanged (AC-17).
 - [ ] **T16:** Mutations (a)–(s) from AC-24. Run each one and record the result in the commit

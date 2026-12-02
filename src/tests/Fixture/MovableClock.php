@@ -20,6 +20,7 @@ final class MovableClock implements Clock
 {
     private \DateTimeImmutable $now;
     private int $reads = 0;
+    private int $step = 0;
 
     public function __construct(?\DateTimeImmutable $now = null)
     {
@@ -44,8 +45,16 @@ final class MovableClock implements Clock
     public function now(): \DateTimeImmutable
     {
         ++$this->reads;
+        $now = $this->now;
+        $this->now = $now->modify(\sprintf('+%d seconds', $this->step));
 
-        return $this->now;
+        return $now;
+    }
+
+    /** Makes every `now()` move the clock on by `$seconds` afterwards, so two reads of one request can never agree by luck. */
+    public function advancingBy(int $seconds): void
+    {
+        $this->step = $seconds;
     }
 
     /** How many times `now()` was called since construction or the last `resetReads()`. */

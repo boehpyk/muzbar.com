@@ -24,6 +24,9 @@ use App\Domain\Search\ValueObject\SearchResult;
 use App\Tests\Factory\AttributeFactory;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
+use App\Tests\Factory\UserFactory;
+use App\Tests\Fixture\MovableClock;
+use App\Tests\Fixture\QueryRecordingStatement;
 use App\Tests\Support\BuildsTheFacetFixture;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -45,10 +48,13 @@ final class BrowseListingsTest extends KernelTestCase
     use BuildsTheFacetFixture;
 
     private Connection $db;
+    private MovableClock $clock;
 
     protected function setUp(): void
     {
         self::bootKernel();
+        // listing-expiry: the Clock `PostgresSearch` reads, installed before anything resolves it.
+        $this->clock = MovableClock::install(self::getContainer());
         $this->db = $this->facetDb();
     }
 
@@ -498,6 +504,158 @@ final class BrowseListingsTest extends KernelTestCase
             } catch (UnknownCategory) {
                 $this->addToAssertionCount(1);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- listing-expiry AC-14 / AC-15
+
+    /**
+     * L1 (live) and L2 (expired one second before the clock) share category, title words, values and
+     * price. Builds the fixture and L1, runs `$query` (a snapshot), adds L2, runs it again, and
+     * returns both. Control: at L2's own `expiresAt` it is found, so the rows are not simply broken.
+     *
+     * @param \Closure(): SearchResult $query
+     * @param bool                     $l2HasTwelveStrings L2's Strings value is 12 instead of L1's 6
+     *
+     * @return array{without: array<string, mixed>, with: array<string, mixed>, withoutTotal: int, withHits: list<string>, l1: string, l2: string, atBoundary: SearchResult}
+     */
+    private function twinsAround(\Closure $query, bool $l2HasTwelveStrings = false): array
+    {
+        $this->buildTheFacetFixture();
+        $seller = UserFactory::createOne();
+        $values = $this->electricValues($this->brandOption('Fender')) + [
+            $this->fretboardWood => $this->wood('Rosewood'),
+            $this->strings->id()->toString() => '6',
+            $this->hasCase->id()->toString() => 'yes',
+        ];
+        $l1 = $this->listingOf($seller, $this->electric, $values)->titled('Twinfret guitar')->pricedAt('500')->published()->create()->id()->toString();
+
+        $withoutResult = $query();
+        $without = $this->snapshot($withoutResult);
+        self::assertContains($l1, $this->hitIds($withoutResult), 'L1 is not found at all, so the twin comparison proves nothing.');
+
+        $expiresAt = $this->clock->now()->modify('-1 second');
+        $l2 = $this->listingOf($seller, $this->electric, ($l2HasTwelveStrings ? [$this->strings->id()->toString() => '12'] : []) + $values)->titled('Twinfret guitar')->pricedAt('500')->published($expiresAt->modify('-30 days'))->create();
+        self::assertEquals($expiresAt, $l2->expiresAt());
+        self::assertSame('published', $this->db->fetchOne('SELECT status FROM listing_listing WHERE id = ?', [$l2->id()->toString()]));
+
+        $withResult = $query();
+        $with = $this->snapshot($withResult);
+        $this->clock->at($expiresAt);
+        $atBoundary = $query();
+        $this->clock->at($expiresAt->modify('+1 second'));
+
+        return ['without' => $without, 'with' => $with, 'withoutTotal' => $withoutResult->total(), 'withHits' => $this->hitIds($withResult), 'l1' => $l1, 'l2' => $l2->id()->toString(), 'atBoundary' => $atBoundary];
+    }
+
+    /**
+     * @param array{without: array<string, mixed>, with: array<string, mixed>, withoutTotal: int, withHits: list<string>, l1: string, l2: string, atBoundary: SearchResult} $twins
+     */
+    private function assertL2Invisible(array $twins): void
+    {
+        self::assertSame($twins['without'], $twins['with'], 'An expired listing changed the page: total, hits or a count.');
+        self::assertNotContains($twins['l2'], $twins['withHits']);
+        self::assertContains($twins['l2'], $this->hitIds($twins['atBoundary']), 'At its expiry second L2 must be counted (live AT expiresAt).');
+        self::assertSame($twins['withoutTotal'] + 1, $twins['atBoundary']->total());
+    }
+
+    public function testAnExpiredTwinChangesNeitherTheHitsTheTotalNorAnyCount(): void
+    {
+        $twins = $this->twinsAround(fn (): SearchResult => $this->browse($this->instruments));
+
+        $this->assertL2Invisible($twins);
+        // Control: Rosewood is P1, P1b, P2 and L1 — not L2.
+        self::assertSame(['Maple' => 1, 'Rosewood' => 4], $this->buckets($this->browse($this->instruments), 'Fretboard wood'));
+    }
+
+    public function testAnExpiredTwinChangesNoCountWhenAFacetIsSelected(): void
+    {
+        // The disjunctive count statement (S-7) is a different statement from the hits one.
+        $filters = fn (): SearchResult => $this->browse($this->guitars, [$this->fretboardWood => [$this->wood('Rosewood')]]);
+
+        $this->assertL2Invisible($this->twinsAround($filters));
+    }
+
+    public function testAnExpiredTwinNeverMovesANumberFacetsCountOrObservedRange(): void
+    {
+        $twins = $this->twinsAround(fn (): SearchResult => $this->browse($this->electric), true);
+
+        $this->assertL2Invisible($twins);
+        $strings = array_values(array_filter($this->browse($this->electric)->facets(), static fn (Facet|RangeFacet $f): bool => 'Strings' === $f->attribute()->label()));
+        self::assertCount(1, $strings, 'Strings is not a facet, so the range check proves nothing.');
+        self::assertInstanceOf(RangeFacet::class, $strings[0]);
+        self::assertSame([1, 6, 6], [$strings[0]->count(), $strings[0]->observed()?->min(), $strings[0]->observed()?->max()], 'count, observed min, observed max: L1 only.');
+        $boundary = array_values(array_filter($twins['atBoundary']->facets(), static fn (Facet|RangeFacet $f): bool => 'Strings' === $f->attribute()->label()));
+        self::assertInstanceOf(RangeFacet::class, $boundary[0]);
+        self::assertSame(12, $boundary[0]->observed()?->max(), 'Control: at the boundary second L2\'s 12 is in range.');
+    }
+
+    public function testAnExpiredTwinIsNotInAPriceFilteredPage(): void
+    {
+        $price = ['currency' => 'EUR', 'min' => '400', 'max' => '600'];
+        $query = function () use ($price): SearchResult {
+            $handler = self::getContainer()->get(BrowseListingsHandler::class);
+            self::assertInstanceOf(BrowseListingsHandler::class, $handler);
+
+            return $handler(new BrowseListings($this->instruments->id()->toString(), [], [], $price, null, 1));
+        };
+
+        $this->assertL2Invisible($this->twinsAround($query));
+    }
+
+    public function testAnExpiredTwinIsNotInAnExactTextMatch(): void
+    {
+        $this->assertL2Invisible($this->twinsAround(fn (): SearchResult => $this->text('Twinfret')));
+    }
+
+    public function testAnExpiredTwinIsNotInTheSimilarTitleFallbackEither(): void
+    {
+        // "Twinfrat" matches no lexeme, so only the trigram leg answers — and it must hide L2 too.
+        $twins = $this->twinsAround(fn (): SearchResult => $this->text('Twinfrat'));
+
+        $this->assertL2Invisible($twins);
+        self::assertSame(1, $twins['withoutTotal']);
+    }
+
+    private function text(string $text): SearchResult
+    {
+        $handler = self::getContainer()->get(BrowseListingsHandler::class);
+        self::assertInstanceOf(BrowseListingsHandler::class, $handler);
+
+        return $handler(new BrowseListings(null, [], [], ['currency' => null, 'min' => null, 'max' => null], $text, 1));
+    }
+
+    public function testSearchAsksTheClockExactlyOncePerCallAndEveryStatementBindsThatInstant(): void
+    {
+        $this->buildTheFacetFixture();
+        $handler = self::getContainer()->get(BrowseListingsHandler::class);
+        self::assertInstanceOf(BrowseListingsHandler::class, $handler);
+        $pdo = $this->db->getNativeConnection();
+        self::assertInstanceOf(\PDO::class, $pdo);
+        // Several selections and a text: hits, total and one count statement per selected facet.
+        $query = new BrowseListings($this->guitars->id()->toString(), [$this->brand->id()->toString() => [$this->brandOption('Fender')], $this->fretboardWood => [$this->wood('Rosewood')]], [], ['currency' => 'EUR', 'min' => '1', 'max' => '99999'], 'fender', 1);
+        $now = $this->clock->now();
+        $this->clock->at($now);
+        $this->clock->advancingBy(1); // a second read would hand out a different instant
+        $this->clock->resetReads();
+
+        QueryRecordingStatement::install($pdo);
+        try {
+            $handler($query);
+        } finally {
+            $statements = QueryRecordingStatement::uninstallWithValues($pdo);
+        }
+
+        self::assertSame(1, $this->clock->reads(), 'PostgresSearch must read the Clock once per search(), not once per statement.');
+        $expiring = array_values(array_filter($statements, static fn (array $s): bool => str_contains($s['sql'], 'expires_at')));
+        self::assertGreaterThanOrEqual(3, \count($expiring), 'Too few statements carry the expiry predicate for "every statement" to mean anything.');
+        foreach ($expiring as $statement) {
+            $instants = array_values(array_unique(array_filter(
+                array_map(static fn (array $p): mixed => $p[0], $statement['params']),
+                static fn (mixed $v): bool => \is_string($v) && 1 === preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/', $v),
+            )));
+            self::assertCount(1, $instants, 'A statement must bind exactly one timestamp: '.$statement['sql']);
+            self::assertStringStartsWith($now->format('Y-m-d H:i:s'), (string) $instants[0]);
         }
     }
 }
