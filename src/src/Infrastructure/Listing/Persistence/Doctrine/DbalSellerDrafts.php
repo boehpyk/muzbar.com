@@ -40,7 +40,7 @@ use Doctrine\DBAL\Connection;
  * `expiresAt` likewise (L-29).
  *
  * **`expired` is decided in the SQL of `forSeller()`/`find()`** — `status = 'published' AND
- * expires_at < :now`, the complement of L-30's live predicate (listing-expiry D13). Never compare in
+ * (expires_at >= :now) IS NOT TRUE`, the exact complement of L-30's live predicate (listing-expiry D13). Never compare in
  * PHP or Twig: that would be one more definition of "live". **`:now` is the `Clock`'s, bound as a
  * parameter — never `now()` or `CURRENT_TIMESTAMP`** (D4): the database's clock has microseconds, is
  * frozen at transaction start, and no test can move it.
@@ -55,8 +55,9 @@ final readonly class DbalSellerDrafts
     // Never `seller_id` (see the class docblock): the seller filters name it, no select list does.
     private const string COLUMNS = 'id, category_id, title, description, price_amount, price_currency, published_at';
 
-    // D13: the complement of L-30's live predicate, against the bound `:now` (see the class docblock).
-    private const string EXPIRY = "status, expires_at, (status = 'published' AND expires_at < :now) AS expired";
+    // D13: the exact complement of L-30's live predicate, against the bound `:now` — `IS NOT TRUE` so a
+    // published row with a NULL `expires_at` (missed by the backfill) reads expired here, as `findPublished()` hides it.
+    private const string EXPIRY = "status, expires_at, (status = 'published' AND (expires_at >= :now) IS NOT TRUE) AS expired";
 
     public function __construct(
         private Connection $connection,

@@ -207,6 +207,22 @@ final class SellRenewTest extends WebTestCase
         self::assertTrue($after['Boundary']['renew']);
     }
 
+    /** A published row the backfill missed is hidden by `findPublished()`, so "Your listings" must not call it live. */
+    public function testAPublishedRowWithNoExpiryReadsExpiredLikeThePublicPageHidesIt(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+        $listing = $this->publishedOf($ann, 'No expiry');
+        $this->db->executeStatement('UPDATE listing_listing SET expires_at = NULL WHERE id = :id', ['id' => $listing->id()->toString()]);
+
+        $rows = $this->rowsOfThePage($this->client->request('GET', '/sell/drafts'));
+        $this->client->request('GET', '/listings/'.$listing->id()->toString());
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('Expired', $rows['No expiry']['status']);
+        self::assertFalse($rows['No expiry']['view']);
+        self::assertTrue($rows['No expiry']['renew']);
+    }
+
     public function testEachRenewButtonIsAPostFormToItsOwnRouteWithItsOwnToken(): void
     {
         $ann = $this->signIn('ann@example.com');
