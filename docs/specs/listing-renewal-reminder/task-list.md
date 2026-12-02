@@ -46,7 +46,7 @@
 - [x] **T5:** `DoctrineListingRepository`: the three methods (explicit `DATETIMETZ_IMMUTABLE`
       binding, `ORDER BY expires_at, id`, detach after the claim, the D9 `ponytail:` on indexing).
       Existing fakes/doubles of `ListingRepository` in tests get the methods.
-- [ ] **T6:** `RenewalRemindersForListing` in `Infrastructure/Identity/Integration/` + the two
+- [x] **T6:** `RenewalRemindersForListing` in `Infrastructure/Identity/Integration/` + the two
       `email/renewal_reminder.*.twig` templates + the `services.yaml` alias.
 - [ ] **T7:** `RemindRenewalsCommand` + the `renewal_reminders` Monolog channel (added to the
       `pruning` handler's channels and excluded from `main` in `prod` and `test`).

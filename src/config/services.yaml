@@ -55,6 +55,8 @@ services:
     # The reverse direction (ADR-0030 plan D4): Listing's `Relay` is implemented in Identity's
     # Infrastructure, because the one thing it reads — an account's address — is Identity's.
     App\Domain\Listing\Port\Relay: '@App\Infrastructure\Identity\Integration\RelayForListing'
+    # Same reason (ADR-0032): the renewal reminder's one fact from outside Listing is the seller's address.
+    App\Domain\Listing\Port\RenewalReminders: '@App\Infrastructure\Identity\Integration\RenewalRemindersForListing'
     App\Domain\Catalog\Port\CategoryUsage: '@App\Infrastructure\Listing\Integration\ListingCategoryUsage'
     App\Domain\Catalog\Port\AttributeUsage: '@App\Infrastructure\Listing\Integration\ListingAttributeUsage'
     # A read-only projection over Catalog's and Listing's tables (ADR-0023).
