@@ -28,7 +28,7 @@
       `expiryFrom()`, and `publish()` setting `expiresAt` (L-29). Add `isLiveAt()` (L-30). Extract
       the private `assertPublishable()` from `publish()`, a pure refactor that must keep
       `ListingTest` green.
-- [ ] **T2:** `renew()` (L-31, the D7 order) + `ListingNotPublished::cannotRenew()`; `enquire()` →
+- [x] **T2:** `renew()` (L-31, the D7 order) + `ListingNotPublished::cannotRenew()`; `enquire()` →
       `isLiveAt()` (L-21 amended); docblock: THE EXPIRY CONTRACT.
 
 ## Application
