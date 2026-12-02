@@ -37,9 +37,9 @@
       `SendEnquiryHandler` docblock line on expiry races.
 
 ## Infrastructure
-- [ ] **T4:** `Listing.orm.xml` gets the `expiresAt` field (with the L-29 comment: no CHECK, no
+- [x] **T4:** `Listing.orm.xml` gets the `expiresAt` field (with the L-29 comment: no CHECK, no
       index).
-- [ ] **T5:** Run `make migration.make`, then append the D10 UPDATE by hand and add the header
+- [x] **T5:** Run `make migration.make`, then append the D10 UPDATE by hand and add the header
       comment. Migrate dev and test. Prove that a second `make migration.make` is empty. Run the
       AC-10 hand-check on the dev DB and record it in the commit message. (T4 and T5 can be one
       commit if the suite needs the column.)

@@ -41,6 +41,7 @@ final class ListingSchemaTest extends KernelTestCase
         self::assertSame([
             'category_id' => ['uuid', null, 'NO'],
             'description' => ['character varying', 5000, 'NO'],
+            'expires_at' => ['timestamp with time zone', null, 'YES'],
             'id' => ['uuid', null, 'NO'],
             'price_amount' => ['bigint', null, 'NO'],
             'price_currency' => ['character varying', 3, 'NO'],
