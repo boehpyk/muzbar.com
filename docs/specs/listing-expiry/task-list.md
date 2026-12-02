@@ -32,7 +32,7 @@
       `isLiveAt()` (L-21 amended); docblock: THE EXPIRY CONTRACT.
 
 ## Application
-- [ ] **T3:** `RenewListing` + `RenewListingHandler` (inside `holdSteady()`, statusOf → schemaOf →
+- [x] **T3:** `RenewListing` + `RenewListingHandler` (inside `holdSteady()`, statusOf → schemaOf →
       renew → save, nothing dispatched; the D11 comment naming item 14's event shape).
       `SendEnquiryHandler` docblock line on expiry races.
 
