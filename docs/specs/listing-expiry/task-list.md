@@ -43,7 +43,7 @@
       comment. Migrate dev and test. Prove that a second `make migration.make` is empty. Run the
       AC-10 hand-check on the dev DB and record it in the commit message. (T4 and T5 can be one
       commit if the suite needs the column.)
-- [ ] **T6:** `DbalSellerDrafts`: add `forSeller()`/`find()` selecting `expires_at` and the D13
+- [x] **T6:** `DbalSellerDrafts`: add `forSeller()`/`find()` selecting `expires_at` and the D13
       `expired` flag (with `Clock` injected), widen `DraftRow`, and update the docblock.
       **`findPublished()` is not touched yet** (see T13).
 - [ ] **T7:** `SellController::renew()` (CSRF before lookup, flashes per the failure contract, 303)

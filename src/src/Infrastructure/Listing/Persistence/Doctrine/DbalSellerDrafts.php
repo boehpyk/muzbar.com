@@ -12,6 +12,7 @@ use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
+use App\Domain\Shared\Port\Clock;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -34,9 +35,16 @@ use Doctrine\DBAL\Connection;
  * so no template change can leak it (L-19, ADR-0021 d.10 as amended by ADR-0029). The join is
  * `LEFT`: a seller with no profile row still has a page, with both handles null.
  *
- * `publishedAt` is an ISO 8601 string (`DATE_ATOM`), null for a listing that was never published.
+ * `publishedAt` is an ISO 8601 string (`DATE_ATOM`), null for a listing that was never published;
+ * `expiresAt` likewise (L-29).
  *
- * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: string, publishedAt: ?string}
+ * **`expired` is decided in the SQL of `forSeller()`/`find()`** — `status = 'published' AND
+ * expires_at < :now`, the complement of L-30's live predicate (listing-expiry D13). Never compare in
+ * PHP or Twig: that would be one more definition of "live". **`:now` is the `Clock`'s, bound as a
+ * parameter — never `now()` or `CURRENT_TIMESTAMP`** (D4): the database's clock has microseconds, is
+ * frozen at transaction start, and no test can move it.
+ *
+ * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: string, publishedAt: ?string, expiresAt: ?string, expired: bool}
  * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, publishedAt: string, phone: ?string, telegram: ?string}
  * @phpstan-type EnquiryRow array{id: string, listingId: string, title: string, sentAt: string, answeredAt: ?string, reportedAt: ?string}
  * @phpstan-type ContactsRow array{phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool}
@@ -46,8 +54,12 @@ final readonly class DbalSellerDrafts
     // Never `seller_id` (see the class docblock): the seller filters name it, no select list does.
     private const string COLUMNS = 'id, category_id, title, description, price_amount, price_currency, published_at';
 
+    // D13: the complement of L-30's live predicate, against the bound `:now` (see the class docblock).
+    private const string EXPIRY = "status, expires_at, (status = 'published' AND expires_at < :now) AS expired";
+
     public function __construct(
         private Connection $connection,
+        private Clock $clock,
     ) {
     }
 
@@ -62,10 +74,10 @@ final readonly class DbalSellerDrafts
             return [];
         }
 
-        /** @var list<array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string}> $rows */
+        /** @var list<array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT '.self::COLUMNS.', status FROM listing_listing WHERE seller_id = :seller ORDER BY id DESC',
-            ['seller' => $seller->toString()],
+            'SELECT '.self::COLUMNS.', '.self::EXPIRY.' FROM listing_listing WHERE seller_id = :seller ORDER BY id DESC',
+            ['seller' => $seller->toString(), 'now' => $this->now()],
         );
 
         return array_map(self::toDraftRow(...), $rows);
@@ -89,10 +101,10 @@ final readonly class DbalSellerDrafts
             return null;
         }
 
-        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string}|false $row */
+        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT '.self::COLUMNS.', status FROM listing_listing WHERE id = :id AND seller_id = :seller',
-            ['id' => $listingId->toString(), 'seller' => $seller->toString()],
+            'SELECT '.self::COLUMNS.', '.self::EXPIRY.' FROM listing_listing WHERE id = :id AND seller_id = :seller',
+            ['id' => $listingId->toString(), 'seller' => $seller->toString(), 'now' => $this->now()],
         );
 
         return false === $row ? null : self::toDraftRow($row);
@@ -228,6 +240,12 @@ final readonly class DbalSellerDrafts
         ];
     }
 
+    /** The `Clock`'s instant as a bound parameter, typed by the `timestamptz` column (D4) — no cast. */
+    private function now(): string
+    {
+        return $this->clock->now()->format('Y-m-d H:i:sP');
+    }
+
     private static function sellerId(string $value): ?SellerId
     {
         try {
@@ -238,7 +256,7 @@ final readonly class DbalSellerDrafts
     }
 
     /**
-     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string} $row
+     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool} $row
      *
      * @return DraftRow
      */
@@ -247,6 +265,9 @@ final readonly class DbalSellerDrafts
         return self::toRow($row) + [
             'status' => $row['status'],
             'publishedAt' => null === $row['published_at'] ? null : self::isoDate($row['published_at']),
+            'expiresAt' => null === $row['expires_at'] ? null : self::isoDate($row['expires_at']),
+            // NULL is a published row the backfill missed: not live either (D3); the runbook finds it.
+            'expired' => true === $row['expired'],
         ];
     }
 
