@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-02
-- **Established by** the `listing-expiry` slice ([spec](../specs/listing-expiry/feature-spec.md)
-  Q1–Q9; [plan](../specs/listing-expiry/technical-plan.md) D1–D13; owner accepted every
+- **Established by** the `listing-expiry` slice ([spec](../specs/archive/listing-expiry/feature-spec.md)
+  Q1–Q9; [plan](../specs/archive/listing-expiry/technical-plan.md) D1–D13; owner accepted every
   recommendation, 2026-12-02) — Phase 2 item 11.
 - **Amends** ADR-0021, ADR-0023 and ADR-0030 — see the dated 2026-12-02 amendments at the foot of
   each. **Cross-references** ADR-0012 (no recurring work is introduced; its d.5, cron vs Scheduler,
