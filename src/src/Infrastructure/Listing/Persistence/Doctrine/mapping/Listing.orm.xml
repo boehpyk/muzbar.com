@@ -58,6 +58,12 @@
         <field name="publishedAt" column="published_at" type="datetimetz_immutable" nullable="true"/>
         <field name="expiresAt" column="expires_at" type="datetimetz_immutable" nullable="true"/>
 
+        <!-- L-33 (ADR-0032 plan D2): the `expires_at` the last renewal reminder warned about; equal to
+             `expires_at` iff this period was reminded. Written ONLY by
+             `DoctrineListingRepository::saveRenewalReminder()`'s compare-and-set (plan D5); no other method
+             changes it, so a seller's flush never writes it. No index, no CHECK. -->
+        <field name="renewalRemindedFor" column="renewal_reminded_for" type="datetimetz_immutable" nullable="true"/>
+
     </entity>
 
 </doctrine-mapping>

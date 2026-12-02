@@ -41,7 +41,7 @@
       `SendEnquiryHandler`/`AnswerEnquiryHandler`, the D8 `ponytail:` at the loop.
 
 ## Infrastructure
-- [ ] **T4:** `Listing.orm.xml` field + `make migration.make` (header comment, no backfill). Migrate
+- [x] **T4:** `Listing.orm.xml` field + `make migration.make` (header comment, no backfill). Migrate
       dev and test; a second `make migration.make` is empty.
 - [ ] **T5:** `DoctrineListingRepository`: the three methods (explicit `DATETIMETZ_IMMUTABLE`
       binding, `ORDER BY expires_at, id`, detach after the claim, the D9 `ponytail:` on indexing).
