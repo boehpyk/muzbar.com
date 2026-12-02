@@ -40,7 +40,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * listing-publish AC-21 … AC-25 (and AC-12's HTTP half): the public page `GET /listings/{id}`, the
  * first page anyone but its author can see. Ann sells, Bob is another user; the fixture tree is the
- * spec's. Published D: "Fender Precision V", 1234.50 EUR, published at 2026-11-20 10:00:00 UTC, with
+ * spec's. Published D: "Fender Precision V", 1234.50 EUR, published at the factory's default instant (now - 1 h), with
  * all five Electric details stored.
  *
  * seller-contact-handles AC-13 … AC-18: the opted-in handles on the same page, from the same statement.
@@ -154,8 +154,8 @@ final class PublicListingTest extends WebTestCase
         self::assertSame('Fender Precision V', trim($page->filter('article.listing h1')->text()));
         self::assertSame('1234.50 EUR', trim($page->filter('p.listing-price')->text()));
         self::assertSame('Instruments › Guitars › Electric', trim($page->filter('p.listing-category')->text()));
-        self::assertSame('Listed on 20 Nov 2026', trim($page->filter('p.listing-published')->text()));
-        self::assertStringStartsWith('2026-11-20T10:00:00', (string) $page->filter('p.listing-published time')->attr('datetime'));
+        self::assertSame('Listed on '.ListingFactory::defaultPublishedAt()->format('j M Y'), trim($page->filter('p.listing-published')->text()));
+        self::assertStringStartsWith(ListingFactory::defaultPublishedAt()->format('Y-m-d\TH:i:s'), (string) $page->filter('p.listing-published time')->attr('datetime'));
     }
 
     public function testDetailsListEveryStoredValueInSchemaOrderWithLabelsUnitsAndYesNo(): void

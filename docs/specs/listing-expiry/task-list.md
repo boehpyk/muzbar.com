@@ -53,7 +53,7 @@
       docs-only commit.
 
 ## Tests (qa) — fixtures first
-- [ ] **T13 (do before T9/T10):** Defuse the time bomb (AC-23). Make `ListingFactory::published()`'s
+- [x] **T13 (do before T9/T10):** Defuse the time bomb (AC-23). Make `ListingFactory::published()`'s
       default relative ("now − 1 h", whole seconds, UTC). Rebase the fixed-date helpers in
       `BrowseListingsTest`, `FullTextSearchTest`, `BuildsTheTextFixture`,
       `ListingPublishHandlersTest` and `SchemaDriftTest`, or freeze the clock their reads use. Make

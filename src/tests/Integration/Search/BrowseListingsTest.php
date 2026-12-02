@@ -376,7 +376,7 @@ final class BrowseListingsTest extends KernelTestCase
     public function testAListingDraftedFirstButPublishedLastIsFirst(): void
     {
         $gear = $this->gear();
-        $at = static fn (string $time): \DateTimeImmutable => new \DateTimeImmutable('2026-11-20 '.$time, new \DateTimeZone('UTC'));
+        $at = static fn (string $time): \DateTimeImmutable => ListingFactory::yesterdayAt($time);
         // Created (so id-minted) first, published last: by id descending it would be last.
         $first = ListingFactory::new()->inCategory($gear)->titled('Drafted first')->published($at('11:00:00'))->create()->id()->toString();
         $second = ListingFactory::new()->inCategory($gear)->titled('Drafted second')->published($at('10:00:00'))->create()->id()->toString();
@@ -394,7 +394,7 @@ final class BrowseListingsTest extends KernelTestCase
             $ids[] = ListingFactory::new()->inCategory($gear)->published()->create()->id()->toString();
         }
         // A test-only write: whatever the factory's clock did, all four share one instant.
-        $this->db->executeStatement("UPDATE listing_listing SET published_at = '2026-11-20 10:00:00+00' WHERE category_id = ?", [$gear->id()->toString()]);
+        $this->db->executeStatement('UPDATE listing_listing SET published_at = ? WHERE category_id = ?', [ListingFactory::defaultPublishedAt()->format('Y-m-d H:i:s').'+00', $gear->id()->toString()]);
         self::assertSame(1, $this->db->fetchOne('SELECT count(DISTINCT published_at) FROM listing_listing'), 'Control: a genuine tie.');
         rsort($ids);
 
@@ -434,7 +434,7 @@ final class BrowseListingsTest extends KernelTestCase
         self::assertSame('1234.50', $hit->price());
         self::assertSame('EUR', $hit->currency());
         self::assertSame(
-            new \DateTimeImmutable(ListingFactory::PUBLISHED_AT.' UTC')->getTimestamp(),
+            ListingFactory::defaultPublishedAt()->getTimestamp(),
             new \DateTimeImmutable($hit->publishedAt())->getTimestamp(),
         );
     }
@@ -468,7 +468,7 @@ final class BrowseListingsTest extends KernelTestCase
     {
         $a = $this->gear();
         $b = CategoryFactory::createOne(['name' => CategoryName::fromString('Amps'), 'slug' => CategorySlug::fromString('amps')]);
-        $at = static fn (string $time): \DateTimeImmutable => new \DateTimeImmutable('2026-11-20 '.$time, new \DateTimeZone('UTC'));
+        $at = static fn (string $time): \DateTimeImmutable => ListingFactory::yesterdayAt($time);
         $oldest = ListingFactory::new()->inCategory($a)->published($at('09:00:00'))->create()->id()->toString();
         $newest = ListingFactory::new()->inCategory($b)->published($at('11:00:00'))->create()->id()->toString();
         $middle = ListingFactory::new()->inCategory($a)->published($at('10:00:00'))->create()->id()->toString();

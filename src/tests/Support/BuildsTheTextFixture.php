@@ -94,6 +94,6 @@ trait BuildsTheTextFixture
 
     private function at(string $time): \DateTimeImmutable
     {
-        return new \DateTimeImmutable('2026-11-20 '.$time.':00', new \DateTimeZone('UTC'));
+        return ListingFactory::yesterdayAt($time.':00');
     }
 }
