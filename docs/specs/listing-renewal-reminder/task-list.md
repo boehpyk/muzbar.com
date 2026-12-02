@@ -48,7 +48,7 @@
       Existing fakes/doubles of `ListingRepository` in tests get the methods.
 - [x] **T6:** `RenewalRemindersForListing` in `Infrastructure/Identity/Integration/` + the two
       `email/renewal_reminder.*.twig` templates + the `services.yaml` alias.
-- [ ] **T7:** `RemindRenewalsCommand` + the `renewal_reminders` Monolog channel (added to the
+- [x] **T7:** `RemindRenewalsCommand` + the `renewal_reminders` Monolog channel (added to the
       `pruning` handler's channels and excluded from `main` in `prod` and `test`).
 - [ ] **T8:** `HealthController::renewalRemindersStatus()` (`stale` first; body only).
 - [ ] **T9:** `composer require symfony/scheduler:7.4.*`; move the recipe's `src/Schedule.php` to

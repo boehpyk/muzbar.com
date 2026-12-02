@@ -14,7 +14,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Listing's `RenewalReminders`, implemented with the address's owner (ADR-0032; `RelayForListing`'s
- * shape, ADR-0030 plan D4). **The seller's address exists here, for one call, and nowhere else.**.
+ * shape, ADR-0030 plan D4). **The seller's address exists here, for one call, and nowhere else** —
+ * never in Listing, a log line or an event.
  *
  * `To:` the seller and **no `Reply-To`, `Cc` or `Bcc`** — a reply reaches `MAILER_FROM`, nobody
  * else. Headers come only from stored, validated values: the address from Identity's `Email`, the
