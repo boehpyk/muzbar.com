@@ -489,6 +489,49 @@ existing row is active, `NULL`), no index, no pre-deploy query: no value is dorm
 archive or move, so prod is consistent after this deploy on its own. Retiring C-27 needs no data
 change.
 
+**`listing-expiry` reopens it for one column, and this time `/browse` is in it**
+([ADR-0031](./adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)).
+Until `migrate` adds `listing_listing.expires_at` (migration `Version20261202163333`), every Doctrine
+load of a `Listing`, every `DbalSellerDrafts` read ("Your listings", the edit page, the public page,
+the contact page) **and every `/browse` request** answer **500** (each reaches Sentry). Same verdict
+and same cure: accepted, seconds long, ends when `migrate` completes. Nothing links to `/browse`
+publicly yet (`/` is still the coming-soon stub). The backfill and its checks are the next section.
+
+## Listing: `expires_at` backfill (`listing-expiry`)
+
+[ADR-0031](./adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md),
+plan D10. The migration adds `expires_at` and sets it to **migration time + 30 days** on every row
+with a `published_at` (published **and** withdrawn) — never `published_at + 30 d`, which would hide
+every listing older than 30 days on deploy. It is idempotent (`WHERE expires_at IS NULL`) and does
+not fire the search-text trigger.
+
+```bash
+# On the box (hand-run compose needs MUZBAR_IMAGE set, as for any manual op).
+Q="docker compose exec app php bin/console dbal:run-sql"
+# 1. Pre-deploy (optional): the baseline.
+$Q "SELECT count(*) FROM listing_listing WHERE status = 'published'"
+# 2. Post-deploy: must be 0, and the second must equal the baseline.
+$Q "SELECT count(*) FROM listing_listing WHERE published_at IS NOT NULL AND expires_at IS NULL"
+$Q "SELECT count(*) FROM listing_listing WHERE status = 'published' AND expires_at >= now()"
+```
+
+`now()` is fine here: a human is asking the database. (The application never uses it: "now" is the
+`Clock`'s, bound as a parameter.)
+
+**After a rollback to the previous image, then a redeploy:** the old code publishes rows with
+`expires_at` NULL, which the new code treats as not live (hidden). Step 2's first query finds them;
+re-run the backfill by hand — it changes only those rows:
+
+```bash
+$Q "UPDATE listing_listing SET expires_at = date_trunc('second', now()) + interval '30 days' WHERE published_at IS NOT NULL AND expires_at IS NULL"
+```
+
+Result log:
+
+| Date | Baseline (published) | Post-check (NULL / live) | Action |
+|---|---|---|---|
+| | | | |
+
 ## Listing: one-off pre-deploy check for `search-range-facets`
 
 [ADR-0019](./adr/0019-listing-context-cross-context-ports-leaf-only-under-one-lock-in-two-modes.md)
@@ -577,6 +620,9 @@ Result log (fill in **before** the deploy, and the after-count right after it):
 verdict runs **on the box**, with the **deployed image**, against a scratch **`muzbar_bench`** on the
 production PostgreSQL server, which is **dropped afterwards**. Local runs (same commands, a locally
 built production image) are iteration only. Never point any of this at `muzbar`.
+
+**Never reuse a seeded `muzbar_bench` older than 30 days** (`listing-expiry`, ADR-0031): every bench
+listing has expired by then, so `/browse` measures an empty catalogue. Drop it and reseed.
 
 The pieces: `docker-compose.bench.yml` (`app-bench` + `nginx-bench`, internal network
 `muzbar_bench`, no ports, no Traefik, `SENTRY_DSN` empty), `bench/search.js` (k6, three modes), and

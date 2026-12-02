@@ -82,10 +82,10 @@
       message.
 
 ## Docs
-- [ ] **T17:** `docs/infrastructure.md`: the new §*Listing: `expires_at` backfill* (post-deploy
+- [x] **T17:** `docs/infrastructure.md`: the new §*Listing: `expires_at` backfill* (post-deploy
       check, rollback re-run, result log), the deploy-window paragraph now including `/browse`, and
       the stale-bench line under §*Search: latency benchmark*.
-- [ ] **T18:** `CLAUDE.md` status entry, plus a short footgun block:
+- [x] **T18:** `CLAUDE.md` status entry, plus a short footgun block:
       - expired is a predicate, never a status or a job;
       - `:now` comes from `Clock`, never `now()`;
       - live at the expiry second;
