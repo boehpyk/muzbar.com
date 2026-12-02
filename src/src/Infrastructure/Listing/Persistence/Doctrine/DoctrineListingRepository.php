@@ -50,6 +50,21 @@ final readonly class DoctrineListingRepository implements ListingRepository
         $this->writeValues($listing);
     }
 
+    public function dueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy, int $limit): array
+    {
+        throw new \LogicException('T5');
+    }
+
+    public function countDueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy): int
+    {
+        throw new \LogicException('T5');
+    }
+
+    public function saveRenewalReminder(Listing $listing): bool
+    {
+        throw new \LogicException('T5');
+    }
+
     /**
      * Delete-then-insert, the aggregate's own state rewritten whole (as Doctrine rewrites a `jsonb`
      * column) — legitimate per ADR-0012: no invariant lives on a single row.
