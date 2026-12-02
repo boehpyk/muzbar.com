@@ -27,7 +27,8 @@ use Doctrine\DBAL\Connection;
  * definition of how minor units read back, so no float is ever involved.
  *
  * **`findPublished()` is the public page's read, and the one method here without a seller filter.**
- * It filters `status = 'published'` in SQL instead, and it **never selects `seller_id`**: the column
+ * It filters **live** in SQL instead — `status = 'published' AND expires_at >= :now`, L-30, the
+ * same `Clock` instant bound (listing-expiry D3; live *at* the expiry second) — and it **never selects `seller_id`**: the column
  * a page cannot leak is the one it never read (listing-publish D10, Constitution §8). It **joins** on
  * it, exactly once — the predicate `p.seller_id = l.seller_id`, never a select list, never PHP — to
  * read the seller's contact handles, and each handle is gated by its own opt-in **in SQL**
@@ -111,8 +112,9 @@ final readonly class DbalSellerDrafts
     }
 
     /**
-     * The listing, if it exists **and** is published; null otherwise — a draft, a withdrawn listing,
-     * an unknown id, and a malformed id (answered without a query) all look the same (AC-23).
+     * The listing, if it exists **and** is live (published, `expires_at >= :now`); null otherwise —
+     * a draft, a withdrawn listing, an expired one, an unknown id, and a malformed id (answered
+     * without a query) all look the same (AC-23, listing-expiry AC-11).
      *
      * @return PublicRow|null
      */
@@ -134,8 +136,8 @@ final readonly class DbalSellerDrafts
                     CASE WHEN p.telegram_shown THEN p.telegram END AS telegram
              FROM listing_listing l
              LEFT JOIN listing_seller_profile p ON p.seller_id = l.seller_id
-             WHERE l.id = :id AND l.status = 'published'",
-            ['id' => $listingId->toString()],
+             WHERE l.id = :id AND l.status = 'published' AND l.expires_at >= :now",
+            ['id' => $listingId->toString(), 'now' => $this->now()],
         );
 
         return false === $row ? null : self::toRow($row) + [

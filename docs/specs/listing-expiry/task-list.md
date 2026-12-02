@@ -61,7 +61,7 @@
       live with ≥ 29 days left" test. The suite stays green.
 
 ## Infrastructure — the reads (after T13)
-- [ ] **T9:** `findPublished()` gets `AND l.expires_at >= :now` (Clock-bound). This covers the
+- [x] **T9:** `findPublished()` gets `AND l.expires_at >= :now` (Clock-bound). This covers the
       public page and the contact page together.
 - [ ] **T10:** `PostgresSearch`: inject `Clock`, read it once per `search()`, pass `$now` to
       `matching()`, add the S-19 clause, update the docblock, and add the D9 `ponytail:` comment.
