@@ -9,6 +9,7 @@ use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Listing\ValueObject\ListingId;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -50,19 +51,70 @@ final readonly class DoctrineListingRepository implements ListingRepository
         $this->writeValues($listing);
     }
 
+    /**
+     * The fourth copy of "live" (L-30, ADR-0031 d.3 — `Listing::isLiveAt()`, `findPublished()` and
+     * `PostgresSearch` are the other three), plus L-32's window and "not reminded for this period".
+     * One fragment for the selection and the health count, so they cannot disagree. `:now` and
+     * `:due_by` are the `Clock`'s, bound — never the database's clock (ADR-0031 D4).
+     *
+     * ponytail: no index — one hourly scan of `listing_listing` (plan D9). Add a partial index on
+     * `(expires_at) WHERE status = 'published'` if `EXPLAIN` on real volume ever shows the scan.
+     */
+    private const string DUE_FOR_REMINDER = "status = 'published' AND expires_at >= :now AND expires_at <= :due_by
+          AND renewal_reminded_for IS DISTINCT FROM expires_at";
+
     public function dueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy, int $limit): array
     {
-        throw new \LogicException('T5');
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT id FROM listing_listing WHERE '.self::DUE_FOR_REMINDER.' ORDER BY expires_at, id LIMIT :limit',
+            ['now' => $now, 'due_by' => $dueBy, 'limit' => $limit],
+            ['now' => Types::DATETIMETZ_IMMUTABLE, 'due_by' => Types::DATETIMETZ_IMMUTABLE, 'limit' => ParameterType::INTEGER],
+        );
+
+        return array_map(ListingId::fromString(...), $ids);
     }
 
     public function countDueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy): int
     {
-        throw new \LogicException('T5');
+        $count = $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM listing_listing WHERE '.self::DUE_FOR_REMINDER,
+            ['now' => $now, 'due_by' => $dueBy],
+            ['now' => Types::DATETIMETZ_IMMUTABLE, 'due_by' => Types::DATETIMETZ_IMMUTABLE],
+        );
+
+        // pdo_pgsql returns a PostgreSQL bigint as a PHP int.
+        \assert(\is_int($count));
+
+        return $count;
     }
 
+    /**
+     * The claim (plan D5): a compare-and-set of ONE column, never a flush. `save()` would rewrite
+     * every field and every attribute value from the copy the job loaded without excluding the
+     * seller, reverting an edit committed in between. The `WHERE` re-states the facts the aggregate
+     * decided on — still published, same `expires_at`, not yet marked for it — so if any moved, the
+     * claim refuses (0 rows) and nothing is mailed. "Live" needs no re-check: `expires_at` is
+     * unchanged and the run's "now" is fixed. Detached after, so no later flush re-sends the mark.
+     */
     public function saveRenewalReminder(Listing $listing): bool
     {
-        throw new \LogicException('T5');
+        $for = $listing->renewalRemindedFor();
+
+        if (null === $for) {
+            throw new \LogicException('saveRenewalReminder() needs a listing remindToRenew() has just marked.');
+        }
+
+        $claimed = $this->entityManager->getConnection()->executeStatement(
+            "UPDATE listing_listing SET renewal_reminded_for = :for
+             WHERE id = :id AND status = 'published' AND expires_at = :for
+               AND renewal_reminded_for IS DISTINCT FROM :for",
+            ['for' => $for, 'id' => $listing->id()->toString()],
+            ['for' => Types::DATETIMETZ_IMMUTABLE, 'id' => ParameterType::STRING],
+        );
+        $this->entityManager->detach($listing);
+
+        return 1 === (int) $claimed;
     }
 
     /**

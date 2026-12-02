@@ -43,7 +43,7 @@
 ## Infrastructure
 - [x] **T4:** `Listing.orm.xml` field + `make migration.make` (header comment, no backfill). Migrate
       dev and test; a second `make migration.make` is empty.
-- [ ] **T5:** `DoctrineListingRepository`: the three methods (explicit `DATETIMETZ_IMMUTABLE`
+- [x] **T5:** `DoctrineListingRepository`: the three methods (explicit `DATETIMETZ_IMMUTABLE`
       binding, `ORDER BY expires_at, id`, detach after the claim, the D9 `ponytail:` on indexing).
       Existing fakes/doubles of `ListingRepository` in tests get the methods.
 - [ ] **T6:** `RenewalRemindersForListing` in `Infrastructure/Identity/Integration/` + the two
