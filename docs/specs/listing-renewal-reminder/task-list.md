@@ -54,7 +54,7 @@
 - [x] **T9:** `composer require symfony/scheduler:7.4.*`; move the recipe's `src/Schedule.php` to
       `Infrastructure/Scheduling/DefaultSchedule.php` with the anchored hourly `RunCommandMessage`
       (D1); `deptrac --fail-on-uncovered` green.
-- [ ] **T10:** `docker-compose.yml`: worker consumes `scheduler_default async` (comment updated).
+- [x] **T10:** `docker-compose.yml`: worker consumes `scheduler_default async` (comment updated).
       Dev hand-checks, recorded in the commit message: `debug:scheduler` lists the task; a worker
       started at :20 logs a run at :23; with the worker stopped, a hand run leaves the mark and the
       `messenger_messages` row together (D6).

@@ -57,9 +57,12 @@ services:
     # container's own filesystem for nobody to read — once an hour, forever, thanks to the restart
     # loop below. Cleared rather than tolerated; `command:` is a full argv and needs no wrapper.
     entrypoint: []
-    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
-    # No `ports:` and no `public_assets` volume: this process serves nothing over HTTP, it only
-    # drains the `async` transport (mail today; more later).
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "async", "--time-limit=3600", "--memory-limit=128M"]
+    # No `ports:` and no `public_assets` volume: this process serves nothing over HTTP. It drains
+    # two transports, in priority order: `scheduler_default` — the recurring work in
+    # `Infrastructure/Scheduling/DefaultSchedule.php` (hourly renewal reminders at :23 UTC; ADR-0032)
+    # — and `async` (mail). **Scheduler first**, so a mail backlog cannot starve a tick. Stopping this
+    # container stops reminders as well as mail; `jobs.renewal_reminders` on `/health/ready` sees it.
     #
     # `--time-limit=3600` + `restart: unless-stopped` is the supervisor-free pattern for a one-box
     # budget: Messenger exits cleanly once an hour (bounding the effect of any slow memory leak
