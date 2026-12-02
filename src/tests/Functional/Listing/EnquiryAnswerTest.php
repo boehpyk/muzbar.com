@@ -251,6 +251,47 @@ final class EnquiryAnswerTest extends WebTestCase
         self::assertNotNull($this->answeredAt($id));
     }
 
+    // ---------------------------------------------------------------- listing-expiry AC-13
+
+    /** Bob enquires while P is live; the clock then passes P's expiry, and Ann (signed in) is on her enquiry page. */
+    private function afterPExpires(): string
+    {
+        $id = $this->bobEnquires();
+        $expiresAt = $this->published->expiresAt();
+        self::assertNotNull($expiresAt);
+        $this->clock->at($expiresAt->modify('+1 day'));
+        $this->client->request('GET', '/listings/'.$this->published->id()->toString());
+        self::assertResponseStatusCodeSame(404, 'The listing is not expired yet, so this test would prove nothing.');
+        $this->signInAs($this->ann);
+
+        return $id;
+    }
+
+    public function testAnnCanStillOpenAndAnswerAnEnquiryAfterTheListingExpired(): void
+    {
+        $id = $this->afterPExpires();
+
+        $this->client->request('GET', $this->enquiryPath($id));
+        self::assertResponseStatusCodeSame(200);
+
+        $this->postAnswer($id, 'Yes, still here.');
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(1, $this->mailCount());
+        self::assertNotNull($this->answeredAt($id));
+    }
+
+    public function testAnnCanStillReportAnEnquiryAfterTheListingExpired(): void
+    {
+        $id = $this->afterPExpires();
+        $token = (string) $this->client->request('GET', $this->enquiryPath($id))->filter('form.enquiry-report input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/enquiries/'.$id.'/report', ['_token' => $token]);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertNotNull($this->db->fetchOne('SELECT reported_at FROM listing_enquiry WHERE id = ?', [$id]));
+    }
+
     // ---------------------------------------------------------------- AC-20
 
     public function testAnnCanAnswerAfterWithdrawingTheListing(): void

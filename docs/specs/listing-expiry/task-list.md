@@ -72,7 +72,7 @@
 - [x] **T12:** Integration: `ListingRenewHandlerTest` (AC-7, AC-8), a `CategoryTreeLockTest` renew
       case, an `EnquiryHandlersTest` expired case, a `StatusBlindGuardsTest` expired case (AC-21),
       and the AC-9 shape test.
-- [ ] **T14:** Functional: `PublicListingTest` (AC-11, `MovableClock`), the contact and enquiry
+- [x] **T14:** Functional: `PublicListingTest` (AC-11, `MovableClock`), the contact and enquiry
       tests (AC-12, AC-13), and the new `SellRenewTest` (AC-18…AC-20, including the Sentry
       silence check).
 - [ ] **T15:** Search: the `BrowseListingsTest` L1/L2 twin (AC-14), a counting clock (AC-15), the

@@ -143,6 +143,46 @@ final class SellerContactTest extends WebTestCase
         self::assertSame(['hourly' => 10, 'daily' => 20, 'listing' => 20], $this->remainingTokens($this->bob, $this->published));
     }
 
+    // ---------------------------------------------------------------- listing-expiry AC-12
+
+    public function testTheContactFormIsOpenAtTheExpirySecond(): void
+    {
+        $this->signInAs($this->bob);
+        $this->clock->at($this->expiresAtOfPublished());
+
+        $this->client->request('GET', $this->contactPath($this->published));
+
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    public function testAnExpiredListingIsThePublic404ForGetAndPostAndCostsNoTokenAndWritesNothing(): void
+    {
+        $this->signInAs($this->bob);
+        $token = $this->contactToken($this->published);
+        $before = $this->remainingTokens($this->bob, $this->published);
+        $this->clock->at($this->expiresAtOfPublished()->modify('+1 second'));
+
+        $this->client->request('GET', '/listings/'.$this->published->id()->toString());
+        self::assertResponseStatusCodeSame(404);
+        $public = $this->saidBy404();
+
+        $this->client->request('GET', $this->contactPath($this->published));
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($public, $this->saidBy404(), 'GET says something other than the public 404.');
+
+        $this->postContact($this->published, 'Still there?', $token);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($public, $this->saidBy404(), 'POST says something other than the public 404.');
+
+        $this->assertNothingWasSent(0, 0);
+        self::assertSame($before, $this->remainingTokens($this->bob, $this->published), 'A 404 consumed a limiter token.');
+    }
+
+    private function expiresAtOfPublished(): \DateTimeImmutable
+    {
+        return $this->published->expiresAt() ?? throw new \LogicException('A published fixture has an expiry.');
+    }
+
     // ---------------------------------------------------------------- AC-8
 
     /**
