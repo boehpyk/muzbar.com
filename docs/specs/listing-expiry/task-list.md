@@ -67,7 +67,7 @@
       `matching()`, add the S-19 clause, update the docblock, and add the D9 `ponytail:` comment.
 
 ## Tests (qa)
-- [ ] **T11:** Domain unit: AC-1…AC-6 (`ListingTest` / `ListingRenewTest`), both sides of each
+- [x] **T11:** Domain unit: AC-1…AC-6 (`ListingTest` / `ListingRenewTest`), both sides of each
       boundary, and every refusal asserting no change and no events.
 - [ ] **T12:** Integration: `ListingRenewHandlerTest` (AC-7, AC-8), a `CategoryTreeLockTest` renew
       case, an `EnquiryHandlersTest` expired case, a `StatusBlindGuardsTest` expired case (AC-21),
