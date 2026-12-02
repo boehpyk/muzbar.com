@@ -48,7 +48,7 @@
       **`findPublished()` is not touched yet** (see T13).
 - [x] **T7:** `SellController::renew()` (CSRF before lookup, flashes per the failure contract, 303)
       + `drafts.html.twig` (labels, "Expires on" / "Expired on", Renew form, View only when live).
-- [ ] **T8:** Run `SendEnquiryHandler`/`EnquiryController` against an expired listing to confirm no
+- [x] **T8:** Run `SendEnquiryHandler`/`EnquiryController` against an expired listing to confirm no
       code change is needed. Update the docblocks' "one 404" lists ("expired"). This is a
       docs-only commit.
 

@@ -17,8 +17,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * D10, D11). No `#[IsGranted]` and no `access_control` line: public by design.
  *
  * THE RULES THIS CLASS KEEPS:
- * - **One 404 for everything that is not published** — a draft, a withdrawn listing, an unknown id,
- *   a malformed id — for every viewer, the seller included (Q5). `findPublished()` decides in SQL.
+ * - **One 404 for everything that is not live** — a draft, a withdrawn listing, an expired one
+ *   (listing-expiry L-30), an unknown id, a malformed id — for every viewer, the seller included
+ *   (Q5). `findPublished()` decides in SQL.
  *   The route has **no `requirements`**: a route-level 404 and this controller's 404 would differ.
  * - **No seller data is ever read**, so none can be rendered (Constitution §8).
  * - **At most five queries** whatever the schema: the listing, the outline, the effective schema,
