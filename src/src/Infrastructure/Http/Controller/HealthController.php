@@ -8,8 +8,11 @@ use App\Domain\Identity\Entity\EmailVerificationRequest;
 use App\Domain\Identity\Entity\PasswordResetRequest;
 use App\Domain\Identity\Port\EmailVerificationRequestRepository;
 use App\Domain\Identity\Port\PasswordResetRequestRepository;
+use App\Domain\Listing\Entity\Listing;
+use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Shared\Port\Clock;
 use App\Infrastructure\Identity\Console\PruneChallengesCommand;
+use App\Infrastructure\Listing\Console\RemindRenewalsCommand;
 use Doctrine\DBAL\Connection;
 use Predis\ClientInterface as RedisClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -59,6 +62,15 @@ final class HealthController extends AbstractController
      */
     private const int MESSENGER_REDELIVER_TIMEOUT_SECONDS = 3600;
 
+    /** The renewal-reminder heartbeat's stale age: three missed hourly ticks, as for pruning (plan D9). */
+    public const int RENEWAL_REMINDERS_STALE_AFTER_SECONDS = 10800;
+
+    /**
+     * How long a listing may have been due for a reminder before it counts as `overdue`: three hours,
+     * so one missed or slow tick is not an alarm (plan D9).
+     */
+    public const int RENEWAL_REMINDERS_OVERDUE_GRACE_SECONDS = 10800;
+
     #[Route('/health/live', name: 'health_live', methods: ['GET'])]
     public function live(): JsonResponse
     {
@@ -71,6 +83,7 @@ final class HealthController extends AbstractController
         RedisClient $redis,
         EmailVerificationRequestRepository $verificationRequests,
         PasswordResetRequestRepository $resetRequests,
+        ListingRepository $listings,
         Clock $clock,
     ): JsonResponse {
         $checks = [
@@ -95,6 +108,7 @@ final class HealthController extends AbstractController
                         $clock,
                     ),
                     'messenger' => $this->messengerStatus($db, $clock),
+                    'renewal_reminders' => $this->renewalRemindersStatus($redis, $listings, $clock),
                 ],
             ],
             $ready ? JsonResponse::HTTP_OK : JsonResponse::HTTP_SERVICE_UNAVAILABLE,
@@ -210,6 +224,57 @@ final class HealthController extends AbstractController
         } catch (\Throwable) {
             // Same reasoning as above: Postgres being down already fails `checks.postgres` and
             // turns the response into a 503. It must not additionally turn it into a 500.
+        }
+
+        return $status;
+    }
+
+    /**
+     * What `muzbar:listing:remind-renewals` has been up to (ADR-0032 plan D9) — **reported, never
+     * gated on**, for `challengePruningStatus()`'s reasons, in its stale-by-default, never-throw shape.
+     *
+     * `overdue` is the signal to trust: live listings due for a reminder for more than
+     * `RENEWAL_REMINDERS_OVERDUE_GRACE_SECONDS` and still unreminded — the selection's own predicate
+     * with `dueBy` moved back by the grace, so the two cannot disagree. ~0 while healthy; it grows if
+     * the job stops or its predicate rots, and no run that does nothing can fake it. The heartbeat
+     * shows "never ran" when there is nothing to be overdue.
+     *
+     * Key order is contract: `stale` first — the external monitor matches
+     * `"renewal_reminders":{"stale":true`.
+     *
+     * @return array{stale: bool, last_run: string|null, age_seconds: int|null, overdue: int|null}
+     */
+    private function renewalRemindersStatus(RedisClient $redis, ListingRepository $listings, Clock $clock): array
+    {
+        $status = ['stale' => true, 'last_run' => null, 'age_seconds' => null, 'overdue' => null];
+
+        try {
+            $now = $clock->now();
+        } catch (\Throwable) {
+            return $status;
+        }
+
+        try {
+            $raw = $redis->get(RemindRenewalsCommand::HEARTBEAT_KEY);
+            $lastRun = \is_string($raw) ? \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $raw) : false;
+
+            if (false !== $lastRun) {
+                $ageSeconds = max(0, $now->getTimestamp() - $lastRun->getTimestamp());
+                $status['stale'] = $ageSeconds > self::RENEWAL_REMINDERS_STALE_AFTER_SECONDS;
+                $status['last_run'] = $lastRun->format(\DateTimeInterface::ATOM);
+                $status['age_seconds'] = $ageSeconds;
+            }
+        } catch (\Throwable) {
+            // `checks.redis` already reports it; never a 500 from the reporting section.
+        }
+
+        try {
+            $status['overdue'] = $listings->countDueForRenewalReminder(
+                $now,
+                Listing::renewalReminderDueBy($now)->modify(\sprintf('-%d seconds', self::RENEWAL_REMINDERS_OVERDUE_GRACE_SECONDS)),
+            );
+        } catch (\Throwable) {
+            // `checks.postgres` already reports it.
         }
 
         return $status;

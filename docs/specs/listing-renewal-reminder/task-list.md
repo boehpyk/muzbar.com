@@ -50,7 +50,7 @@
       `email/renewal_reminder.*.twig` templates + the `services.yaml` alias.
 - [x] **T7:** `RemindRenewalsCommand` + the `renewal_reminders` Monolog channel (added to the
       `pruning` handler's channels and excluded from `main` in `prod` and `test`).
-- [ ] **T8:** `HealthController::renewalRemindersStatus()` (`stale` first; body only).
+- [x] **T8:** `HealthController::renewalRemindersStatus()` (`stale` first; body only).
 - [ ] **T9:** `composer require symfony/scheduler:7.4.*`; move the recipe's `src/Schedule.php` to
       `Infrastructure/Scheduling/DefaultSchedule.php` with the anchored hourly `RunCommandMessage`
       (D1); `deptrac --fail-on-uncovered` green.
