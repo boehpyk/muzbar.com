@@ -73,7 +73,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       `IntendedActionRedirectTest` case (AC-11).
 - [x] **T21:** `SubscribeToSearchTest` (AC-10, AC-12…AC-18).
 - [x] **T22:** `SearchAlertListTest` (AC-19, AC-20).
-- [ ] **T23:** `PausedAlertTest` (AC-21…AC-23).
+- [x] **T23:** `PausedAlertTest` (AC-21…AC-23).
 - [ ] **T24:** `SearchAlertPrivacyTest` (AC-24), `NotificationIsolationTest` (AC-25), the AC-26 scans.
 - [ ] **T25:** Mutations (a)–(z) from AC-27, each run and recorded in the commit message.
 
