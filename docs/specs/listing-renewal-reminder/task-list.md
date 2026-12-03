@@ -61,7 +61,7 @@
 
 ## Tests (qa)
 - [x] **T11:** Domain unit `ListingRenewalReminderTest` — AC-1…AC-3.
-- [ ] **T12:** Integration — selection (AC-4), claim (AC-5 with `QueryRecordingStatement`), column
+- [x] **T12:** Integration — selection (AC-4), claim (AC-5 with `QueryRecordingStatement`), column
       shape (AC-15), `SendRenewalRemindersHandlerTest` (AC-6, AC-8), `CategoryTreeLockTest` case +
       throwing-double rollback (AC-7).
 - [ ] **T13:** Functional — mail (AC-9 incl. log scan), link (AC-10), command (AC-11, new
