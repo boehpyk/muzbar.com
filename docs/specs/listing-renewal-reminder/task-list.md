@@ -84,4 +84,4 @@
       the thing that changes".
 
 ## Verify
-- [ ] **T17:** `/verify` → reviewer PASS, AC-1…AC-17 checked, `make test` twice, CI-mode run green.
+- [x] **T17:** `/verify` → reviewer PASS, AC-1…AC-17 checked, `make test` twice, CI-mode run green.

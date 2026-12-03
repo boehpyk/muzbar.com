@@ -309,7 +309,7 @@ Docker Compose · Traefik · Nginx.
 > `ListingFactory::defaultPublishedAt()`/`yesterdayAt()` are relative now. All 19 (a)–(s) mutations
 > bit; 2922 tests. [ADR-0031](./docs/adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)
 > + ADR-0021/0023/0030 amendments.
-> `listing-renewal-reminder` (2026-12-03) — Phase 2 item 12 of 15: **the first recurring job a user
+> `listing-renewal-reminder` (2026-12-03, **passed `/verify` 2026-12-03 first time** — 4 MINORs fixed anyway, chiefly AC-8's test asserting `skipped = 0` against the AC's 1, and the runbook now saying a failed scheduled tick is never retried and never lands in `failed`) — Phase 2 item 12 of 15: **the first recurring job a user
 > would notice failing**, and the repo's **first Symfony Scheduler** — one schedule in git
 > (`Infrastructure/Scheduling/DefaultSchedule.php`, the recipe's `src/Schedule.php` deleted), consumed
 > by the existing `messenger-worker` (`scheduler_default` before `async`), one anchored hourly

@@ -111,61 +111,61 @@ either side.
 
 ### Domain (unit, no kernel)
 
-- [ ] **AC-1 (L-32: due window)** — `P->remindToRenew($now)` returns **false** and changes nothing at
+- [x] **AC-1 (L-32: due window)** — `P->remindToRenew($now)` returns **false** and changes nothing at
       `E − 3 d − 1 s`; returns **true** and sets `renewalRemindedFor() == E` at `E − 3 d`; on a fresh
       P also true at `E` (live at the expiry second); false at `E + 1 s` (expired). A draft and a
       withdrawn listing (even before their stored `expiresAt`) are never due. `releaseEvents()` is
       empty after every call.
-- [ ] **AC-2 (L-33: once per period; a renew starts the next)** — after a true call, every later call
+- [x] **AC-2 (L-33: once per period; a renew starts the next)** — after a true call, every later call
       in the same period returns false. Ann renews at `E − 2 d` → `E2 = now + 30 d`;
       `remindToRenew(E2 − 3 d)` is true and `renewalRemindedFor() == E2`. Withdraw + publish-again
       starts a period the same way. `publish()`, `renew()`, `withdraw()` and `revise()` never change
       `renewalRemindedFor` (asserted before/after each). `draft()` gives null.
-- [ ] **AC-3 (constants)** — `RENEWAL_REMINDER_DAYS === 3`; `renewalReminderDueBy($now) == $now + 3 d`
+- [x] **AC-3 (constants)** — `RENEWAL_REMINDER_DAYS === 3`; `renewalReminderDueBy($now) == $now + 3 d`
       exactly (259 200 s, UTC); `RENEWAL_REMINDER_DAYS < LIFETIME_DAYS` is asserted with a message
       naming why (a lead ≥ the lifetime would remind on publish).
 
 ### Application / persistence (real DB, DAMA)
 
-- [ ] **AC-4 (selection — the fourth copy of "live")** — `dueForRenewalReminder($now, $dueBy, $limit)`
+- [x] **AC-4 (selection — the fourth copy of "live")** — `dueForRenewalReminder($now, $dueBy, $limit)`
       with `$dueBy = renewalReminderDueBy($now)` returns, ordered by `expires_at, id`:
       a published row with `expires_at = $dueBy` ✓; `$dueBy + 1 s` ✗; `expires_at = $now` ✓;
       `$now − 1 s` ✗; draft ✗; withdrawn with an in-window `expires_at` ✗;
       `renewal_reminded_for = expires_at` ✗; `renewal_reminded_for` = an *earlier* instant ✓.
       `$limit` caps the list. `countDueForRenewalReminder($now, $dueBy)` counts exactly the same rows
       (same fixture, no limit).
-- [ ] **AC-5 (the claim)** — `saveRenewalReminder($listing)` after `remindToRenew()`:
+- [x] **AC-5 (the claim)** — `saveRenewalReminder($listing)` after `remindToRenew()`:
       returns true and changes **only** `renewal_reminded_for` (every other `listing_listing` column
       and every `listing_attribute_value` row byte-identical; no `DELETE`/`INSERT` on
       `listing_attribute_value` among the recorded statements). Returns **false** and writes nothing
       when, between load and claim, the row was renewed (`expires_at` moved), withdrawn, or already
       claimed by another run. The entity is detached afterwards (a later `flush()` issues no
       `UPDATE`).
-- [ ] **AC-6 (the run)** — fixture at frozen `now`: P due; Q's listing not yet due (`expires_at =
+- [x] **AC-6 (the run)** — fixture at frozen `now`: P due; Q's listing not yet due (`expires_at =
       now + 3 d + 1 s`); R due but already reminded; S expired; T draft (all with values).
       `SendRenewalRemindersHandler(limit 500)` → exactly **one** mail (Ann, about P);
       `P.renewal_reminded_for = P.expires_at`; report `reminded = 1, skipped = 0, truncated = false`;
       no statement touches `listing_attribute_value` except reads. Run again → **zero** mails
       (idempotent). Move the clock 1 s → Q's listing mailed. Ann renews P, move to its new due
       instant → P mailed again.
-- [ ] **AC-7 (lock and atomicity)** — a `CategoryTreeLockTest` case records that both the claim and
+- [x] **AC-7 (lock and atomicity)** — a `CategoryTreeLockTest` case records that both the claim and
       the mail happen with the shared lock held. With a `RenewalReminders` double that throws:
       the run throws, `P.renewal_reminded_for` is unchanged (rolled back), and a following healthy run
       mails P.
-- [ ] **AC-8 (race between select and claim)** — a listing returned by the selection but renewed
+- [x] **AC-8 (race between select and claim)** — a listing returned by the selection but renewed
       before its turn (stub the selection to return it; renew it first) is **skipped**: no mail,
       `skipped = 1`, mark unchanged.
 
 ### Mail & link
 
-- [ ] **AC-9 (the mail; privacy)** — the one mail of AC-6: `To:` exactly Ann's address; no
+- [x] **AC-9 (the mail; privacy)** — the one mail of AC-6: `To:` exactly Ann's address; no
       `Reply-To`, `Cc` or `Bcc`; subject `Your listing “<title>” expires on <j F Y>` (UTC date of
       `E`); text **and** HTML parts contain the title, the date, *"30 days"* and the absolute URL
       `<DEFAULT_URI>/sell/drafts`; neither part contains another user's address, Bob's id, or a
       token-shaped query string. No address appears in any `app`-channel record at `warning`+ or on
       the `renewal_reminders` channel. The `SendEmailMessage` routing in `messenger.yaml` is
       unchanged (`async` outside test).
-- [ ] **AC-10 (the link acts only through the existing POST)** — anonymous `GET /sell/drafts` →
+- [x] **AC-10 (the link acts only through the existing POST)** — anonymous `GET /sell/drafts` →
       302 to `/login` with `_security.main.target_path` = `/sell/drafts`; signing in (password) →
       302 to `/sell/drafts`, which shows P with its Renew form. The anonymous GET and the signed-in
       GET change no `listing_listing` row (`expires_at`, `renewal_reminded_for` unchanged).
@@ -173,34 +173,34 @@ either side.
 
 ### The job, the schedule, the signals
 
-- [ ] **AC-11 (command)** — `muzbar:listing:remind-renewals` exits **0** and logs exactly **one**
+- [x] **AC-11 (command)** — `muzbar:listing:remind-renewals` exits **0** and logs exactly **one**
       INFO record on channel `renewal_reminders` per run — including the all-zero run — carrying
       `reminded`, `skipped`, `truncated` (and nothing addressable: ids at most). It writes the Redis
       key `listing:renewal_reminders:last_run` = the run's `Clock` instant (ATOM) **after** the run,
       and not when the run throws. `--limit=1` with two due → `reminded = 1, truncated = true`, exit
       0; the next run mails the other. With Redis unavailable (a throwing client double) the run
       still mails, logs one `warning`, exits 0.
-- [ ] **AC-12 (`/health/ready`)** — the body's `jobs.renewal_reminders` is
+- [x] **AC-12 (`/health/ready`)** — the body's `jobs.renewal_reminders` is
       `{stale, last_run, age_seconds, overdue}` **in that key order** (the monitor matches
       `"renewal_reminders":{"stale":true`). No heartbeat → `stale: true`; heartbeat 10 800 s old →
       `false`; 10 801 s → `true`; garbled → `true`. `overdue` = due listings with
       `expires_at ≤ now + 3 d − 3 h` (a listing due for under 3 hours is not overdue). The status
       code is 200 with `stale: true` (body only — ADR-0012 d.7).
-- [ ] **AC-13 (schedule)** — the `default` schedule (from the container) holds exactly one recurring
+- [x] **AC-13 (schedule)** — the `default` schedule (from the container) holds exactly one recurring
       message, a `RunCommandMessage` for `muzbar:listing:remind-renewals`; its trigger's next run
       after `2026-12-02T10:20:00Z` is `10:23:00Z` and after `10:23:00Z` is `11:23:00Z`.
       `docker-compose.yml`'s worker command consumes `scheduler_default` **before** `async`.
       Hand-check (dev, recorded in the T10 commit): `debug:scheduler` lists it, and the worker's log
       shows a run at :23.
-- [ ] **AC-14 (no database clock; isolation)** — the new SQL in `DoctrineListingRepository.php` binds
+- [x] **AC-14 (no database clock; isolation)** — the new SQL in `DoctrineListingRepository.php` binds
       `:now`/`:due_by` and contains none of the AC-16 (listing-expiry) clock functions — the scan in
       `ListingIsolationTest` covers that file. `ListingIsolationTest` stays green: nothing under
       `Domain|Application|Infrastructure/Listing` names `identity_user` or an Identity type; the
       address is read only in `Infrastructure/Identity/Integration/RenewalRemindersForListing`.
-- [ ] **AC-15 (column shape)** — `listing_listing.renewal_reminded_for` is `timestamp with time zone`,
+- [x] **AC-15 (column shape)** — `listing_listing.renewal_reminded_for` is `timestamp with time zone`,
       precision 0, nullable, default null; no index or CHECK names it; after T6 `make migration.make`
       generates nothing; existing rows are null after migrating.
-- [ ] **AC-16 (tests bite)** — each mutation fails a named test, recorded in the T14 commit message:
+- [x] **AC-16 (tests bite)** — each mutation fails a named test, recorded in the T14 commit message:
       - (a) lead of 2 or 4 days: AC-3 / AC-1
       - (b) `dueBy` compared with `<`: AC-1 (`E − 3 d`) / AC-4 (`$dueBy` row)
       - (c) the live check dropped in `remindToRenew()`: AC-1 (`E + 1 s`); in the SQL: AC-4 (`$now − 1 s`)
@@ -220,7 +220,7 @@ either side.
       - (q) `--limit` ignored: AC-11
       - (r) health `stale` false on a missing heartbeat, or a 503 on stale: AC-12
       - (s) the schedule's interval or command name changed: AC-13
-- [ ] **AC-17** — `make check` green, `make test` passes **twice in a row**, Deptrac 0 violations with
+- [x] **AC-17** — `make check` green, `make test` passes **twice in a row**, Deptrac 0 violations with
       `--fail-on-uncovered`, and the CI-mode run (`php -d zend.assertions=-1 vendor/bin/phpunit`)
       green.
 
