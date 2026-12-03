@@ -228,6 +228,48 @@
     margin-top: var(--space-5);
 }
 
+// ---------- search alerts (search-alert-subscribe, ADR-0033) ----------
+.search-alert-subscribe,
+.search-alert-signin {
+    margin-top: var(--space-3);
+}
+
+.alerts {
+    max-width: 48rem;
+}
+
+.alert-list {
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+}
+
+.alert {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.alert-description {
+    font-family: var(--font-display);
+    font-weight: 700;
+}
+
+.alert-meta {
+    color: var(--faint);
+    font-size: var(--step--1);
+}
+
+// Paused is derived on every read (N-8): it says why, and the alert still cancels.
+.alert-paused {
+    padding-left: var(--space-2);
+    border-left: 3px solid var(--accent);
+    color: var(--accent);
+}
+
+.profile-alerts {
+    margin-top: var(--space-5);
+}
+
 // ---------- the seller's pages (/sell, edit, your listings) ----------
 .listing-status {
     color: var(--muted);

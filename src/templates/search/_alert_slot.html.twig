@@ -1,3 +1,32 @@
 {# The alert slot: rendered by search/browse.html.twig only on a 0-result page (search-ui AC-9).
-   Filled by `search-alert-subscribe` (roadmap 13) with "Subscribe to this Search". Receives
-   `search` and nothing else: the surviving query, the same array as `<main>`'s `data-search-url`. #}
+   Receives `search` and nothing else: the surviving query, the same array as `<main>`'s
+   `data-search-url`. Filled by `search-alert-subscribe` (ADR-0033 plan D5):
+   - no criteria (the search minus `page` is empty) → nothing: an alert needs a search (N-3);
+   - anonymous → an overlay trigger (ADR-0015) whose target is this very search, so after signing in
+     the member is back here and presses the button — no GET ever subscribes;
+   - signed in → a POST form carrying the surviving query as hidden inputs, never `page`.
+   The `search` Stimulus controller ignores both: it handles only `form.search-facets` and links to
+   `/browse`. #}
+{% macro hidden(name, value) %}
+    {% if value is iterable %}
+        {% for key, item in value %}
+            {{ _self.hidden(name ~ '[' ~ (value is sequence ? '' : key) ~ ']', item) }}
+        {% endfor %}
+    {% else %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endif %}
+{% endmacro %}
+{% set criteria = search|filter((value, key) => key != 'page') %}
+{% if criteria is not empty %}
+    {% if is_granted('IS_AUTHENTICATED') %}
+        <form class="search-alert-subscribe" method="post" action="{{ path('app_alert_subscribe') }}">
+            {% for key, value in criteria %}
+                {{ _self.hidden(key, value) }}
+            {% endfor %}
+            <input type="hidden" name="_token" value="{{ csrf_token('search-alert-subscribe') }}">
+            <button type="submit">Email me when a match is listed</button>
+        </form>
+    {% else %}
+        <p class="search-alert-signin"><a href="{{ path('app_login', {_target_path: path('app_browse', search)}) }}" data-auth-overlay>Sign in to get an email when a match is listed</a></p>
+    {% endif %}
+{% endif %}
