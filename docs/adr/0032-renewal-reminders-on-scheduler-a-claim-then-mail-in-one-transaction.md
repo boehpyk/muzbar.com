@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-02
-- **Established by** the `listing-renewal-reminder` slice ([spec](../specs/listing-renewal-reminder/feature-spec.md)
-  Q1–Q7; [plan](../specs/listing-renewal-reminder/technical-plan.md) D1–D10; owner accepted every
+- **Established by** the `listing-renewal-reminder` slice ([spec](../specs/archive/listing-renewal-reminder/feature-spec.md)
+  Q1–Q7; [plan](../specs/archive/listing-renewal-reminder/technical-plan.md) D1–D10; owner accepted every
   recommendation, 2026-12-02) — Phase 2 item 12.
 - **Amends** ADR-0010, ADR-0012 (decision 5), ADR-0019 and ADR-0031 — see the dated 2026-12-02
   amendments at the foot of each. **Amends Constitution §4**'s bounded-context table (Listing gains
