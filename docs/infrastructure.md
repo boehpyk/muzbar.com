@@ -305,6 +305,11 @@ has a caller and a decision behind it. The pruning job must not acquire one, and
 `ChallengeIntegrityProbe` must never acquire a delete method at all — a probe that can delete is one
 refactor away from being a second, undocumented retention policy.
 
+**Tables that hold a person's rows by id, with no FK** (the ADR-0009 amendments) — erasure must cover
+each: the two challenge tables (above), `listing_seller_profile` (by `seller_id`), `listing_enquiry`
+(by `seller_id` **or** `buyer_id`) and `notification_search_alert` (by `subscriber_id`). A new
+per-person table adds its line here.
+
 ## Sentry (runbook)
 
 Error tracking is hosted Sentry, EU region, via `sentry-symfony` 5.16.0 / `sentry/sentry` 4.37.0

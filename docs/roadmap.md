@@ -524,7 +524,7 @@ launch is not a Phase 2 item.
         may change state for the signed-in user) — so "1-click" is a token link to a page with one
         button. Owner sign-off on that wording against PRD §6. Idempotent per listing per period.
 - [ ] "Subscribe to this Search" (US-5, FR-6) — the `Notification` context:
-  - [ ] 13. `search-alert-subscribe` — `SearchAlert` aggregate: the facet params in Notification's
+  - [x] 13. `search-alert-subscribe` — **done 2026-12-03** ([ADR-0033](./adr/0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)): a `Notification` context with one `SearchAlert`; criteria = the browse URL's surviving parameters, refused (never dropped) when malformed, never rewritten; **Paused** = `droppedFrom(keptOf())` on read; subscribe from the 0-result slot, list and cancel on `/alerts`; 10/h per user. 3216 tests; all 26 AC-27 mutations bit. — `SearchAlert` aggregate: the facet params in Notification's
         own words + the subscriber's `UserId` (a signed-in, therefore verified, user — the PRD's
         overlay trigger), created from the 0-result slot; list and cancel own alerts. An alert
         whose attribute or option is later archived is a stale alert — decided (owner, 2026-12-03):

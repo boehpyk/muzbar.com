@@ -328,7 +328,31 @@ Docker Compose · Traefik · Nginx.
 > (docs/infrastructure.md §*Listing: renewal reminders*).
 > [ADR-0032](./docs/adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)
 > + ADR-0010/0012/0019/0031 amendments.
-> Next: `search-alert-subscribe` (13).
+> `search-alert-subscribe` (2026-12-03) — Phase 2 item 13 of 15, and the **first code in a fourth
+> bounded context, `Notification`, on purpose small**: one aggregate, `SearchAlert` (subscriber id +
+> criteria; immutable — cancel and subscribe again), no event, no mail (slice 14). **An alert is a
+> saved URL:** `AlertCriteria` is the browse URL's **surviving** parameters (`category`, `f`, `r`,
+> `price`, `q` — never `page`), canonical, stored as exactly `toQuery()` in `jsonb`; `key()` (SHA-256)
+> is N-4's dedupe key under `UNIQUE (subscriber_id, criteria_key)`. **Search drops, Notification
+> refuses** (D3): `fromQuery()` throws on anything malformed, the opposite of `FilterRequest` — each
+> call site names the other. N-4 before N-5 (`MAX_ALERTS = 20`) decided by the aggregate on facts;
+> `save()` is `INSERT … ON CONFLICT DO NOTHING`; the cap race is a `ponytail:`. **Dormant, not
+> pruned — and shown, from one definition** (N-8): criteria are never rewritten; Notification's
+> `SearchCriteria::keptOf()` asks Search what it keeps today (adapter
+> `Infrastructure/Search/Integration/SearchCriteriaForNotification`) and
+> `droppedFrom(keptOf(…))` non-empty is **Paused** on `/alerts` — derived on read, no column, no
+> Catalog guard, restore un-pauses with no code. **`BrowseParameters`** (extracted from
+> `BrowseController`) is the one shape parser and one surviving-query builder; it gained a
+> `wellShaped` flag so `POST /alerts` 422s on `f=x`/`q[]=x` instead of saving a silently broader
+> alert. Subscribe by POST from the 0-result slot (anonymous: overlay link back to the search);
+> `GET /alerts` (1 + 2N + 3 statements, ≤ 44 at the cap), `POST /alerts/{id}/cancel` (a delete, by
+> the subscriber only; one 404). Limiter `search_alert_subscribe` 10/h per user id, after CSRF and
+> parsing. Migration `Version20261203204203` — **migrate before or with the code**. All 26 AC-27
+> mutations (a)–(z) bit — (w) only by `BrowseParametersScanTest`'s scan; (a) only after a malformed
+> part was tried **beside a good one** (alone, N-3's empty-criteria refusal hid it). 3216 tests.
+> [ADR-0033](./docs/adr/0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)
+> + ADR-0009/0012/0015/0019/0022/0023/0028 amendments.
+> Next: `search-alert-match` (14).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1268,6 +1292,39 @@ runbook docs/infrastructure.md §*Listing: renewal reminders*):
   health count share one SQL fragment, `DUE_FOR_REMINDER` — never fork it.
 - **Stopping `messenger-worker` stops reminders as well as mail.** No index on the selection
   (`ponytail:` names the partial index); one poison row aborts the run until fixed (`ponytail:`).
+
+**Search alerts** ([ADR-0033](./docs/adr/0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)):
+
+- **Notification imports nothing from another context.** Its Domain/Application see only
+  themselves and `App\Domain\Shared`; its need of Search is its own port, `SearchCriteria`, whose
+  adapter lives with the policy's owner in `Infrastructure/Search/Integration`.
+  `NotificationIsolationTest` proves it.
+- **Refuse, never drop — the opposite of `FilterRequest`, on purpose.** A dropped criterion
+  broadens every future mail. Never "align" `AlertCriteria::fromQuery()` with Search's parser; both
+  call sites name the other (mutation (a)).
+- **A new caller of `BrowseParameters::fromArray()` that writes must check `wellShaped`.** The shape
+  parser drops hostile shapes (`f=x`, `q[]=x`) — fine for a page view, a silently broader alert for
+  a write. `POST /alerts` 422s on it.
+- **Criteria are written once, never rewritten** (N-8) — no prune, no sweep, no Catalog guard.
+- **Paused is `droppedFrom(keptOf(…))` on read** — never a column, a flag, a job, or an
+  `archived_at`/`catalog_` read in Notification (mutation (v); the isolation scan). A move out of the
+  lineage archives nothing, so any second definition misses it. Slice 14 matches a dormant alert to
+  nothing through the same path.
+- **`save()` is `ON CONFLICT DO NOTHING`, never a flush** — a unique violation in a flush closes the
+  EM (mutation (h)).
+- **`BrowseParameters` is the one shape parser and the one surviving-query builder** —
+  `/browse`, `POST /alerts` and `keptOf()` all use it; `BrowseParametersScanTest` is the only thing
+  that catches a consumer rebuilding its own (mutation (w)). A browse-URL shape change is a change to
+  stored alerts: `fromQuery()` moves with it, and existing `jsonb` rows must still parse.
+- **`/alerts` is 1 + 2N + 3 statements** (≤ 44 at the cap, user refresh excluded) — labels read once
+  per page; per-alert resolution is slice 14's path (`ponytail:` batch by category).
+- **Stored criteria compare with `assertEquals`, never `assertSame`** — `jsonb` does not keep key order.
+- **Cancel checks CSRF before ownership** (a wrong token is a 422 for any id), so 404-parity tests
+  mint a valid token **per id** and compare `<title>` + `<h1>` (the test-env debug 404 embeds the
+  test's call site).
+- **Signed-in byte-equality tests on `/browse` must normalise `_token` inside `<main>`** — the 0-result
+  slot's subscribe form carries a per-render CSRF token (ADR-0028 amendment).
+- **`notification_search_alert` is on the erasure list**; no FK, orphans possible.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

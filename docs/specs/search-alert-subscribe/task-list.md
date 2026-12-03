@@ -78,7 +78,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 - [x] **T25:** Mutations (a)–(z) from AC-27, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T26:** `CLAUDE.md` status entry + a footgun block (*Notification imports nothing — its Search
+- [x] **T26:** `CLAUDE.md` status entry + a footgun block (*Notification imports nothing — its Search
       need is the `SearchCriteria` port; refuse, never drop — the opposite of `FilterRequest`, on
       purpose; criteria never rewritten; Paused is `droppedFrom(keptOf())` on read — never a column, a
       flag or an `archived_at` check in Notification; `save()` is `ON CONFLICT`, never a flush;
