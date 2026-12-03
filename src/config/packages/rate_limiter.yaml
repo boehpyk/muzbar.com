@@ -212,7 +212,8 @@ framework:
         # SEARCH ALERTS (`search-alert-subscribe`, ADR-0033 plan D12, Constitution §8 "rate-limit alert
         # creation"). `SearchAlertController::subscribe()` consumes it after the CSRF check and after
         # the criteria parse — so a forged token, a hostile shape or a refused criteria costs nothing —
-        # and before the handler: a duplicate ("You already have this alert") costs a token (accepted).
+        # and before the handler: a duplicate ("You already have this alert") and a cap refusal (N-5,
+        # the 422) each cost a token — accepted, both are decided by the handler on facts.
         # Keyed by the signed-in user's id, never the client IP (the seller-contact reasoning: a shared
         # IP would let one member lock out strangers). Sliding, default pool (`ClearsRateLimiters`
         # clears it), NOT raised in the test env: the limiter test exhausts it through

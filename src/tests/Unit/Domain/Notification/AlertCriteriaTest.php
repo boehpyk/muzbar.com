@@ -65,6 +65,17 @@ final class AlertCriteriaTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/D', $this->q0()->key());
     }
 
+    /**
+     * The key is persisted (`criteria_key`, under the unique index), so it must not drift between
+     * releases: a changed canonical form or json flag would make every stored row miss `existsFor()`
+     * and `ON CONFLICT`, and a re-subscribe would silently duplicate. The literal is SHA-256 of Q0's
+     * canonical JSON computed outside this class. Changing it needs a `criteria_key` backfill migration.
+     */
+    public function testQ0sKeyIsPinnedAcrossReleases(): void
+    {
+        self::assertSame('ffc9783428081e21a7f77bb5a099d24e13aecbe77210ffbf235a166a766e5670', $this->q0()->key());
+    }
+
     public function testInputsDifferingOnlyInOrderCaseAndRepeatsAreEqualWithTheSameKey(): void
     {
         $other = AlertCriteria::fromQuery(

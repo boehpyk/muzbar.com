@@ -27,6 +27,9 @@
             <button type="submit">Email me when a match is listed</button>
         </form>
     {% else %}
+        {# ponytail: the whole browse URL rides in _target_path, which IntendedActionPath caps at
+           2048 bytes (~22 ticked values); longer, the visitor lands on the default page after
+           sign-in. Store the target server-side if that ever matters. #}
         <p class="search-alert-signin"><a href="{{ path('app_login', {_target_path: path('app_browse', search)}) }}" data-auth-overlay>Sign in to get an email when a match is listed</a></p>
     {% endif %}
 {% endif %}
