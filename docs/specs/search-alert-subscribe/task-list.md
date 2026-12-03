@@ -75,7 +75,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 - [x] **T22:** `SearchAlertListTest` (AC-19, AC-20).
 - [x] **T23:** `PausedAlertTest` (AC-21…AC-23).
 - [x] **T24:** `SearchAlertPrivacyTest` (AC-24), `NotificationIsolationTest` (AC-25), the AC-26 scans.
-- [ ] **T25:** Mutations (a)–(z) from AC-27, each run and recorded in the commit message.
+- [x] **T25:** Mutations (a)–(z) from AC-27, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T26:** `CLAUDE.md` status entry + a footgun block (*Notification imports nothing — its Search
