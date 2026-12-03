@@ -92,8 +92,8 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 
 ## Verify
 - [x] **T27:** `/verify` → reviewer PASS, AC-1…AC-28 checked, `make test` twice, CI-mode run green,
-      the AC-28 Chromium hand-checks. *(2026-12-04: all done except the four Chromium hand-checks —
-      still owed, listed in the PR.)*
+      the AC-28 Chromium hand-checks. *(2026-12-04: all done; the four Chromium hand-checks run with
+      Playwright against the dev stack, 4/4 green.)*
 
 ## Deferred to slice 14 (`search-alert-match`) — not this slice
 - The `ListingPublished` listener, the `SearchPort` id filter, and the matching adapter — the same
