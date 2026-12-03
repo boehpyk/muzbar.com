@@ -73,3 +73,20 @@ Forces:
 - **Fixtures must be relative to the real now** — a suite publishing at fixed dates goes dark 30
   days later with no code change.
 - **A bench DB seeded > 30 days ago is empty to the reads** — reseed (ADR-0026's runbook).
+
+## Amendment, 2026-12-02 — L-32/L-33; the reminder selection is the fourth copy of "live"
+
+Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)).
+
+1. **L-32 (due for a renewal reminder):** live (L-30), `expiresAt ≤ now + RENEWAL_REMINDER_DAYS`
+   (3, inclusive), and `renewalRemindedFor ≠ expiresAt`. **L-33 (once per period):**
+   `remindToRenew()` sets `renewalRemindedFor = expiresAt` and nothing else writes it;
+   `publish()`, `renew()`, `withdraw()` and `revise()` never touch it. A period is one value of
+   `expiresAt`, so L-29's "always from now" is what starts the next one.
+2. **Decision 3's list grows to four copies of "live":** `Listing::isLiveAt()`,
+   `DbalSellerDrafts::findPublished()`, `PostgresSearch::matching()` and
+   `DoctrineListingRepository::dueForRenewalReminder()` (with `countDueForRenewalReminder()`, same
+   predicate). Each binds `:now` from the `Clock` (decision 4); `ListingIsolationTest`'s
+   clock-function scan now covers `DoctrineListingRepository.php`.
+3. **The "Easy" consequence held:** idempotency is keyed on the value of `expires_at`, no index was
+   needed, and still no job decides visibility — the reminder job only mails.

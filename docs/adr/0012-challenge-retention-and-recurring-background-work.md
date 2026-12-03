@@ -413,3 +413,34 @@ must not stop because a cache is down; the code says so at the acquisition site,
   - **Erasure is specified and unbuilt.** The ordering rule and the retention carve-out are recorded
     here and in `docs/infrastructure.md`, and neither is enforced by anything. The first slice to
     delete a user must read both.
+
+## Amendment, 2026-12-02 — decision 5 re-opened: in-app recurring work runs on Symfony Scheduler, in `messenger-worker`
+
+Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)).
+
+Decision 5 deferred Scheduler to the feature that needs a payload and a delivery guarantee — the ad
+lifecycle's three-day warning. That slice has arrived and takes Scheduler, consumed by the
+**existing** `messenger-worker`. This answers decision 5; it does not contradict it. Its four
+objections, one by one:
+
+1. **"A dependency in every kernel that boots."** True, and now paid: one Composer package, **no
+   env var, nothing new to configure** — so ADR-0010's boot-path rule (nothing new must exist for a
+   kernel to boot) is met.
+2. **"A new transport and a new Compose service."** A transport (`scheduler_default`), **no
+   service**: the existing worker consumes it, listed **before** `async` so a mail backlog cannot
+   starve a tick. A slow SMTP send can still delay a tick by seconds — accepted for an hourly job.
+3. **"A second daemon on a system that cannot see the first."** It is the first daemon, and it is now
+   seen: `jobs.messenger` (2026-11-29), plus the job's own heartbeat and `overdue` count. No
+   `pcntl` still means a deploy kills a run mid-handle; the reminder makes that safe by doing each
+   listing in one transaction (ADR-0032 decision 6).
+4. **"`deploy.yml` never restarts `messenger-worker`."** Fixed 2026-08-02, and since 2026-11-29 the
+   deploy also fails unless the worker stays `running` with an unchanged `RestartCount`.
+
+**The schedule is code**: in git, reviewed, switched on by the deploy, identical on a rebuilt box —
+the opposite of this decision's own "the cron line lives outside git" consequence. The recurring
+message must carry a `from` anchor (the worker restarts hourly; an unanchored `every()` counts from
+its start).
+
+**Pruning stays on cron for now.** Its activation is deferred by owner decision (roadmap §Last). When
+it is activated, it **may join the `default` schedule as one more `RunCommandMessage`** instead of
+installing the cron line; its lock, heartbeat and backlog signals are unchanged either way.

@@ -351,3 +351,17 @@ Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-r
    adapter. Prefer the delivering shape whenever the data is private.
 3. **`listing_enquiry` is named only under `Infrastructure/Listing`**; Search does not read it
    (`SearchIsolationTest`).
+
+## Amendment, 2026-12-02 — a system write of a `Listing` is a compare-and-set claim under `holdSteady()`, not `save()`
+
+Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)).
+
+1. **Decision 5 still binds it**: the renewal-reminder job writes a `Listing`, so it runs inside
+   `Categories::holdSteady()` — the shared mode, so it never queues behind sellers.
+2. **But the shared lock does not exclude a seller's revise, and `save()` rewrites every attribute
+   value from the loaded copy** (ADR-0020 d.2). A write by the system (no seller in the request)
+   therefore never calls `save()`: the aggregate decides (`remindToRenew()`), and
+   `saveRenewalReminder()` writes **one column** with a `WHERE` restating the facts the decision
+   was made on (`status`, `expires_at`, the mark), then detaches the entity. If the facts moved, the
+   claim refuses and the job does nothing. Any future system write of a `Listing` (an expiry mail, a
+   moderation flag) follows this shape.

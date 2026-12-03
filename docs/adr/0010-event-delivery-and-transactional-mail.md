@@ -204,3 +204,21 @@ Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-r
    Listing's `Relay` port directly (no event, no listener); its adapter lives in
    `Infrastructure/Identity/Integration` and sends through the same `MailerInterface` → `async`
    path. Nothing new on the transport.
+
+## Amendment, 2026-12-02 — an enqueue inside a writer's transaction commits with it
+
+Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)).
+
+1. **The `async` transport is `doctrine://default`, the same connection as the EntityManager**, so a
+   mail queued inside an open DBAL transaction is an `INSERT` into `messenger_messages` that commits
+   or rolls back **with** the writer's rows. `SendRenewalRemindersHandler` relies on this: it claims a
+   listing and queues its reminder inside one `holdSteady()` transaction, so in production the mark
+   and the mail cannot disagree. This is not the outbox (the 2026-11-13 amendment still declines one);
+   it is a property of where the queue already lives.
+2. **Moving `async` off PostgreSQL** (Redis, a broker) **must re-read that call site.** The enqueue
+   would then happen before the commit. ADR-0032 decision 6 orders the writes claim → mail so the
+   only new leftover is one duplicate reminder, which is benign — but that is a property of that one
+   call site, not of the transport, and any later handler relying on point 1 must say so at its call
+   site too.
+3. **Nothing changes in `test`**, where `SendEmailMessage` is `sync`: the mail is "sent" inside the
+   transaction, which is exactly the off-PostgreSQL case — so the ordering is what the suite exercises.

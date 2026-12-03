@@ -23,8 +23,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * The greps at the bottom are cheap and are not padding. Each one guards a decision that a future
  * reader could undo in good faith — a shared `Challenge` type, a SQL string drifting up into the
- * Application layer, `symfony/scheduler` arriving with some unrelated bundle — and none of those
- * would fail a test, break a build, or look wrong in a diff.
+ * Application layer — and none of those would fail a test, break a build, or look wrong in a diff.
+ * (AC-35, "`symfony/scheduler` is not installed", was retired by ADR-0032: Scheduler now runs
+ * in-app recurring work, and ADR-0012 d.5 is amended.)
  */
 final class ChallengePruningInfrastructureAssertionsTest extends KernelTestCase
 {
@@ -199,47 +200,6 @@ final class ChallengePruningInfrastructureAssertionsTest extends KernelTestCase
             SQL);
 
         self::assertSame(0, (int) $count, 'Referential integrity between aggregate roots is the application\'s job (ADR-0009 decision 4).');
-    }
-
-    /**
-     * AC-35: `symfony/scheduler` is not an **installed package**.
-     *
-     * READ THE LOCK'S PACKAGE LISTS, NEVER GREP THE FILE — and this is a corrected criterion rather
-     * than a stylistic preference. `grep symfony/scheduler composer.lock` returns two hits on a clean
-     * checkout, both inside `symfony/framework-bundle`'s `conflict` block, so the grep form of this
-     * assertion **fails before any code is written**. That is the mirror image of this repository's
-     * no-assertion-that-cannot-fail rule: an assertion that cannot *pass* is equally useless, and
-     * would have been "fixed" by deleting it.
-     *
-     * The decision it guards: Scheduler is a transport, a transport needs a consumer, a consumer is a
-     * second daemon — and `deploy.yml` does not restart the daemon this deployment already has, so a
-     * scheduler container would run whatever image it last had and delete data by a retention policy
-     * nobody currently believes is in force.
-     */
-    public function testSymfonySchedulerIsNotAnInstalledPackage(): void
-    {
-        $lockPath = \dirname(__DIR__, 3).'/composer.lock';
-        self::assertFileExists($lockPath);
-
-        $lock = json_decode((string) file_get_contents($lockPath), true);
-        self::assertIsArray($lock);
-
-        $installed = [];
-        foreach (['packages', 'packages-dev'] as $section) {
-            /** @var list<array<string, mixed>> $packages */
-            $packages = $lock[$section] ?? [];
-
-            foreach ($packages as $package) {
-                $name = $package['name'] ?? null;
-
-                if (\is_string($name)) {
-                    $installed[] = $name;
-                }
-            }
-        }
-
-        self::assertNotEmpty($installed, 'If the lock listed no packages at all, the assertion below could not fail.');
-        self::assertNotContains('symfony/scheduler', $installed);
     }
 
     /**

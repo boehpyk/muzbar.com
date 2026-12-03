@@ -33,10 +33,12 @@ use App\Application\Catalog\Handler\RestoreAttributeOptionHandler;
 use App\Application\Listing\Command\DraftListing;
 use App\Application\Listing\Command\RenewListing;
 use App\Application\Listing\Command\ReviseListing;
+use App\Application\Listing\Command\SendRenewalReminders;
 use App\Application\Listing\Command\WithdrawListing;
 use App\Application\Listing\Handler\DraftListingHandler;
 use App\Application\Listing\Handler\RenewListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
+use App\Application\Listing\Handler\SendRenewalRemindersHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Catalog\Port\CategoryTreeLock;
 use App\Domain\Listing\Entity\Listing;
@@ -56,6 +58,7 @@ use App\Tests\Factory\AttributeFactory;
 use App\Tests\Factory\AttributeOptionFactory;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
+use App\Tests\Fixture\FrozenClock;
 use App\Tests\Fixture\LockObservingDispatcher;
 use App\Tests\Fixture\ObservedAttributeOptionRepository;
 use App\Tests\Fixture\ObservedAttributeRepository;
@@ -65,6 +68,7 @@ use App\Tests\Fixture\ObservedCategoryRepository;
 use App\Tests\Fixture\ObservedCategoryTreeLock;
 use App\Tests\Fixture\ObservedCategoryUsage;
 use App\Tests\Fixture\ObservedListingRepository;
+use App\Tests\Fixture\RecordingRenewalReminders;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\ParameterType;
@@ -668,6 +672,33 @@ final class CategoryTreeLockTest extends KernelTestCase
         $expiresAt = $this->db->fetchOne('SELECT extract(epoch FROM expires_at)::bigint FROM listing_listing WHERE id = ?', [$listing->id()->toString()]);
         self::assertIsNumeric($expiresAt);
         self::assertGreaterThan(time(), (int) $expiresAt, 'The renew did not happen (a vacuous pass otherwise).');
+    }
+
+    /**
+     * listing-renewal-reminder AC-7 / mutation (k): the claim and the mail both happen inside
+     * `holdSteady()` (one transaction with the queue), the claim first. One lock entry per listing.
+     */
+    public function testSendRenewalRemindersClaimsThenMailsBothInsideHoldSteady(): void
+    {
+        $category = CategoryFactory::createOne();
+        $now = ListingFactory::defaultPublishedAt();
+        $listing = ListingFactory::new()->inCategory($category)->published($now->modify('-27 days'))->create();
+        [$categories] = $this->observeListingHandlers();
+        $container = self::getContainer();
+        $repository = $container->get(ListingRepository::class);
+        self::assertInstanceOf(ListingRepository::class, $repository);
+        $reminders = RecordingRenewalReminders::observedBy($categories);
+        $handler = new SendRenewalRemindersHandler(new ObservedListingRepository($repository, $categories), $categories, $reminders, new FrozenClock($now));
+
+        $run = $handler(new SendRenewalReminders(500));
+
+        self::assertSame(1, $run->reminded);
+        self::assertSame([$listing->id()->toString()], $reminders->sent(), 'The reminder did not happen (a vacuous pass otherwise).');
+        self::assertSame(1, $categories->entries());
+        self::assertSame(
+            [['dueForRenewalReminder', false], ['get', true], ['saveRenewalReminder', true], ['send', true]],
+            $categories->calls(),
+        );
     }
 
     public function testWithdrawListingHandlerLoadsAndSavesInsideHoldSteady(): void

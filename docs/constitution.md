@@ -92,11 +92,11 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
    | Context | Owns | Key aggregate(s) |
    |---|---|---|
    | `Catalog` | the dynamic category/attribute schema | `Category`, `Attribute` |
-   | `Listing` | gear advertisements + 30-day lifecycle | `Listing` |
+   | `Listing` | gear advertisements + 30-day lifecycle, including its renewal reminder | `Listing` |
    | `Directory` | service providers, studios, shops, geo | `ServiceProvider` |
    | `Identity` | users, roles, OAuth, API keys | `User`, `ApiKey` |
    | `Billing` | featured flags, Stripe subscriptions | `Subscription` |
-   | `Notification` | saved searches + lifecycle emails | `SearchAlert` |
+   | `Notification` | saved searches + their alert mail | `SearchAlert` |
    | `Search` | the read model / faceted query port | (no aggregate — a port) |
 
    Ubiquitous language: keep a glossary in each context's spec. A "listing" is never a "product" and

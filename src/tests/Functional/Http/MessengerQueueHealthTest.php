@@ -47,7 +47,7 @@ final class MessengerQueueHealthTest extends WebTestCase
 
         self::assertSame(['stale', 'oldest_due_age_seconds', 'due', 'failed'], array_keys($this->messenger($body)));
         self::assertIsArray($body['jobs']);
-        self::assertSame(['challenge_pruning', 'messenger'], array_keys($body['jobs']));
+        self::assertSame(['challenge_pruning', 'messenger', 'renewal_reminders'], array_keys($body['jobs']));
         self::assertIsArray($body['jobs']['challenge_pruning']);
         self::assertSame(
             ['last_run', 'age_seconds', 'overdue_verification', 'overdue_reset', 'stale'],

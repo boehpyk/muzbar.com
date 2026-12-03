@@ -309,7 +309,26 @@ Docker Compose · Traefik · Nginx.
 > `ListingFactory::defaultPublishedAt()`/`yesterdayAt()` are relative now. All 19 (a)–(s) mutations
 > bit; 2922 tests. [ADR-0031](./docs/adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)
 > + ADR-0021/0023/0030 amendments.
-> Next: `listing-renewal-reminder` (12).
+> `listing-renewal-reminder` (2026-12-03, **passed `/verify` 2026-12-03 first time** — 4 MINORs fixed anyway, chiefly AC-8's test asserting `skipped = 0` against the AC's 1, and the runbook now saying a failed scheduled tick is never retried and never lands in `failed`) — Phase 2 item 12 of 15: **the first recurring job a user
+> would notice failing**, and the repo's **first Symfony Scheduler** — one schedule in git
+> (`Infrastructure/Scheduling/DefaultSchedule.php`, the recipe's `src/Schedule.php` deleted), consumed
+> by the existing `messenger-worker` (`scheduler_default` before `async`), one anchored hourly
+> `RunCommandMessage` at :23 UTC (ADR-0012 d.5 amended; the deferred prune cron can join it). Three days
+> before `expires_at` the seller gets one mail linking "Your listings" (no token, no route). **The mark
+> is the `expires_at` it warned about** (`renewal_reminded_for`, L-33): a renew moves `expires_at`, so
+> the next period is due with no reset code. `Listing::remindToRenew()` decides L-32; the write is a
+> **compare-and-set `UPDATE` of one column, never `save()`** (`saveRenewalReminder()`) — `save()`
+> rewrites every field and value from the loaded copy, reverting a seller's edit made in between.
+> **Claim, then mail, inside `holdSteady()`**: `async` is `doctrine://default`, so the mark and the
+> queued mail are one commit — a third answer to ADR-0009's order. No lock (the claim wins once), no
+> event, no VO; abort on first failure (`ponytail:`). Signals: `jobs.renewal_reminders.overdue`
+> (due > 3 h, unreminded), a Redis heartbeat, one INFO line per run. The selection is the **fourth
+> copy of "live"**. Constitution §4 amended (Listing owns the reminder). All 19 (a)–(s) mutations bit;
+> 2996 tests. **Owner, after deploy:** the second keyword monitor and the backfill-wave check
+> (docs/infrastructure.md §*Listing: renewal reminders*).
+> [ADR-0032](./docs/adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)
+> + ADR-0010/0012/0019/0031 amendments.
+> Next: `search-alert-subscribe` (13).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -651,6 +670,8 @@ make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN --revoke"  # bit
 make console cmd="muzbar:identity:prune-challenges --dry-run"    # report only; deletes nothing
 make console cmd="muzbar:identity:prune-challenges --limit=100"  # a small, explicit bite
 make console cmd="muzbar:identity:prune-challenges"              # a full run; exit 0 even if truncated
+# Renewal reminders — run hourly at :23 UTC by Symfony Scheduler inside messenger-worker (ADR-0032)
+make console cmd="muzbar:listing:remind-renewals --limit=50"     # a hand run is the same code
 curl -s localhost:8080/health/ready | jq .jobs.challenge_pruning  # the backlog — the signal to trust
 # Seller-contact spam reports (read-only, ids only — map a buyer_id to an account with dbal:run-sql)
 make console cmd="muzbar:listing:spam-reports --limit=50"
@@ -1199,7 +1220,8 @@ These are documented failure modes we design against (see [docs/infrastructure.m
 - **Live at the expiry second:** `expires_at >= :now`, `isLiveAt()` is `$now <= $expiresAt`. Test both
   sides of every boundary.
 - **Every new public reader adds the predicate** (a sitemap, a feed, Phase 3's API, item 14's
-  matching) — there are three copies today and nothing else will notice a fourth missing one.
+  matching) — there are four copies today (the renewal selection is the fourth) and nothing else
+  will notice a fifth missing one.
 - **An "expired" flag is `(expires_at >= :now) IS NOT TRUE`, never `expires_at < :now`** — the
   latter is NULL for a NULL expiry, so it disagrees with the live predicate (found by `/verify`).
 - **Two test runs at once share one Redis** — each `setUp()` clears the limiter pool, so a parallel
@@ -1213,6 +1235,39 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   / `bootKernel()`), or the swap is silently ignored.
 - **The commit-msg hook rejects subjects over 72 characters** — it fails after the pre-commit stage
   passed, so check `git log` that the commit landed.
+
+**Renewal reminders** ([ADR-0032](./docs/adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md);
+runbook docs/infrastructure.md §*Listing: renewal reminders*):
+
+- **A system write of a `Listing` is a claim, never `save()`.** `saveRenewalReminder()` is the only
+  writer of `renewal_reminded_for`: `UPDATE … WHERE status = 'published' AND expires_at = :for AND
+  renewal_reminded_for IS DISTINCT FROM :for`, `rowCount() === 1`, then detach. The job loads a
+  listing without excluding its seller, so a `save()` would revert their concurrent edit (mutation
+  (h)). A future job that writes a listing follows the same shape (ADR-0019 amendment).
+- **Claim, then mail, both inside `holdSteady()`.** Atomic only because `async` is
+  `doctrine://default` — the enqueue is an `INSERT` in the claim's transaction. **If `async` ever
+  leaves PostgreSQL, re-read the call site**: the order then keeps the leftover benign (one duplicate
+  mail), not absent. Never mail first (a raced renew gets a wrong mail) and never outside the closure.
+- **The recurring message needs its `from` anchor.** The worker restarts hourly (`--time-limit=3600`)
+  and an unanchored `every('1 hour')` counts from each start, so it would never fire. Not stateful, no
+  `processOnlyLastMissedRun`: the selection is "due and not reminded", so the next tick catches up.
+- **Delete the Flex recipe's `src/Schedule.php` after any `symfony/scheduler` recipe update** — it is
+  namespace `App`, outside the layers (Deptrac `--fail-on-uncovered` fails), and a second schedule
+  named `default`.
+- **`DefaultScheduleTest` is the schedule's only guard** (one message, that command, :23 UTC, worker
+  consumes `scheduler_default` before `async`). identity-challenge-pruning's AC-35 ("Scheduler is not
+  installed") was retired in T9 with ADR-0012 d.5's amendment. Its compose check **skips inside the
+  dev container** (`docker-compose.yml` is outside `src/`); CI reads it.
+- **A fourth Redis key DAMA does not roll back:** `listing:renewal_reminders:last_run` (no TTL, no
+  lock). Tests that run the command or read `jobs.renewal_reminders` use `ClearsRenewalReminderState`
+  in `setUp()` and `tearDown()`.
+- **The `renewal_reminders` Monolog channel rides the `pruning` handler** and is excluded from `main`
+  in test and prod — the same silent-INFO trap. A new job channel needs both edits.
+- **The selection is the fourth copy of "live"**, bound `:now`/`:due_by` from one `Clock` read per run
+  (`ListingIsolationTest`'s clock scan now covers `DoctrineListingRepository.php`). Selection and the
+  health count share one SQL fragment, `DUE_FOR_REMINDER` — never fork it.
+- **Stopping `messenger-worker` stops reminders as well as mail.** No index on the selection
+  (`ponytail:` names the partial index); one poison row aborts the run until fixed (`ponytail:`).
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

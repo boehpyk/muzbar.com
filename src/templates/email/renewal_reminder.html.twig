@@ -1,0 +1,22 @@
+{# The HTML alternative of `renewal_reminder.txt.twig` (ADR-0032). No address in the body, no token
+   in the link (plan D3). #}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Your listing “{{ title }}” expires on {{ expiresOn }}</title>
+    </head>
+    <body style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5; color: #222;">
+        <h1 style="font-size: 20px;">Your listing “{{ title }}” stops being public on {{ expiresOn }} (UTC)</h1>
+
+        <p>To keep it up, renew it: one click on “Renew” in Your listings keeps it public for another 30 days.</p>
+
+        <p><a href="{{ listingsUrl }}">Your listings</a>: {{ listingsUrl }}</p>
+
+        <p>If the gear has sold, you don't need to do anything — the listing simply stops showing.</p>
+
+        <hr>
+
+        <p style="color: #666; font-size: 13px;">muzbar</p>
+    </body>
+</html>

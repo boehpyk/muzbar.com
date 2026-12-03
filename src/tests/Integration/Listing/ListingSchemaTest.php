@@ -46,6 +46,7 @@ final class ListingSchemaTest extends KernelTestCase
             'price_amount' => ['bigint', null, 'NO'],
             'price_currency' => ['character varying', 3, 'NO'],
             'published_at' => ['timestamp with time zone', null, 'YES'],
+            'renewal_reminded_for' => ['timestamp with time zone', null, 'YES'],
             'seller_id' => ['uuid', null, 'NO'],
             'status' => ['character varying', 16, 'NO'],
             'title' => ['character varying', 120, 'NO'],
@@ -94,6 +95,35 @@ final class ListingSchemaTest extends KernelTestCase
 
         self::assertSame([], $indexes);
         self::assertSame([], array_values(array_filter($checks, static fn (mixed $def): bool => \is_string($def) && str_contains($def, 'expires_at'))));
+    }
+
+    /** listing-renewal-reminder AC-15: whole-second, nullable, defaults to nothing. */
+    public function testRenewalRemindedForIsWholeSecondAndNullableDefaultingToNull(): void
+    {
+        $row = $this->db->fetchAssociative(
+            "SELECT data_type, datetime_precision, column_default, is_nullable FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'listing_listing' AND column_name = 'renewal_reminded_for'",
+        );
+
+        self::assertIsArray($row);
+        self::assertSame('timestamp with time zone', $row['data_type']);
+        self::assertSame(0, $row['datetime_precision']);
+        self::assertContains($row['column_default'], [null, 'NULL::timestamp with time zone']);
+        self::assertSame('YES', $row['is_nullable']);
+    }
+
+    /** listing-renewal-reminder AC-15: no index (plan D9) and no CHECK names the column. */
+    public function testNoIndexAndNoCheckConstraintNamesRenewalRemindedFor(): void
+    {
+        $indexes = $this->db->fetchFirstColumn(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'listing_listing' AND indexdef LIKE '%renewal_reminded_for%'",
+        );
+        $checks = $this->db->fetchFirstColumn(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'listing_listing'::regclass AND contype = 'c'",
+        );
+
+        self::assertSame([], $indexes);
+        self::assertSame([], array_values(array_filter($checks, static fn (mixed $def): bool => \is_string($def) && str_contains($def, 'renewal_reminded_for'))));
     }
 
     public function testARowWrittenWithoutPublishedAtReadsAsADraftThatWasNeverPublished(): void

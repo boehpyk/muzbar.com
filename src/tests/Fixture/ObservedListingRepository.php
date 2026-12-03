@@ -40,4 +40,25 @@ final readonly class ObservedListingRepository implements ListingRepository
 
         $this->inner->save($listing);
     }
+
+    public function dueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy, int $limit): array
+    {
+        $this->categories->record(__FUNCTION__);
+
+        return $this->inner->dueForRenewalReminder($now, $dueBy, $limit);
+    }
+
+    public function countDueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy): int
+    {
+        $this->categories->record(__FUNCTION__);
+
+        return $this->inner->countDueForRenewalReminder($now, $dueBy);
+    }
+
+    public function saveRenewalReminder(Listing $listing): bool
+    {
+        $this->categories->record(__FUNCTION__);
+
+        return $this->inner->saveRenewalReminder($listing);
+    }
 }

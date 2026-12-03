@@ -1,0 +1,12 @@
+{# The renewal reminder to a listing's seller (ADR-0032, L-32). `RenewalRemindersForListing` sends it
+   To: the seller with no Reply-To. The only link is "Your listings" — no token (plan D3). #}
+Your listing “{{ title }}” stops being public on {{ expiresOn }} (UTC).
+
+To keep it up, renew it: one click on “Renew” in Your listings keeps it public for another 30 days.
+
+Your listings: {{ listingsUrl }}
+
+If the gear has sold, you don't need to do anything — the listing simply stops showing.
+
+--
+muzbar
