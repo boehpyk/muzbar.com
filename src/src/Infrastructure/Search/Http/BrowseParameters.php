@@ -18,6 +18,9 @@ use App\Domain\Search\ValueObject\FacetedQuery;
  * - `survivingOf()` rebuilds what survived resolution — what every browse link carries (AC-24), and
  *   what Search keeps of an alert (`SearchCriteriaForNotification`). One builder, so "the search the
  *   member saw" and "what Search keeps of it" cannot drift apart (AC-26).
+ * - `$wellShaped` says whether `fromArray()` kept every shape it was given. `/browse` ignores it — a
+ *   hostile shape there is a 200 with fewer filters (S-5); an alert refuses on it, because a dropped
+ *   shape would broaden every future mail (ADR-0033 d.3).
  */
 final readonly class BrowseParameters
 {
@@ -33,6 +36,7 @@ final readonly class BrowseParameters
         public array $price,
         public ?string $text,
         public int $page,
+        public bool $wellShaped,
     ) {
     }
 
@@ -48,6 +52,7 @@ final readonly class BrowseParameters
             self::price($raw['price'] ?? null),
             \is_string($raw['q'] ?? null) ? $raw['q'] : null,
             self::page($raw['page'] ?? null),
+            self::wellShaped($raw),
         );
     }
 
@@ -172,5 +177,57 @@ final readonly class BrowseParameters
         $page = \is_string($raw) ? filter_var($raw, \FILTER_VALIDATE_INT) : false;
 
         return false === $page ? 1 : $page;
+    }
+
+    /**
+     * Whether the parsers above dropped nothing: `category` and `q` strings, `f` string-keyed lists of
+     * strings, `r` string-keyed `{min?, max?}` of strings, `price` `{currency?, min?, max?}` of
+     * strings — each when present. `page` and unknown keys are not judged.
+     *
+     * @param array<array-key, mixed> $raw
+     */
+    private static function wellShaped(array $raw): bool
+    {
+        foreach (['category', 'q'] as $key) {
+            if (\array_key_exists($key, $raw) && !\is_string($raw[$key])) {
+                return false;
+            }
+        }
+
+        if (\array_key_exists('price', $raw) && !self::isStringMap($raw['price'], ['currency', 'min', 'max'])) {
+            return false;
+        }
+
+        foreach (['f', 'r'] as $key) {
+            if (!\array_key_exists($key, $raw)) {
+                continue;
+            }
+            if (!\is_array($raw[$key])) {
+                return false;
+            }
+            foreach ($raw[$key] as $attribute => $value) {
+                $ok = 'f' === $key
+                    ? \is_array($value) && array_is_list($value) && $value === array_filter($value, \is_string(...))
+                    : self::isStringMap($value, ['min', 'max']);
+
+                if (!\is_string($attribute) || !$ok) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * An array whose keys are among `$keys` and whose values are all strings.
+     *
+     * @param list<string> $keys
+     */
+    private static function isStringMap(mixed $map, array $keys): bool
+    {
+        return \is_array($map)
+            && [] === array_diff(array_map('strval', array_keys($map)), $keys)
+            && $map === array_filter($map, \is_string(...));
     }
 }
