@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Established by** the `search-alert-subscribe` slice ([spec](../specs/search-alert-subscribe/feature-spec.md)
-  Q1–Q10; [plan](../specs/search-alert-subscribe/technical-plan.md) D1–D14; owner approved every
+- **Established by** the `search-alert-subscribe` slice ([spec](../specs/archive/search-alert-subscribe/feature-spec.md)
+  Q1–Q10; [plan](../specs/archive/search-alert-subscribe/technical-plan.md) D1–D14; owner approved every
   recommendation, 2026-12-03, after moving the unsubscribe token to slice 14 and adding a derived
   "Paused" marker) — Phase 2 item 13.
 - **Amends** ADR-0009, ADR-0012, ADR-0015, ADR-0019, ADR-0022, ADR-0023 and ADR-0028 — see the dated

@@ -328,7 +328,7 @@ Docker Compose · Traefik · Nginx.
 > (docs/infrastructure.md §*Listing: renewal reminders*).
 > [ADR-0032](./docs/adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)
 > + ADR-0010/0012/0019/0031 amendments.
-> `search-alert-subscribe` (2026-12-03) — Phase 2 item 13 of 15, and the **first code in a fourth
+> `search-alert-subscribe` (2026-12-03, **passed `/verify` 2026-12-04 first time** — 2 MINORs fixed anyway, chiefly pinning Q0's `criteria_key` to a literal) — Phase 2 item 13 of 15, and the **first code in a fourth
 > bounded context, `Notification`, on purpose small**: one aggregate, `SearchAlert` (subscriber id +
 > criteria; immutable — cancel and subscribe again), no event, no mail (slice 14). **An alert is a
 > saved URL:** `AlertCriteria` is the browse URL's **surviving** parameters (`category`, `f`, `r`,
@@ -1325,6 +1325,10 @@ runbook docs/infrastructure.md §*Listing: renewal reminders*):
 - **Signed-in byte-equality tests on `/browse` must normalise `_token` inside `<main>`** — the 0-result
   slot's subscribe form carries a per-render CSRF token (ADR-0028 amendment).
 - **`notification_search_alert` is on the erasure list**; no FK, orphans possible.
+- **`criteria_key` is persisted, so `AlertCriteria::key()` must never drift** — a changed canonical
+  form or `json_encode` flag makes every stored row miss `existsFor()` *and* `ON CONFLICT`, and a
+  re-subscribe silently duplicates (slice 14: duplicate mails). `AlertCriteriaTest` pins Q0's key to
+  a literal; changing it needs a `criteria_key` backfill migration in the same PR.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):
