@@ -73,7 +73,8 @@ Traefik network pin, and blocks the commit (see [tooling.md](./tooling.md)).
 - `GET /health/ready` → actively probes Postgres (`SELECT 1`) and Redis (`PING`); returns per-check
   status and a non-200 if any dependency is down. Never a bare `return 'ok'`.
 - **Its body also reports background work, and that part never changes the status code:**
-  `jobs.challenge_pruning` (ADR-0012) and `jobs.messenger` (ADR-0010, 2026-11-29 amendment). A
+  `jobs.challenge_pruning` (ADR-0012), `jobs.messenger` (ADR-0010, 2026-11-29 amendment) and
+  `jobs.renewal_reminders` (ADR-0032; see *Listing: renewal reminders*). A
   stopped worker or a stalled pruner is not a reason to stop serving traffic, and a 503 over one
   would make the first Docker/Traefik healthcheck restart a healthy web container in a loop.
 - **The mail worker is now visible — but only to something that reads the body.** A worker that
@@ -136,6 +137,8 @@ when the body **contains** exactly:
 **Never a bare `"stale":true`** — `jobs.challenge_pruning.stale` is `true` until the pruning cron is
 installed, so it would alert permanently. The key order is pinned by `MessengerQueueHealthTest`; keep
 the monitor's ordinary non-200 alert on too (Postgres/Redis). A 5-minute check interval is plenty.
+A **second** keyword monitor, `"renewal_reminders":{"stale":true`, watches the Scheduler's hourly
+run — see *Listing: renewal reminders*.
 
 ### The deploy proves the worker stays up
 
@@ -531,6 +534,99 @@ Result log:
 | Date | Baseline (published) | Post-check (NULL / live) | Action |
 |---|---|---|---|
 | | | | |
+
+## Listing: renewal reminders (runbook)
+
+[ADR-0032](./adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md). Three
+days before a live listing's `expires_at`, its seller gets one mail ("… stops being public on 5 January
+2027") with one link, `<DEFAULT_URI>/sell/drafts` — "Your listings", where Renew is the existing
+button. Once per period: `listing_listing.renewal_reminded_for` holds the `expires_at` the mail warned
+about, and a renew moves `expires_at` forward, so the next period is due again with no reset.
+
+**What runs it: Symfony Scheduler, inside `messenger-worker`** — not cron. The schedule is code
+(`src/src/Infrastructure/Scheduling/DefaultSchedule.php`), shipped in the image and on after every
+deploy: one `RunCommandMessage('muzbar:listing:remind-renewals')`, **hourly at :23 UTC**. The worker
+consumes `scheduler_default` before `async` (`docker-compose.yml`), so a mail backlog cannot starve a
+tick. The command is the one entry point, so a hand run is the same code:
+
+```bash
+make console cmd="muzbar:listing:remind-renewals --limit=50"   # a small, explicit bite
+make console cmd="muzbar:listing:remind-renewals"              # a full run (--limit defaults to 500)
+make console cmd="debug:scheduler"                             # the task and its next run date
+curl -s localhost:8080/health/ready | jq .jobs.renewal_reminders
+docker compose logs messenger-worker --tail=200 | grep renewal_reminders   # scheduled runs log here
+```
+
+Exit codes: **0** on success, including a run that hit `--limit` (it says so; the next hour
+continues); **2** for a bad `--limit` (nothing run); **≠ 0** on a genuine failure — the exception
+propagates, Messenger logs it `critical` (→ Sentry), and no heartbeat is written. There is **no run
+lock**: overlapping runs (a hand run during a tick) are safe, because each listing is claimed by a
+compare-and-set `UPDATE` that exactly one of them wins.
+
+**Stopping the worker stops reminders as well as mail.** Nothing replays the missed ticks, and
+nothing needs to: the selection is "due and not yet reminded", not "due this hour", so the first
+tick after a restart catches up (500 per hour).
+
+### Reading `jobs.renewal_reminders`
+
+```json
+"renewal_reminders": {"stale": false, "last_run": "2026-12-02T23:23:00+00:00", "age_seconds": 412, "overdue": 0}
+```
+
+- **`overdue`** — the signal to trust: live listings that have been due for a reminder for **more than
+  3 hours** and still have none. It is the selection's own predicate with the window moved back by
+  3 h, so the two cannot disagree, and no run that does nothing can fake it. ~0 while healthy.
+- **`stale`** — `true` when the heartbeat is older than **10 800 s** (three missed ticks), or absent,
+  or unreadable. Never the status code: `/health/ready` stays 200.
+- **`last_run` / `age_seconds`** — the last *successful* run; `null` when it never ran or Redis was
+  flushed.
+
+The look-alikes, as for pruning: `stale: true` with `overdue: 0` is a missing heartbeat (Redis
+flushed, or no successful run since deploy) while nothing is late; `stale: false` with `overdue`
+**climbing** means runs succeed and claim nothing — the predicate has rotted. Worker stopped looks
+like `stale: true` **and** `jobs.messenger.stale: true` once a mail waits 10 minutes.
+
+**Second external keyword monitor (owner, once after the first deploy):** beside the `messenger`
+one, alert when the body **contains** exactly
+
+```
+"renewal_reminders":{"stale":true
+```
+
+— never a bare `"stale":true` (`challenge_pruning.stale` is true until its cron exists). The key
+order is pinned by `HealthRenewalRemindersTest`. It cannot be `true` in a healthy box once the worker
+has run a tick, so it is safe to turn on an hour after the deploy.
+
+### The first-deploy wave
+
+`listing-expiry`'s backfill set every then-published listing's `expires_at` to **the same second**
+(its deploy + 30 days), so 27 days after that deploy the whole cohort becomes due in one hour. The
+first tick reminds 500 and logs `truncated: true`; each following hour takes 500 more. **Check
+`overdue` returns to 0 within a few hours** of the wave (or of this slice's deploy, if it lands after
+the wave opened). A count that stays flat across ticks is the "runs and claims nothing" case above.
+
+```bash
+# On the box: how big is the cohort, and how much is still unreminded?
+Q="docker compose exec app php bin/console dbal:run-sql"
+$Q "SELECT expires_at, count(*) FROM listing_listing WHERE status = 'published' GROUP BY 1 ORDER BY 2 DESC LIMIT 3"
+$Q "SELECT count(*) FROM listing_listing WHERE status = 'published' AND expires_at >= now() AND expires_at <= now() + interval '3 days' AND renewal_reminded_for IS DISTINCT FROM expires_at"
+```
+
+| Date | Cohort size | overdue at wave + 1 h | overdue back to 0 at | Notes |
+|---|---|---|---|---|
+| | | | | |
+
+### Redis keys written by background jobs
+
+None has a pool or namespace (raw Predis), so `ClearsRateLimiters` cannot see them; DAMA does not
+roll them back. Deleting one is harmless in production (it changes only what `/health/ready` reports)
+— **except a pruning lock**, which makes the next run skip and exit 0 until its TTL.
+
+| Key | Written by | TTL | Test trait |
+|---|---|---|---|
+| `identity:challenge_pruning:lock` | `prune-challenges`, during a run | 1 h | `ClearsPruningState` |
+| `identity:challenge_pruning:last_run` | `prune-challenges`, after a run | none | `ClearsPruningState` |
+| `listing:renewal_reminders:last_run` | `remind-renewals`, after a successful run | none | `ClearsRenewalReminderState` |
 
 ## Listing: one-off pre-deploy check for `search-range-facets`
 
@@ -992,7 +1088,7 @@ duration · count diff (empty, or each difference explained) · `migrations:up-t
   the `failed` transport). It does **not** see crash loops or pre-boot failures — see
   *Sentry (runbook)*.
 - Structured application logs to `storage/logs`, mounted out of the container.
-- Uptime ping against `/health/ready` — a **keyword** monitor on `"messenger":{"stale":true` (see *The external monitor* above), plus non-200.
+- Uptime ping against `/health/ready` — **keyword** monitors on `"messenger":{"stale":true` (see *The external monitor* above) and `"renewal_reminders":{"stale":true` (see *Listing: renewal reminders*), plus non-200.
 
 ## Environments
 

@@ -70,7 +70,7 @@
 - [x] **T14:** Mutations (a)–(s) from AC-16. Run each and record the result in the commit message.
 
 ## Docs
-- [ ] **T15:** `docs/infrastructure.md` §*Listing: renewal reminders* — what runs (Scheduler in
+- [x] **T15:** `docs/infrastructure.md` §*Listing: renewal reminders* — what runs (Scheduler in
       `messenger-worker`, hourly :23 UTC), hand run (`make console cmd="muzbar:listing:remind-renewals
       --limit=50"`), the health field and the **second external keyword monitor**
       (`"renewal_reminders":{"stale":true`), the first-deploy wave from item 11's backfill (check
