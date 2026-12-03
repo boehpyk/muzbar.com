@@ -230,6 +230,18 @@ final class ListingIsolationTest extends TestCase
         self::assertSame(0, preg_match_all(self::DATABASE_CLOCK, $sources[$path], $m), 'Found: '.implode(', ', $m[0]));
     }
 
+    /** listing-renewal-reminder AC-14 / mutation (m): the reminder's selection and claim bind the `Clock`'s instants; none asks the database. */
+    public function testTheListingRepositoryNeverAsksTheDatabaseForTheTime(): void
+    {
+        $path = 'Infrastructure/Listing/Persistence/Doctrine/DoctrineListingRepository.php';
+        $sources = $this->sourceWithoutComments();
+
+        self::assertArrayHasKey($path, $sources, 'The file is not where the scan looks, so it would pass vacuously.');
+        self::assertStringContainsString('expires_at', $sources[$path], 'The file no longer reads expiry, so the scan proves nothing.');
+        self::assertStringContainsString(':due_by', $sources[$path], 'The reminder selection is gone, so the scan proves nothing.');
+        self::assertSame(0, preg_match_all(self::DATABASE_CLOCK, $sources[$path], $m), 'Found: '.implode(', ', $m[0]));
+    }
+
     public function testTheDatabaseClockPatternBitesOnEachSpellingAndSparesTheClockPort(): void
     {
         foreach (['l.expires_at >= now()', 'NOW ()', 'now()', 'CURRENT_TIMESTAMP', 'current_timestamp', 'LOCALTIMESTAMP', 'clock_timestamp()', 'statement_timestamp()', 'Transaction_Timestamp()', "'x' || now()"] as $sql) {

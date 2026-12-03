@@ -64,7 +64,7 @@
 - [x] **T12:** Integration — selection (AC-4), claim (AC-5 with `QueryRecordingStatement`), column
       shape (AC-15), `SendRenewalRemindersHandlerTest` (AC-6, AC-8), `CategoryTreeLockTest` case +
       throwing-double rollback (AC-7).
-- [ ] **T13:** Functional — mail (AC-9 incl. log scan), link (AC-10), command (AC-11, new
+- [x] **T13:** Functional — mail (AC-9 incl. log scan), link (AC-10), command (AC-11, new
       `ClearsRenewalReminderState` trait), health (AC-12, `MovableClock`), schedule (AC-13);
       `ListingIsolationTest` clock scan widened to `DoctrineListingRepository.php` (AC-14).
 - [ ] **T14:** Mutations (a)–(s) from AC-16. Run each and record the result in the commit message.
