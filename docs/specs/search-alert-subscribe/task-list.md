@@ -25,24 +25,24 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       dated amendments to ADR-0009, ADR-0012, ADR-0015, ADR-0019, ADR-0022, ADR-0023, ADR-0028. No code.
 
 ## Domain — `Notification`
-- [ ] **T1:** `SearchAlertId`, `SubscriberId` (`UuidIdShape`) + `InvalidSearchAlertId`,
+- [x] **T1:** `SearchAlertId`, `SubscriberId` (`UuidIdShape`) + `InvalidSearchAlertId`,
       `InvalidSubscriberId`.
-- [ ] **T2:** `AlertCriteria` (`fromQuery`, `toQuery`, `key`, `equals`, the three mirrored constants)
+- [x] **T2:** `AlertCriteria` (`fromQuery`, `toQuery`, `key`, `equals`, the three mirrored constants)
       + `InvalidAlertCriteria` (D2, D3, N-2, N-3).
-- [ ] **T3:** `AlertCriteria::droppedFrom()` (D4, N-8 — order-insensitive, never throws, category
+- [x] **T3:** `AlertCriteria::droppedFrom()` (D4, N-8 — order-insensitive, never throws, category
       alone, `f` key with `[]` = options dropped).
-- [ ] **T4:** `SearchAlert` (`subscribe()` N-4 → N-5, `assertCancellableBy()` N-7, readers, docblock
+- [x] **T4:** `SearchAlert` (`subscribe()` N-4 → N-5, `assertCancellableBy()` N-7, readers, docblock
       N-1…N-8) + `SearchAlertAlreadyExists`, `TooManySearchAlerts`, `NotTheSubscriber`,
       `SearchAlertNotFound`.
-- [ ] **T5:** Ports `SearchAlertRepository` (incl. `ownedBy`) and `SearchCriteria`.
+- [x] **T5:** Ports `SearchAlertRepository` (incl. `ownedBy`) and `SearchCriteria`.
 
 ## Application
-- [ ] **T6:** `SubscribeToSearch` + handler (D3 comment, D7 `ponytail:`).
-- [ ] **T7:** `CancelSearchAlert` + handler (D6).
-- [ ] **T8:** `ListSearchAlerts` + handler (D9; per-alert `keptOf()` + `droppedFrom()`).
+- [x] **T6:** `SubscribeToSearch` + handler (D3 comment, D7 `ponytail:`).
+- [x] **T7:** `CancelSearchAlert` + handler (D6).
+- [x] **T8:** `ListSearchAlerts` + handler (D9; per-alert `keptOf()` + `droppedFrom()`).
 
 ## Infrastructure
-- [ ] **T9:** DBAL types `SearchAlertIdType`, `SubscriberIdType`, `AlertCriteriaType` (extends
+- [x] **T9:** DBAL types `SearchAlertIdType`, `SubscriberIdType`, `AlertCriteriaType` (extends
       `JsonbType`) + `doctrine.yaml` types and the new `Notification` mapping block;
       `SearchAlert.orm.xml` with the unique constraint.
 - [ ] **T10:** `DoctrineSearchAlertRepository` (`ON CONFLICT` save, `remove`, `countFor`, `existsFor`,

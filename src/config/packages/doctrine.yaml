@@ -77,6 +77,11 @@ doctrine:
             # Added by `seller-contact-relay` (ADR-0030): the `Enquiry` aggregate's id and its buyer.
             listing_enquiry_id: App\Infrastructure\Listing\Persistence\Doctrine\Type\EnquiryIdType
             listing_buyer_id: App\Infrastructure\Listing\Persistence\Doctrine\Type\BuyerIdType
+            # Added by `search-alert-subscribe` (ADR-0033): the Notification context's first aggregate.
+            # `AlertCriteria` is jsonb (extends `JsonbType`, ADR-0007), parsed back by `fromQuery()`.
+            notification_search_alert_id: App\Infrastructure\Notification\Persistence\Doctrine\Type\SearchAlertIdType
+            notification_subscriber_id: App\Infrastructure\Notification\Persistence\Doctrine\Type\SubscriberIdType
+            notification_alert_criteria: App\Infrastructure\Notification\Persistence\Doctrine\Type\AlertCriteriaType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -123,6 +128,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Infrastructure/Listing/Persistence/Doctrine/embeddable'
                 prefix: 'App\Domain\Listing\ValueObject'
                 alias: ListingValueObjects
+            Notification:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Notification/Persistence/Doctrine/mapping'
+                prefix: 'App\Domain\Notification\Entity'
+                alias: Notification
 
 when@test:
     doctrine:
