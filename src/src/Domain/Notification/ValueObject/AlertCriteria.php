@@ -176,6 +176,80 @@ final readonly class AlertCriteria
         return $this->toQuery() === $other->toQuery();
     }
 
+    /**
+     * What Search no longer keeps of these criteria (N-8): **the one definition of dormant** — an
+     * alert is dormant exactly when `[] !== $criteria->droppedFrom($searchCriteria->keptOf($criteria))`.
+     * `/alerts` shows it as "Paused"; slice 14 matches it to nothing. Never stored: restoring an
+     * option or undoing a move un-pauses the alert with no code.
+     *
+     * `$kept` is Search's surviving query for these criteria (`SearchCriteria::keptOf()`), **plus** an
+     * `f` key with `[]` for an attribute Search still offers but whose every value it dropped — so
+     * "the option went" and "the filter went" are told apart. It is canonicalised here (ids
+     * lower-cased, ints stringified, order ignored) without `fromQuery()`'s refusals: it may be empty
+     * or partial, and this never throws.
+     *
+     * - a dropped category is reported **alone** — nothing else of the search means anything then;
+     * - an attribute whose key Search dropped, or whose range it changed, is one `attribute` entry;
+     * - an option Search dropped from a kept attribute is an `option` entry, its id the option's;
+     *   a dropped `yes`/`no` is reported as its attribute;
+     * - a price Search dropped or changed is one `price` entry, its id the currency;
+     * - text Search reshaped or dropped is one `text` entry, id null.
+     *
+     * Order: category, attributes and options in canonical (sorted id) order, price, text.
+     *
+     * @param array<array-key, mixed> $kept
+     *
+     * @return list<array{kind: 'category'|'attribute'|'option'|'price'|'text', id: ?string}>
+     */
+    public function droppedFrom(array $kept): array
+    {
+        if (null !== $this->category && $this->category !== self::id($kept['category'] ?? null)) {
+            return [['kind' => 'category', 'id' => $this->category]];
+        }
+
+        $keptFilters = self::keptSets($kept['f'] ?? null);
+        $keptRanges = self::keptRanges($kept['r'] ?? null);
+
+        $attributes = array_keys($this->filters + $this->ranges);
+        sort($attributes, \SORT_STRING);
+
+        $dropped = [];
+        foreach ($attributes as $attribute) {
+            if (isset($this->ranges[$attribute])) {
+                if (($keptRanges[$attribute] ?? null) !== $this->ranges[$attribute]) {
+                    $dropped[] = ['kind' => 'attribute', 'id' => $attribute];
+                }
+                continue;
+            }
+
+            if (!isset($keptFilters[$attribute])) {
+                $dropped[] = ['kind' => 'attribute', 'id' => $attribute];
+                continue;
+            }
+
+            $lost = array_values(array_diff($this->filters[$attribute], $keptFilters[$attribute]));
+
+            if ([] !== array_intersect($lost, ['yes', 'no'])) {
+                $dropped[] = ['kind' => 'attribute', 'id' => $attribute];
+                continue;
+            }
+
+            foreach ($lost as $option) {
+                $dropped[] = ['kind' => 'option', 'id' => $option];
+            }
+        }
+
+        if (null !== $this->price && self::keptPrice($kept['price'] ?? null) !== $this->price) {
+            $dropped[] = ['kind' => 'price', 'id' => $this->price['currency']];
+        }
+
+        if (null !== $this->text && ($kept['q'] ?? null) !== $this->text) {
+            $dropped[] = ['kind' => 'text', 'id' => null];
+        }
+
+        return $dropped;
+    }
+
     /** A lower-cased UUID, or null. Takes `array-key` because PHP turns a numeric string key into an int. */
     private static function id(mixed $raw): ?string
     {
@@ -186,6 +260,73 @@ final readonly class AlertCriteria
         $id = strtolower($raw);
 
         return 1 === preg_match(self::UUID, $id) ? $id : null;
+    }
+
+    /**
+     * `droppedFrom()`'s tolerant reading of a kept `f`: lower-cased keys (merged), the values that
+     * parse, sorted and unique. A key with `[]` stays — it means "attribute kept, values dropped".
+     *
+     * @return array<string, list<string>>
+     */
+    private static function keptSets(mixed $raw): array
+    {
+        $sets = [];
+
+        foreach (\is_array($raw) ? $raw : [] as $key => $values) {
+            $attribute = self::id($key);
+
+            if (null === $attribute) {
+                continue;
+            }
+
+            $sets[$attribute] ??= [];
+            foreach (\is_array($values) ? $values : [] as $value) {
+                $parsed = self::value($value);
+                if (null !== $parsed) {
+                    $sets[$attribute][] = $parsed;
+                }
+            }
+        }
+
+        return self::sortedSets($sets);
+    }
+
+    /**
+     * `droppedFrom()`'s tolerant reading of a kept `r`, in the canonical bounds form.
+     *
+     * @return array<string, array{min?: string, max?: string}>
+     */
+    private static function keptRanges(mixed $raw): array
+    {
+        $ranges = [];
+
+        foreach (\is_array($raw) ? $raw : [] as $key => $bounds) {
+            $attribute = self::id($key);
+            $range = \is_array($bounds) ? self::bounds($bounds, [], self::RANGE_BOUND) : null;
+
+            if (null !== $attribute && null !== $range) {
+                $ranges[$attribute] ??= $range;
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * `droppedFrom()`'s tolerant reading of a kept `price`, in the canonical form — null when absent
+     * or unreadable.
+     *
+     * @return array{currency: string, min?: string, max?: string}|null
+     */
+    private static function keptPrice(mixed $raw): ?array
+    {
+        if (!\is_array($raw) || !\is_string($raw['currency'] ?? null)) {
+            return null;
+        }
+
+        $bounds = self::bounds($raw, ['currency'], self::PRICE_BOUND);
+
+        return null === $bounds ? null : ['currency' => $raw['currency'], ...$bounds];
     }
 
     /** An option id (lower-cased) or exactly `yes`/`no` — `YES`, `true`, `" yes"` are not values. */
