@@ -53,7 +53,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       unchanged).
 - [x] **T12:** `Infrastructure/Search/Integration/SearchCriteriaForNotification` (parse → schema →
       resolve → `survivingOf()` + the `[]` keys; unknown category → `[]`) + `services.yaml` alias.
-- [ ] **T13:** `rate_limiter.yaml` `search_alert_subscribe` (10 / 1 hour, sliding, house comment);
+- [x] **T13:** `rate_limiter.yaml` `search_alert_subscribe` (10 / 1 hour, sliding, house comment);
       `ClearsRateLimiters` docblock inventory; `security.yaml` `^/alerts(/|$)` line.
 - [ ] **T14:** `DbalAttributeSchema::attributeLabels()` (archived included; non-UUIDs filtered before
       `IN`; empty input → no statement).
