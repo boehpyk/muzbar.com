@@ -118,6 +118,10 @@ security:
         # `EnquiryController`.
         - { path: '^/listings/[^/]+/contact$', roles: ROLE_USER }
         - { path: ^/enquiries(/|$), roles: ROLE_USER }
+        # Search alerts (ADR-0033 plan D13): the list, subscribe and cancel. Anchored: `^/alerts` alone
+        # would also lock a future public `/alerts-help`. Belt and braces with `#[IsGranted('ROLE_USER')]`
+        # on `SearchAlertController`.
+        - { path: ^/alerts(/|$), roles: ROLE_USER }
 
 when@test:
     security:

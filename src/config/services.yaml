@@ -49,6 +49,7 @@ services:
     App\Domain\Listing\Port\ListingRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineListingRepository'
     App\Domain\Listing\Port\SellerProfileRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineSellerProfileRepository'
     App\Domain\Listing\Port\EnquiryRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineEnquiryRepository'
+    App\Domain\Notification\Port\SearchAlertRepository: '@App\Infrastructure\Notification\Persistence\Doctrine\DoctrineSearchAlertRepository'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
     # port is implemented in Catalog's Infrastructure.
     App\Domain\Listing\Port\Categories: '@App\Infrastructure\Catalog\Integration\CategoriesForListing'
@@ -61,6 +62,9 @@ services:
     App\Domain\Catalog\Port\AttributeUsage: '@App\Infrastructure\Listing\Integration\ListingAttributeUsage'
     # A read-only projection over Catalog's and Listing's tables (ADR-0023).
     App\Domain\Search\Port\SearchPort: '@App\Infrastructure\Search\Persistence\Doctrine\PostgresSearch'
+    # Notification's need of Search (ADR-0033 d.4), implemented with the policy's owner — the same
+    # parse → schema → resolve → surviving-query path as the browse page.
+    App\Domain\Notification\Port\SearchCriteria: '@App\Infrastructure\Search\Integration\SearchCriteriaForNotification'
 
     # Its own slugger instance: no `&` -> `and` symbol map and no request-locale dependence, so a
     # name always derives the same slug (AC-25: "Bass & Guitars" -> bass-guitars).

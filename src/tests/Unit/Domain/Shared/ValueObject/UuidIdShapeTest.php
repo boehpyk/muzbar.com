@@ -17,6 +17,8 @@ use App\Domain\Listing\ValueObject\CategoryId as ListingCategoryId;
 use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\SellerId;
+use App\Domain\Notification\ValueObject\SearchAlertId;
+use App\Domain\Notification\ValueObject\SubscriberId;
 use App\Domain\Search\ValueObject\AttributeId as SearchAttributeId;
 use App\Domain\Search\ValueObject\CategoryId as SearchCategoryId;
 use App\Domain\Search\ValueObject\OptionId as SearchOptionId;
@@ -25,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The proof ADR-0009's 2026-11-14 amendment asked for: a cross-type `equals()` stays a `TypeError`
- * although all sixteen ids now get `equals(self $other)` from one trait, because `self` in a trait
+ * although every id now gets `equals(self $other)` from one trait, because `self` in a trait
  * resolves to the *using* class. The ring (row n against row n+1, the last against the first) puts every
  * id on both sides of a comparison with a different type, and the same-named pairs across contexts
  * (Catalog/Listing `CategoryId`, `AttributeId`, `AttributeOptionId`) sit adjacent, where a shared
@@ -61,7 +63,9 @@ final class UuidIdShapeTest extends TestCase
         yield 'Search AttributeId vs Search OptionId' => [SearchAttributeId::class, SearchOptionId::class];
         yield 'Search OptionId vs Listing EnquiryId' => [SearchOptionId::class, EnquiryId::class];
         yield 'Listing EnquiryId vs BuyerId' => [EnquiryId::class, BuyerId::class];
-        yield 'Listing BuyerId vs Identity UserId (closes the ring)' => [BuyerId::class, UserId::class];
+        yield 'Listing BuyerId vs Notification SearchAlertId' => [BuyerId::class, SearchAlertId::class];
+        yield 'Notification SearchAlertId vs SubscriberId' => [SearchAlertId::class, SubscriberId::class];
+        yield 'Notification SubscriberId vs Identity UserId (closes the ring)' => [SubscriberId::class, UserId::class];
     }
 
     /**

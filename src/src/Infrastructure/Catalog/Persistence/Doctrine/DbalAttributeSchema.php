@@ -225,6 +225,44 @@ final readonly class DbalAttributeSchema
     }
 
     /**
+     * The labels and units of exactly these attributes, keyed by attribute id, in **one** query by
+     * primary key — "Your search alerts" names every attribute of every alert once per page
+     * (ADR-0033 d.9). **Archived included** (a paused alert names what went away, like
+     * `optionLabels()`); unknown ids are absent. Ids that are not UUIDs are dropped **before** the
+     * `IN` — an alert's criteria are validated, but a uuid cast error would be a 500 (the `keep`
+     * footgun). No usable id: `[]` without a query.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, array{label: string, unit: ?string}>
+     */
+    public function attributeLabels(array $ids): array
+    {
+        $ids = array_values(array_filter(
+            $ids,
+            static fn (string $id): bool => 1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD', $id),
+        ));
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<array{id: string, label: string, unit: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            "SELECT id, label, number_rules->>'unit' AS unit FROM catalog_attribute WHERE id IN (:ids)",
+            ['ids' => $ids],
+            ['ids' => ArrayParameterType::STRING],
+        );
+
+        $labels = [];
+        foreach ($rows as $row) {
+            $labels[$row['id']] = ['label' => $row['label'], 'unit' => $row['unit']];
+        }
+
+        return $labels;
+    }
+
+    /**
      * @param RawRow $row
      *
      * @return AttributeRow

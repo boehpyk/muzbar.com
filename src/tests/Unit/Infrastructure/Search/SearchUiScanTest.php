@@ -80,7 +80,6 @@ final class SearchUiScanTest extends TestCase
         self::assertSame(0, preg_match('/app\.request\.query/', $template), 'The raw query string echoes hostile parameters (AC-3).');
 
         $partial = (string) file_get_contents(self::root().'/templates/search/_alert_slot.html.twig');
-        self::assertSame('', trim($this->twig('search/_alert_slot.html.twig')), 'The slot renders nothing until search-alert-subscribe.');
         self::assertStringContainsString('search-alert-subscribe', $partial);
     }
 

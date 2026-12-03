@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Doctrine mapping for `SearchAlert`: a member's wish to be told about a search (ADR-0033).
+
+    ADR-0007 applies unchanged: XML, explicit table and column names, `<generator strategy="NONE"/>`
+    because ids are minted by `SearchAlertRepository::nextIdentity()`.
+
+    `criteria` is `AlertCriteria::toQuery()` as jsonb, read back through `fromQuery()` (one parser).
+    `criteria_key` is `AlertCriteria::key()` (SHA-256 hex), persisted for the N-4 unique index — a
+    btree entry on the criteria itself would overflow (~36 kB at the caps) and an expression index
+    re-diffs forever (the `label_key` precedent, ADR-0017).
+
+    The unique index is N-4's backstop: `DoctrineSearchAlertRepository::save()` is
+    `INSERT … ON CONFLICT (subscriber_id, criteria_key) DO NOTHING`, never a flush. It also serves
+    every other read (list, count, dedupe all lead with `subscriber_id`); cancel is by primary key.
+
+    NO EMAIL, NO TOKEN, NO PAUSED COLUMN (AC-23): the address is read at delivery (slice 14), and
+    "paused" is derived on every read, never stored (N-8). `subscriber_id` is a plain typed column
+    with no FK (ADR-0009 d.4). On the erasure list (ADR-0009 amendment).
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Notification\Entity\SearchAlert" table="notification_search_alert">
+
+        <unique-constraints>
+            <unique-constraint name="uniq_notification_search_alert_subscriber_criteria" columns="subscriber_id,criteria_key"/>
+        </unique-constraints>
+
+        <id name="id" type="notification_search_alert_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="subscriberId" column="subscriber_id" type="notification_subscriber_id" nullable="false"/>
+        <field name="criteria" column="criteria" type="notification_alert_criteria" nullable="false"/>
+        <field name="criteriaKey" column="criteria_key" type="string" length="64" nullable="false"/>
+
+        <!-- Whole seconds from `Clock` (ADR-0007). -->
+        <field name="createdAt" column="created_at" type="datetimetz_immutable" nullable="false"/>
+
+    </entity>
+
+</doctrine-mapping>

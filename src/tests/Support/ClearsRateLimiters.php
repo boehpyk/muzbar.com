@@ -47,6 +47,10 @@ use Psr\Cache\CacheItemPoolInterface;
  * `/listings/{id}/contact` uses this trait; the limiter tests exhaust them through
  * `limiter.seller_contact_*`. Being keyed by id, a leftover counter leaks between tests only when
  * fixture ids repeat — but they still survive suite runs, so clear them anyway.
+ *
+ * `search-alert-subscribe` added `search_alert_subscribe` (10/hour, keyed by the signed-in user's id,
+ * ADR-0033 plan D12) — **nine** limiters on the pool. Not raised in the test env, so any test that
+ * POSTs `/alerts` uses this trait; the limiter test exhausts it through `limiter.search_alert_subscribe`.
  */
 trait ClearsRateLimiters
 {

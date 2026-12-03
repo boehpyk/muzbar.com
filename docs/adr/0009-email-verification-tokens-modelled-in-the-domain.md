@@ -310,3 +310,13 @@ Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-r
 3. **Two roles of one person are two id types.** `Listing::enquire()` compares `BuyerId` with
    `SellerId` by `toString()`, on purpose: `UuidIdShape::equals()` across types stays a
    `TypeError` (the 2026-11-21 amendment), and the comparison says so at the call site.
+
+## Amendment, 2026-12-03 — erasure gains `notification_search_alert`; two more ids in the ring
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)).
+
+1. **Erasure's list gains `notification_search_alert`** — *who wanted to be told about what*, keyed
+   by `subscriber_id`, no FK. The GDPR-erasure design deletes the subscriber's rows with the account.
+   No address is stored: slice 14's delivery adapter reads it at send time.
+2. **`SearchAlertId` and `SubscriberId` use `UuidIdShape`** with their own exceptions in
+   `Notification`, and join `UuidIdShapeTest`'s ring.

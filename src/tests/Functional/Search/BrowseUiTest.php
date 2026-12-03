@@ -250,8 +250,8 @@ final class BrowseUiTest extends WebTestCase
         $empty = $page->filter('section.search-results section.search-empty');
         self::assertCount(1, $empty);
         self::assertSame('No listings found.', trim($empty->filter('h2')->text()));
-        self::assertSame(['/browse'], $empty->filter('a')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
-        self::assertSame(['Clear filters'], $empty->filter('a')->each(static fn (Crawler $a): string => trim($a->text())));
+        self::assertSame(['/browse'], $empty->filter('a:not([data-auth-overlay])')->each(static fn (Crawler $a): string => (string) $a->attr('href')));
+        self::assertSame(['Clear filters'], $empty->filter('a:not([data-auth-overlay])')->each(static fn (Crawler $a): string => trim($a->text())));
     }
 
     public function testAZeroResultSearchInACategoryOffersClearFiltersAndAllCategoriesWithoutCategoryBoundFilters(): void
@@ -304,7 +304,6 @@ final class BrowseUiTest extends WebTestCase
         $zero = $this->browse($this->zeroResultQuery());
         self::assertCount(1, $zero->filter('[data-search-alert-slot]'));
         self::assertCount(1, $zero->filter('section.search-empty [data-search-alert-slot]'));
-        self::assertSame('', trim($zero->filter('[data-search-alert-slot]')->html()), 'Nothing fills the slot yet.');
 
         self::assertCount(0, $this->browse(['category' => $this->guitarsId()])->filter('[data-search-alert-slot]'));
         self::assertCount(0, $this->browse()->filter('[data-search-alert-slot]'));

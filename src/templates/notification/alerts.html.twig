@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Your search alerts{% endblock %}
+
+{% block body %}
+    {# "Your search alerts" (ADR-0033). Writes nothing. "Paused" is derived by the handler on every
+       read (N-8) — this template only shows the controller's wording of it. #}
+    <section class="alerts">
+        <h1>Your search alerts</h1>
+
+        {% if error is not null %}
+            <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        {% if alerts is empty %}
+            <p class="alert-list-empty">You have no search alerts yet. When a search finds nothing, you can ask us to email you when a match is listed. <a href="{{ path('app_browse') }}">Browse listings</a></p>
+        {% else %}
+            <ul class="alert-list">
+                {% for alert in alerts %}
+                    <li class="alert{% if alert.paused is not null %} alert--paused{% endif %}">
+                        <p class="alert-description">{{ alert.description }}</p>
+                        {% if alert.paused is not null %}
+                            <p class="alert-paused">{{ alert.paused }}</p>
+                        {% endif %}
+                        <p class="alert-meta">
+                            Created <time datetime="{{ alert.createdAt|date('c') }}">{{ alert.createdAt|date('j M Y') }}</time>
+                            · <a class="alert-view" href="{{ path('app_browse', alert.query) }}">View search</a>
+                        </p>
+                        {# Paused alerts cancel the same way. One token per alert. #}
+                        <form class="alert-cancel" method="post" action="{{ path('app_alert_cancel', {id: alert.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('search-alert-cancel-' ~ alert.id) }}">
+                            <button type="submit">Cancel</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+{% endblock %}
