@@ -57,7 +57,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       `ClearsRateLimiters` docblock inventory; `security.yaml` `^/alerts(/|$)` line.
 - [x] **T14:** `DbalAttributeSchema::attributeLabels()` (archived included; non-UUIDs filtered before
       `IN`; empty input → no statement).
-- [ ] **T15:** `SearchAlertController` — `GET /alerts` (descriptions, "View search", Paused reasons
+- [x] **T15:** `SearchAlertController` — `GET /alerts` (descriptions, "View search", Paused reasons
       with the fallback wording, Cancel, empty state; labels read once) + `notification/alerts.html.twig`.
 - [ ] **T16:** `SearchAlertController` — `POST /alerts` (CSRF → `BrowseParameters` → `fromQuery` →
       limiter → handler; 303/422/429) with the root-error re-render.
