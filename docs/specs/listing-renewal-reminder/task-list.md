@@ -67,7 +67,7 @@
 - [x] **T13:** Functional — mail (AC-9 incl. log scan), link (AC-10), command (AC-11, new
       `ClearsRenewalReminderState` trait), health (AC-12, `MovableClock`), schedule (AC-13);
       `ListingIsolationTest` clock scan widened to `DoctrineListingRepository.php` (AC-14).
-- [ ] **T14:** Mutations (a)–(s) from AC-16. Run each and record the result in the commit message.
+- [x] **T14:** Mutations (a)–(s) from AC-16. Run each and record the result in the commit message.
 
 ## Docs
 - [ ] **T15:** `docs/infrastructure.md` §*Listing: renewal reminders* — what runs (Scheduler in
