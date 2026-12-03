@@ -67,7 +67,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       `/alerts`; minimal styles incl. `.alert-paused`.
 
 ## Tests (qa)
-- [ ] **T19:** Domain unit — `AlertCriteriaTest` (AC-1, AC-2, AC-4), `AlertCriteriaMirrorTest` (AC-3),
+- [x] **T19:** Domain unit — `AlertCriteriaTest` (AC-1, AC-2, AC-4), `AlertCriteriaMirrorTest` (AC-3),
       `SearchAlertTest` (AC-5…AC-7); `UuidIdShapeTest` ring.
 - [ ] **T20:** `AlertSlotTest` (AC-8, AC-9) + `BrowseUiTest`'s slot assertion replaced;
       `IntendedActionRedirectTest` case (AC-11).
