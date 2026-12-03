@@ -45,7 +45,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 - [x] **T9:** DBAL types `SearchAlertIdType`, `SubscriberIdType`, `AlertCriteriaType` (extends
       `JsonbType`) + `doctrine.yaml` types and the new `Notification` mapping block;
       `SearchAlert.orm.xml` with the unique constraint.
-- [ ] **T10:** `DoctrineSearchAlertRepository` (`ON CONFLICT` save, `remove`, `countFor`, `existsFor`,
+- [x] **T10:** `DoctrineSearchAlertRepository` (`ON CONFLICT` save, `remove`, `countFor`, `existsFor`,
       `get`, `ownedBy`) + `services.yaml` alias; `make migration.make` → `notification_search_alert`;
       migrate dev + test; a second `make migration.make` is empty.
 - [ ] **T11:** Refactor: `Infrastructure/Search/Http/BrowseParameters` (`fromArray()` +
