@@ -130,3 +130,16 @@ Recorded by the `listing-expiry` slice ([ADR-0031](./0031-listing-expiry-a-predi
 2. **`:now` is read from `Clock` once per `search()`** and bound into every statement. The fence
    gains a scan: no `now()`, `CURRENT_TIMESTAMP`, `LOCALTIMESTAMP`, `clock_timestamp`,
    `statement_timestamp` or `transaction_timestamp` in `Infrastructure/Search/`.
+
+## Amendment, 2026-12-03 — `BrowseParameters`: one definition of "what Search keeps", shared with Notification
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md), decisions 4 and 8).
+
+1. **`Infrastructure/Search/Http/BrowseParameters`** holds the browse URL's shape parser
+   (`fromArray()`) and its surviving-query builder (`survivingOf()`), moved unchanged out of
+   `BrowseController`. The page's links and `data-search-url` and Notification's adapter use the
+   same lines.
+2. **Notification's controller uses it — Infrastructure → Infrastructure**, Deptrac-legal; the URL's
+   format stays Search's.
+3. **`Integration/SearchCriteriaForNotification`** is under the fence: `SearchIsolationTest`'s
+   write and select-star scans apply. Search still writes nothing.

@@ -99,3 +99,15 @@ overlay, ADR-0015) — and a third is one package away (Turbo). Three facts deci
 - **The 0-result state carries an alert slot** (`search/_alert_slot.html.twig`, given only the
   surviving query as `search`) for `search-alert-subscribe` — the query's shape has one definition,
   the one `data-search-url` uses.
+
+## Amendment, 2026-12-03 — the alert slot is filled; per-viewer content inside `<main>`
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md), decision 5).
+
+`search/_alert_slot.html.twig` still receives only `search`: empty (minus `page`) renders
+nothing; signed in, a `form.search-alert-subscribe` POST (not `form.search-facets`, so the
+`search` controller's submit handler ignores it); otherwise the overlay link to `/login` (the
+controller follows only `/browse` links). **Per-viewer content now sits inside `<main>`**: a
+signed-in 0-result page carries a CSRF token that differs per render. AC-1's navigation-vs-fetch
+comparison is anonymous and unaffected; a future signed-in byte-equality test must normalise
+`_token`.

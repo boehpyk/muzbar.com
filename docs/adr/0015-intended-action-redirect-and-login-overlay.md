@@ -107,3 +107,13 @@ Recorded by the `seller-contact-relay` slice ([ADR-0030](./0030-seller-contact-r
 The public listing page's "Message the seller" link is an overlay trigger (the layout's
 `is_granted` branch, copied) placed in `aside.listing-relay` **after** `article.listing`, so the
 article stays byte-identical for every viewer.
+
+## Amendment, 2026-12-03 — `/alerts` protected; an overlay trigger whose target is a search
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md), decisions 5 and 13).
+
+`/alerts` and `/alerts/{id}/cancel` carry `#[IsGranted('ROLE_USER')]` **and** an anchored
+`^/alerts(/|$)` line. The 0-result slot on `/browse` is the first overlay trigger whose
+`_target_path` is a `/browse` URL **with a query** (`path('app_browse', search)`) — accepted by
+`IntendedActionPath` as it is, so no new writer. After sign-in the member returns to the search and
+subscribes with a POST: **the accepted-risk rule binds it** — no GET subscribes.

@@ -132,3 +132,14 @@ can **narrow** (an option archived — exactly like number bounds narrowed in sl
   be reused (a filtered `codesDefinedOn()`, a partial index) turns restore into a fourth door to C-21
   and C-17 — it must then read the branch under the lock and get a `CategoryTreeLockTest` case. The
   four new handlers run under `exclusively()` and are covered there.
+
+## Amendment, 2026-12-03 — dormancy reaches a second context: search alerts (N-8)
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md), decision 4).
+
+A search alert whose criteria Search no longer keeps in full — an archived option or attribute, a
+category moved or deleted — is **dormant**, L-17's rule in `Notification`: its criteria are never
+rewritten, it is shown **Paused** on `/alerts` and (slice 14) matches nothing, never something
+broader. **Derived, never stored**: one definition, `droppedFrom(keptOf(criteria))`, so a restore or
+an undone move wakes it with no code. Archive, restore and move gained **no** Notification guard,
+prune or call; Notification never reads `archived_at`.

@@ -444,3 +444,12 @@ its start).
 **Pruning stays on cron for now.** Its activation is deferred by owner decision (roadmap §Last). When
 it is activated, it **may join the `default` schedule as one more `RunCommandMessage`** instead of
 installing the cron line; its lock, heartbeat and backlog signals are unchanged either way.
+
+## Amendment, 2026-12-03 — the first member-initiated delete; the same licence
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md), decision 6).
+
+Cancelling a search alert is a `DELETE` a member starts, not a job. Decision 1's licence applies
+unchanged: a cancelled alert is read by nothing, so there is no transition to guard and no "active"
+predicate to copy into every reader. **The part that can be wrong — *who* may delete — stays in the
+aggregate** (`SearchAlert::assertCancellableBy()`, N-7); the repository's `remove()` only deletes.

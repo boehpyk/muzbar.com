@@ -365,3 +365,16 @@ Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-remi
    was made on (`status`, `expires_at`, the mark), then detaches the entity. If the facts moved, the
    claim refuses and the job does nothing. Any future system write of a `Listing` (an expiry mail, a
    moderation flag) follows this shape.
+
+## Amendment, 2026-12-03 — Notification's local ids; Search's first `Integration` adapter; a UI crossing from `/alerts`
+
+Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)).
+
+1. **Notification keeps its own ids** (`SubscriberId`, not Identity's `UserId`); ids inside
+   `AlertCriteria` are validated strings, never Catalog's VOs (decision 2).
+2. **Notification's need of Search is its own port**, `SearchCriteria::keptOf()`, implemented with
+   the policy's owner (decision 4): `Infrastructure/Search/Integration/SearchCriteriaForNotification`
+   — Search's first `Integration` adapter. It reads only (ADR-0023), no lock.
+3. **The `/alerts` page is a UI crossing into Catalog's read model** (category names,
+   `optionLabels()`, and a new `DbalAttributeSchema::attributeLabels()` — archived included,
+   non-UUID ids filtered before the `IN`). Notification itself never reads a `catalog_` table.

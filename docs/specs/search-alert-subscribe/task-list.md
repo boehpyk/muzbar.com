@@ -21,7 +21,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 - `save()` is `INSERT … ON CONFLICT … DO NOTHING` — never an EM flush (D7).
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → **ADR-0033** (plan D1–D14, alternatives, Risk 7, the one-line token deferral) +
+- [x] **T0:** `/adr` → **ADR-0033** (plan D1–D14, alternatives, Risk 7, the one-line token deferral) +
       dated amendments to ADR-0009, ADR-0012, ADR-0015, ADR-0019, ADR-0022, ADR-0023, ADR-0028. No code.
 
 ## Domain — `Notification`
