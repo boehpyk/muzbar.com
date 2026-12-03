@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Notification\Http\Controller;
 
+use App\Application\Notification\Command\CancelSearchAlert;
 use App\Application\Notification\Command\SubscribeToSearch;
+use App\Application\Notification\Handler\CancelSearchAlertHandler;
 use App\Application\Notification\Handler\ListSearchAlertsHandler;
 use App\Application\Notification\Handler\SubscribeToSearchHandler;
 use App\Application\Notification\Query\ListSearchAlerts;
 use App\Domain\Notification\Entity\SearchAlert;
 use App\Domain\Notification\Exception\InvalidAlertCriteria;
+use App\Domain\Notification\Exception\NotTheSubscriber;
 use App\Domain\Notification\Exception\SearchAlertAlreadyExists;
+use App\Domain\Notification\Exception\SearchAlertNotFound;
 use App\Domain\Notification\Exception\TooManySearchAlerts;
 use App\Domain\Notification\ValueObject\AlertCriteria;
 use App\Infrastructure\Catalog\Persistence\Doctrine\DbalAttributeSchema;
@@ -52,6 +56,7 @@ final class SearchAlertController extends AbstractController
     private const string GONE = 'a filter that no longer exists';
     private const string SUBSCRIBED = 'We\'ll email you when a matching listing is published.';
     private const string ALREADY = 'You already have this alert.';
+    private const string CANCELLED = 'Alert cancelled.';
     private const string REFUSED = 'This search can\'t be saved as an alert.';
     private const string SESSION_EXPIRED = 'Your session expired. Reload the page and try again.';
     private const string TOO_MANY_THIS_HOUR = 'You have created a lot of alerts in the last hour. Please try again later.';
@@ -112,6 +117,31 @@ final class SearchAlertController extends AbstractController
         } catch (TooManySearchAlerts) {
             return $this->listPage($user, Response::HTTP_UNPROCESSABLE_ENTITY, \sprintf('You have %d search alerts. Cancel one to add another.', SearchAlert::MAX_ALERTS));
         }
+
+        return $this->redirectToRoute('app_alerts', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Cancel is a delete, by the subscriber only (plan D6, N-7 decided by the aggregate). POST only —
+     * a GET is a 405. Someone else's, an unknown, a malformed or an already-cancelled id is **one**
+     * 404 (never `AccessDenied`: the firewall's entry point would overwrite the stashed target path).
+     * The token is per alert, so a token minted for one alert cancels no other.
+     */
+    #[Route('/alerts/{id}/cancel', name: 'app_alert_cancel', methods: ['POST'])]
+    public function cancel(string $id, Request $request, #[CurrentUser] SecurityUser $user, CancelSearchAlertHandler $cancelSearchAlert): Response
+    {
+        $token = $request->request->all()['_token'] ?? null;
+        if (!\is_string($token) || !$this->isCsrfTokenValid('search-alert-cancel-'.$id, $token)) {
+            return $this->listPage($user, Response::HTTP_UNPROCESSABLE_ENTITY, self::SESSION_EXPIRED);
+        }
+
+        try {
+            $cancelSearchAlert(new CancelSearchAlert($id, $user->id()));
+        } catch (SearchAlertNotFound|NotTheSubscriber) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->addFlash('success', self::CANCELLED);
 
         return $this->redirectToRoute('app_alerts', [], Response::HTTP_SEE_OTHER);
     }

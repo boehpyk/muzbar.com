@@ -61,7 +61,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       with the fallback wording, Cancel, empty state; labels read once) + `notification/alerts.html.twig`.
 - [x] **T16:** `SearchAlertController` — `POST /alerts` (CSRF → `BrowseParameters` → `fromQuery` →
       limiter → handler; 303/422/429) with the root-error re-render.
-- [ ] **T17:** `SearchAlertController` — `POST /alerts/{id}/cancel` (CSRF, 404, 303 + flash).
+- [x] **T17:** `SearchAlertController` — `POST /alerts/{id}/cancel` (CSRF, 404, 303 + flash).
 - [ ] **T18:** `search/_alert_slot.html.twig` (D5: empty → nothing; anonymous → overlay link with the
       browse URL as target; signed in → the hidden-input form, no `page`); `/profile` link to
       `/alerts`; minimal styles incl. `.alert-paused`.

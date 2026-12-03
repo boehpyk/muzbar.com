@@ -26,6 +26,11 @@
                             Created <time datetime="{{ alert.createdAt|date('c') }}">{{ alert.createdAt|date('j M Y') }}</time>
                             · <a class="alert-view" href="{{ path('app_browse', alert.query) }}">View search</a>
                         </p>
+                        {# Paused alerts cancel the same way. One token per alert. #}
+                        <form class="alert-cancel" method="post" action="{{ path('app_alert_cancel', {id: alert.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('search-alert-cancel-' ~ alert.id) }}">
+                            <button type="submit">Cancel</button>
+                        </form>
                     </li>
                 {% endfor %}
             </ul>
