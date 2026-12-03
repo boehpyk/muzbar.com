@@ -526,13 +526,18 @@ launch is not a Phase 2 item.
 - [ ] "Subscribe to this Search" (US-5, FR-6) — the `Notification` context:
   - [ ] 13. `search-alert-subscribe` — `SearchAlert` aggregate: the facet params in Notification's
         own words + the subscriber's `UserId` (a signed-in, therefore verified, user — the PRD's
-        overlay trigger), created from the 0-result slot; list and cancel own alerts; a one-click
-        unsubscribe token (needed for slice 14's `List-Unsubscribe` and the spam gate). An alert
-        whose attribute or option is later archived is a stale alert — decide: kept dormant, like
-        L-17, or pruned.
+        overlay trigger), created from the 0-result slot; list and cancel own alerts. An alert
+        whose attribute or option is later archived is a stale alert — decided (owner, 2026-12-03):
+        kept **dormant**, like L-17, never pruned, and shown on "Your search alerts" as **Paused**
+        with the dropped item's label — derived on read through Search's own resolution, never
+        stored. The unsubscribe token moved to slice 14 (owner, 2026-12-03).
   - [ ] 14. `search-alert-match` — **the first listener on `ListingPublished`**: evaluates the new
         listing against active alerts (reusing `SearchPort` with an id filter — one definition of
-        "matches", never a second one in PHP) and queues one mail per match. Re-opens ADR-0021 d.5's
+        "matches", never a second one in PHP; a dormant alert matches nothing) and queues one mail
+        per match. Owns the **one-click unsubscribe token** (moved from 13): `List-Unsubscribe` +
+        `List-Unsubscribe-Post` (RFC 8058) — needed for the spam gate and for unsubscribing without
+        signing in; recommended start: an HMAC of the alert id (`search-alert-subscribe` spec,
+        *Deferred*). Re-opens ADR-0021 d.5's
         accepted loss (a crash between commit and dispatch drops the event — accepted because there
         was **no listener**; there now is) and ADR-0010's outbox trigger. Decide whether a renewal
         (slice 11/12) or re-publish of a withdrawn listing re-fires alerts.
