@@ -76,7 +76,7 @@
       (`"renewal_reminders":{"stale":true`), the first-deploy wave from item 11's backfill (check
       `overdue` → 0 within a few hours), "worker stopped = no reminders and no mail", and the
       Redis heartbeat key list (beside pruning's).
-- [ ] **T16:** `CLAUDE.md` status entry + a short footgun block: claim, never `save()`; claim then
+- [x] **T16:** `CLAUDE.md` status entry + a short footgun block: claim, never `save()`; claim then
       mail inside `holdSteady()` (and why it breaks if `async` leaves PostgreSQL); the `from` anchor
       on the recurring message; the recipe's `src/Schedule.php`; the new Redis key and trait; the
       fourth copy of "live"; the new channel's handler. `docs/roadmap.md`: tick item 12. `FORboehpyk.md`

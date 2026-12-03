@@ -509,14 +509,14 @@ launch is not a Phase 2 item.
         neither side sees the other's address until the seller replies. Signed-in senders only
         (overlay trigger, ADR-0015 shape), rate-limited per sender and per listing (one more
         `cache.rate_limiter` limiter → `ClearsRateLimiters`), body is a free-text VO (`\p{Cc}` rule).
-- [ ] 30-day ad lifecycle (PRD §6):
+- [x] 30-day ad lifecycle (PRD §6):
   - [x] 11. `listing-expiry` — **done 2026-12-02** ([ADR-0031](./adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md)): a predicate, `expires_at >= :now` with the `Clock`'s instant bound, in three readers; renew re-checks like publish, never moves `published_at`; backfill = deploy + 30 d. — `expires_at` on publish (+30 days), **hidden from the public page and
         search the moment it passes**, renew from "Your listings" (+30 days). Plan question to answer
         first: is "expired" a **predicate** (`expires_at > now` in the public reads — no job can be
         late, the `required`-is-never-retroactive argument again) or an L-12 **state** that a job
         writes? Lean: predicate. **Backfill:** listings already published get `expires_at` = deploy
         time + 30 days, not `published_at` + 30 (which would hide them on deploy).
-  - [ ] 12. `listing-renewal-reminder` — the 3-day-prior warning mail with a renewal link: the
+  - [x] 12. `listing-renewal-reminder` — **done 2026-12-03** ([ADR-0032](./adr/0032-renewal-reminders-on-scheduler-a-claim-then-mail-in-one-transaction.md)): Symfony Scheduler in the existing worker, hourly at :23 UTC; the mark is the `expires_at` warned about; a compare-and-set claim, never `save()`; claim then mail in one transaction; the link is "Your listings", no token. — the 3-day-prior warning mail with a renewal link: the
         slice's recurring work **re-opens ADR-0012 decision 5** (host cron vs Symfony Scheduler —
         Constitution §3's parenthetical scopes Scheduler to exactly this feature, and the worker-image
         gap that argued against it was fixed 2026-08-02). New ADR either way. **The renewal link's GET
