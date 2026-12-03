@@ -207,6 +207,29 @@ final class IntendedActionRedirectTest extends WebTestCase
         self::assertLocationIs('http://localhost'.$contact, $this->client);
     }
 
+    /** search-alert-subscribe AC-11: the alert slot's overlay link round-trips through sign-in, and no GET writes. */
+    public function testTheAlertSlotLinkBringsAnAnonymousVisitorBackToTheSameSearchAfterSignInAndWritesNoAlert(): void
+    {
+        $leaf = CategoryFactory::createOne();
+        $search = ['category' => $leaf->id()->toString(), 'q' => 'jazz'];
+        $page = $this->client->request('GET', '/browse?'.http_build_query($search));
+        self::assertResponseStatusCodeSame(200);
+        $link = $page->filter('[data-search-alert-slot] a[data-auth-overlay]');
+        self::assertCount(1, $link);
+        $surviving = (string) $page->filter('main.search-browse')->attr('data-search-url');
+        self::assertStringStartsWith('/browse?', $surviving);
+
+        $this->client->request('GET', html_entity_decode((string) $link->attr('href')));
+        self::assertResponseStatusCodeSame(200);
+        $this->signIn();
+
+        self::assertLocationIs('http://localhost'.$surviving, $this->client);
+        $followed = $this->client->followRedirect();
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(1, $followed->filter('form.search-alert-subscribe'));
+        self::assertSame(0, $this->connection()->fetchOne('SELECT count(*) FROM notification_search_alert'));
+    }
+
     public function testAnAnonymousGetOfAnEnquiryPageGoesToLoginAndAfterSignInTheSellerLandsOnIt(): void
     {
         $enquiry = $this->enquiryForTheMember();
