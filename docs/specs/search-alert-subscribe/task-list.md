@@ -71,7 +71,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       `SearchAlertTest` (AC-5…AC-7); `UuidIdShapeTest` ring.
 - [x] **T20:** `AlertSlotTest` (AC-8, AC-9) + `BrowseUiTest`'s slot assertion replaced;
       `IntendedActionRedirectTest` case (AC-11).
-- [ ] **T21:** `SubscribeToSearchTest` (AC-10, AC-12…AC-18).
+- [x] **T21:** `SubscribeToSearchTest` (AC-10, AC-12…AC-18).
 - [ ] **T22:** `SearchAlertListTest` (AC-19, AC-20).
 - [ ] **T23:** `PausedAlertTest` (AC-21…AC-23).
 - [ ] **T24:** `SearchAlertPrivacyTest` (AC-24), `NotificationIsolationTest` (AC-25), the AC-26 scans.

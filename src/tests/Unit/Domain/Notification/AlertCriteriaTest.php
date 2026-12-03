@@ -178,6 +178,7 @@ final class AlertCriteriaTest extends TestCase
         yield 'category with trailing newline' => [self::BASSES."\n", $ok, [], [], null];
         yield 'attribute key that is not a uuid' => [null, ['brand' => [self::FENDER]], [], [], null];
         yield 'range key that is not a uuid' => [null, [], ['strings' => ['min' => '5']], [], null];
+        yield 'a good value beside a bad one' => [null, [self::BRAND => [self::FENDER, 'YES']], [], [], null];
         yield 'value YES' => [null, [self::BRAND => ['YES']], [], [], null];
         yield 'value true' => [null, [self::BRAND => ['true']], [], [], null];
         yield 'value uuid with trailing newline' => [null, [self::BRAND => [self::FENDER."\n"]], [], [], null];
@@ -226,6 +227,40 @@ final class AlertCriteriaTest extends TestCase
         $this->expectException(InvalidAlertCriteria::class);
 
         AlertCriteria::fromQuery($category, $f, $r, $price, $q);
+    }
+
+    /**
+     * @return iterable<string, array{?string, array<mixed>, array<mixed>, array<mixed>, ?string}>
+     */
+    public static function refusedWithAMalformedPart(): iterable
+    {
+        foreach (self::refused() as $name => $case) {
+            // The empty-criteria cases have no malformed part to put beside a good one.
+            if (!str_starts_with($name, 'empty criteria')) {
+                yield $name => $case;
+            }
+        }
+    }
+
+    /**
+     * A malformed part beside a good one: dropping it would leave a lawful alert broader than asked.
+     *
+     * @param array<mixed> $f
+     * @param array<mixed> $r
+     * @param array<mixed> $price
+     */
+    #[DataProvider('refusedWithAMalformedPart')]
+    public function testAMalformedPartIsRefusedEvenBesideAGoodOne(?string $category, array $f, array $r, array $price, ?string $q): void
+    {
+        $this->expectException(InvalidAlertCriteria::class);
+
+        AlertCriteria::fromQuery(
+            $category,
+            $f + [self::LEFTY => ['yes']],
+            $r,
+            $price,
+            $q ?? 'jazz',
+        );
     }
 
     public function testTheRefusalIsAFixedSentenceThatEchoesNoInput(): void
