@@ -1,0 +1,302 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Notification\ValueObject;
+
+use App\Domain\Notification\Exception\InvalidAlertCriteria;
+
+/**
+ * What a member asked to be told about: the browse URL's **surviving parameters** (ADR-0033 d.2) —
+ * `category`, `f`, `r`, `price`, `q`, typed and canonical. No page (an alert has no page) and no kind
+ * (which attribute is a choice is Search's fact, not Notification's).
+ *
+ * ```
+ * category: ?uuid
+ * f:        { <attribute uuid>: [ <option uuid> | "yes" | "no", … ] }   sorted keys, sorted unique values
+ * r:        { <attribute uuid>: { min?: "<int>", max?: "<int>" } }     sorted keys, min ≤ max
+ * price:    ?{ currency: "<AAA>", min?: "<whole units>", max?: "…" }   min ≤ max
+ * q:        ?string                                                     1–100 chars, no \p{Cc}, UTF-8
+ * ```
+ *
+ * - **N-2 — well-formed and canonical, or refused.** Ids lower-cased, keys sorted, values sorted and
+ *   de-duplicated, bounds in their shortest digit form, blank bounds absent, every scalar a string.
+ *   So `toQuery()` is the one stored form (jsonb) and `fromQuery()` the one parser, for the POST and
+ *   for hydration alike, and `key()` identifies "the same search" (N-4's dedupe key — not a secret;
+ *   `label_key`'s precedent, ADR-0017).
+ * - **N-3 — never empty.**
+ * - **Ids are validated strings, not id value objects**: references inside a value, never passed
+ *   around alone. ponytail: promote them to VOs if Notification ever handles an attribute id outside
+ *   the criteria.
+ * - **Search's facts are not checked here** — that the currency is on Search's allow-list, that the
+ *   category exists, that an option belongs to its attribute, that a value's kind fits. Checking them
+ *   would be a second definition; a criterion that fails them makes its alert dormant (N-8,
+ *   {@see self::droppedFrom()}).
+ * - The caps mirror `FilterRequest::MAX_ATTRIBUTES` / `MAX_VALUES` and `SearchTerms::MAX_LENGTH`
+ *   (`AlertCriteriaMirrorTest`): a drift would make an honest alert born dormant.
+ */
+final readonly class AlertCriteria
+{
+    public const int MAX_ATTRIBUTES = 20;
+    public const int MAX_VALUES = 50;
+    public const int MAX_TEXT_LENGTH = 100;
+
+    /** Applied after `strtolower()`, so lower-case only. `D`: a bare `$` would accept `"<uuid>\n"`. */
+    private const string UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D';
+
+    /** Search's own bound formats (`FilterRequest::bound()` / `priceFilter()`); no `u`, so ASCII digits only. */
+    private const string RANGE_BOUND = '/^-?[0-9]{1,18}$/D';
+    private const string PRICE_BOUND = '/^[0-9]{1,7}$/D';
+    private const string CURRENCY = '/^[A-Z]{3}$/D';
+
+    /**
+     * @param array<string, list<string>>                              $filters each with at least one value
+     * @param array<string, array{min?: string, max?: string}>         $ranges  each with at least one bound
+     * @param array{currency: string, min?: string, max?: string}|null $price
+     */
+    private function __construct(
+        private ?string $category,
+        private array $filters,
+        private array $ranges,
+        private ?array $price,
+        private ?string $text,
+    ) {
+    }
+
+    /**
+     * Parses the surviving query's shapes — as `BrowseParameters` reads them from a POST body, or as
+     * `toQuery()` stored them.
+     *
+     * Refuses, never drops (ADR-0033 d.3). This is the opposite of `FilterRequest::parse()` on
+     * purpose: Search drops what it cannot use, because a hostile URL then costs one page view a
+     * slightly broader result; here a dropped criterion would broaden **every future mail** of the
+     * alert. Honest input — the surviving query the page showed — never trips a refusal.
+     *
+     * @param array<array-key, mixed> $f     attribute id => list of values (option ids, `yes`, `no`)
+     * @param array<array-key, mixed> $r     attribute id => `{min?, max?}`; a blank (`''`/null) bound is absent
+     * @param array<array-key, mixed> $price `{currency?, min?, max?}`; absent with no currency and no bound
+     *
+     * @throws InvalidAlertCriteria on anything malformed, and on empty criteria (N-2, N-3)
+     */
+    public static function fromQuery(?string $category, array $f, array $r, array $price, ?string $q): self
+    {
+        if (null !== $category) {
+            $category = self::id($category) ?? throw InvalidAlertCriteria::refused();
+        }
+
+        $filters = [];
+        foreach ($f as $key => $values) {
+            $attribute = self::id($key);
+
+            if (null === $attribute || !\is_array($values) || [] === $values) {
+                throw InvalidAlertCriteria::refused();
+            }
+
+            foreach ($values as $value) {
+                $filters[$attribute][] = self::value($value) ?? throw InvalidAlertCriteria::refused();
+            }
+        }
+        $filters = self::sortedSets($filters);
+
+        $ranges = [];
+        foreach ($r as $key => $bounds) {
+            $attribute = self::id($key);
+            $range = \is_array($bounds) ? self::bounds($bounds, [], self::RANGE_BOUND) : null;
+
+            // Two keys naming one attribute (hex case) would be two ranges: Search keeps the first,
+            // which is a drop — so refuse. One attribute in both `f` and `r` is a kind mismatch.
+            if (null === $attribute || null === $range || [] === $range || isset($ranges[$attribute]) || isset($filters[$attribute])) {
+                throw InvalidAlertCriteria::refused();
+            }
+
+            $ranges[$attribute] = $range;
+        }
+        ksort($ranges, \SORT_STRING);
+
+        if (\count($filters) + \count($ranges) > self::MAX_ATTRIBUTES) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        foreach ($filters as $values) {
+            if (\count($values) > self::MAX_VALUES) {
+                throw InvalidAlertCriteria::refused();
+            }
+        }
+
+        $priceFilter = self::price($price);
+
+        if (null !== $q && !self::isText($q)) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        if (null === $category && [] === $filters && [] === $ranges && null === $priceFilter && null === $q) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        return new self($category, $filters, $ranges, $priceFilter, $q);
+    }
+
+    /**
+     * The canonical surviving parameters — what is stored, what `path('app_browse', …)` takes for
+     * "View search", and what `key()` hashes. Absent parts are absent keys.
+     *
+     * @return array{category?: string, f?: array<string, list<string>>, r?: array<string, array{min?: string, max?: string}>, price?: array{currency: string, min?: string, max?: string}, q?: string}
+     */
+    public function toQuery(): array
+    {
+        $query = [];
+
+        if (null !== $this->category) {
+            $query['category'] = $this->category;
+        }
+        if ([] !== $this->filters) {
+            $query['f'] = $this->filters;
+        }
+        if ([] !== $this->ranges) {
+            $query['r'] = $this->ranges;
+        }
+        if (null !== $this->price) {
+            $query['price'] = $this->price;
+        }
+        if (null !== $this->text) {
+            $query['q'] = $this->text;
+        }
+
+        return $query;
+    }
+
+    /** N-4's dedupe key: 64 lower-case hex characters, equal exactly when the criteria are equal. */
+    public function key(): string
+    {
+        return hash('sha256', json_encode($this->toQuery(), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
+    }
+
+    public function equals(self $other): bool
+    {
+        return $this->toQuery() === $other->toQuery();
+    }
+
+    /** A lower-cased UUID, or null. Takes `array-key` because PHP turns a numeric string key into an int. */
+    private static function id(mixed $raw): ?string
+    {
+        if (!\is_string($raw)) {
+            return null;
+        }
+
+        $id = strtolower($raw);
+
+        return 1 === preg_match(self::UUID, $id) ? $id : null;
+    }
+
+    /** An option id (lower-cased) or exactly `yes`/`no` — `YES`, `true`, `" yes"` are not values. */
+    private static function value(mixed $raw): ?string
+    {
+        return 'yes' === $raw || 'no' === $raw ? $raw : self::id($raw);
+    }
+
+    /**
+     * Sorted keys, sorted unique values.
+     *
+     * @param array<string, list<string>> $sets
+     *
+     * @return array<string, list<string>>
+     */
+    private static function sortedSets(array $sets): array
+    {
+        foreach ($sets as $key => $values) {
+            $values = array_values(array_unique($values));
+            sort($values, \SORT_STRING);
+            $sets[$key] = $values;
+        }
+        ksort($sets, \SORT_STRING);
+
+        return $sets;
+    }
+
+    /**
+     * `min`/`max` (plus any `$extra` keys, which the caller reads) in canonical form: blank is absent,
+     * a bound is its shortest digit string, min ≤ max. Null when malformed: an unknown key, a bound
+     * off `$pattern`, an inverted pair. An int bound is accepted and stringified (Search's surviving
+     * query carries ints).
+     *
+     * @param array<array-key, mixed> $raw
+     * @param list<string>            $extra
+     *
+     * @return array{min?: string, max?: string}|null
+     */
+    private static function bounds(array $raw, array $extra, string $pattern): ?array
+    {
+        $bounds = [];
+
+        foreach ($raw as $key => $value) {
+            if (\in_array($key, $extra, true)) {
+                continue;
+            }
+            if ('min' !== $key && 'max' !== $key) {
+                return null;
+            }
+            if (null === $value || '' === $value) {
+                continue;
+            }
+            if (\is_int($value)) {
+                $value = (string) $value;
+            }
+            if (!\is_string($value) || 1 !== preg_match($pattern, $value)) {
+                return null;
+            }
+
+            $bounds[$key] = (string) (int) $value;
+        }
+
+        if (isset($bounds['min'], $bounds['max']) && (int) $bounds['min'] > (int) $bounds['max']) {
+            return null;
+        }
+
+        $canonical = []; // key order: min, then max
+        foreach (['min', 'max'] as $key) {
+            if (isset($bounds[$key])) {
+                $canonical[$key] = $bounds[$key];
+            }
+        }
+
+        return $canonical;
+    }
+
+    /**
+     * Absent when there is no currency (null) and no bound (the shape `BrowseParameters` gives for no
+     * price). A bound without a currency, and a currency that is not three upper-case letters (`''`
+     * included), are refused — Search would drop the whole price filter (Q1b), broadening the alert.
+     *
+     * @param array<array-key, mixed> $raw
+     *
+     * @return array{currency: string, min?: string, max?: string}|null
+     */
+    private static function price(array $raw): ?array
+    {
+        $currency = $raw['currency'] ?? null;
+        $bounds = self::bounds($raw, ['currency'], self::PRICE_BOUND) ?? throw InvalidAlertCriteria::refused();
+
+        if (null === $currency && [] === $bounds) {
+            return null;
+        }
+
+        if (!\is_string($currency) || 1 !== preg_match(self::CURRENCY, $currency)) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        return ['currency' => $currency, ...$bounds];
+    }
+
+    /**
+     * 1–`MAX_TEXT_LENGTH` characters of valid UTF-8, no control character, no leading or trailing
+     * whitespace (non-canonical — Search's surviving terms never have it). Not trimmed: a trim
+     * would be a silent rewrite. `preg_match()` returns false on invalid UTF-8, which refuses too.
+     */
+    private static function isText(string $q): bool
+    {
+        return '' !== $q
+            && 0 === preg_match('/\p{Cc}/u', $q)
+            && mb_strlen($q, 'UTF-8') <= self::MAX_TEXT_LENGTH
+            && 0 === preg_match('/^\p{Z}|\p{Z}$/uD', $q);
+    }
+}
