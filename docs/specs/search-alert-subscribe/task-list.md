@@ -55,7 +55,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
       resolve → `survivingOf()` + the `[]` keys; unknown category → `[]`) + `services.yaml` alias.
 - [x] **T13:** `rate_limiter.yaml` `search_alert_subscribe` (10 / 1 hour, sliding, house comment);
       `ClearsRateLimiters` docblock inventory; `security.yaml` `^/alerts(/|$)` line.
-- [ ] **T14:** `DbalAttributeSchema::attributeLabels()` (archived included; non-UUIDs filtered before
+- [x] **T14:** `DbalAttributeSchema::attributeLabels()` (archived included; non-UUIDs filtered before
       `IN`; empty input → no statement).
 - [ ] **T15:** `SearchAlertController` — `GET /alerts` (descriptions, "View search", Paused reasons
       with the fallback wording, Cancel, empty state; labels read once) + `notification/alerts.html.twig`.
