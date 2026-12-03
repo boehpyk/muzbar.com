@@ -83,10 +83,11 @@ final readonly class DoctrineListingRepository implements ListingRepository
             ['now' => Types::DATETIMETZ_IMMUTABLE, 'due_by' => Types::DATETIMETZ_IMMUTABLE],
         );
 
-        // pdo_pgsql returns a PostgreSQL bigint as a PHP int.
-        \assert(\is_int($count));
+        if (!is_numeric($count)) {
+            throw new \UnexpectedValueException('COUNT(*) returned a non-numeric value.');
+        }
 
-        return $count;
+        return (int) $count;
     }
 
     /**

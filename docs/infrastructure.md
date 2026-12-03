@@ -559,7 +559,16 @@ docker compose logs messenger-worker --tail=200 | grep renewal_reminders   # sch
 
 Exit codes: **0** on success, including a run that hit `--limit` (it says so; the next hour
 continues); **2** for a bad `--limit` (nothing run); **≠ 0** on a genuine failure — the exception
-propagates, Messenger logs it `critical` (→ Sentry), and no heartbeat is written. There is **no run
+propagates, and no heartbeat is written. In the worker a failed tick is logged `critical` **twice**
+(the `console` channel's "Error thrown while running command" and Messenger's "Removing from
+transport after 0 retries"), so it reaches Sentry as two issues. It is **not retried and never lands
+in `failed`** — `scheduler_default` is not declared under `framework.messenger.transports`, so it has
+no retry strategy and no failure sender; `messenger:failed:retry` cannot rerun it and
+`jobs.messenger.failed` does not count it. The next hourly tick is the retry. **Never declare
+`scheduler_default` under `transports:`** (e.g. to change its serializer): it would inherit the
+retry strategy and the global `failure_transport`, a retry would call `SchedulerTransport::send()`
+(which throws inside the worker's failure listener), and exhausted ticks would land in `failed`,
+where a retry reruns the command. There is **no run
 lock**: overlapping runs (a hand run during a tick) are safe, because each listing is claimed by a
 compare-and-set `UPDATE` that exactly one of them wins.
 
@@ -573,7 +582,7 @@ tick after a restart catches up (500 per hour).
 "renewal_reminders": {"stale": false, "last_run": "2026-12-02T23:23:00+00:00", "age_seconds": 412, "overdue": 0}
 ```
 
-- **`overdue`** — the signal to trust: live listings that have been due for a reminder for **more than
+- **`overdue`** — the signal to trust: live listings that have been due for a reminder for **at least
   3 hours** and still have none. It is the selection's own predicate with the window moved back by
   3 h, so the two cannot disagree, and no run that does nothing can fake it. ~0 while healthy.
 - **`stale`** — `true` when the heartbeat is older than **10 800 s** (three missed ticks), or absent,

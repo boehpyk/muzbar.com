@@ -74,8 +74,10 @@ Scheduler) open for this slice. Forces:
    `holdSteady()` returns") is about domain events and is untouched — there is no event here.
 7. **No Redis run lock (D7).** Two overlapping runs select the same ids; the claim lets exactly one
    mail each listing. ADR-0012 d.7 called its lock politeness; here even that is unneeded.
-8. **A failure aborts the run; no per-listing catch (D8).** Exit ≠ 0 → `RunCommandFailedException` →
-   `critical` → Sentry; no heartbeat; `overdue` grows. **Ceiling** (`ponytail:` at the loop): one
+8. **A failure aborts the run; no per-listing catch (D8).** The command throws → `RunCommandFailedException` →
+   `critical` (twice: `console` and `messenger` channels) → Sentry; no heartbeat; `overdue` grows. A
+   failed tick is **not retried and never lands in `failed`** (`scheduler_default` has no retry
+   strategy or failure sender); the next hourly tick is the retry. **Ceiling** (`ponytail:` at the loop): one
    poison row, sorted first by `expires_at`, blocks later rows until fixed.
 9. **Selection and signals (D9).** `:now` from the `Clock`, read once per run, bound — never `now()`
    (ADR-0031 d.4). `:due_by = Listing::renewalReminderDueBy($now)` (the Domain computes the lead).

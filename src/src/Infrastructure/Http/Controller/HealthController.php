@@ -233,7 +233,7 @@ final class HealthController extends AbstractController
      * What `muzbar:listing:remind-renewals` has been up to (ADR-0032 plan D9) — **reported, never
      * gated on**, for `challengePruningStatus()`'s reasons, in its stale-by-default, never-throw shape.
      *
-     * `overdue` is the signal to trust: live listings due for a reminder for more than
+     * `overdue` is the signal to trust: live listings due for a reminder for at least
      * `RENEWAL_REMINDERS_OVERDUE_GRACE_SECONDS` and still unreminded — the selection's own predicate
      * with `dueBy` moved back by the grace, so the two cannot disagree. ~0 while healthy; it grows if
      * the job stops or its predicate rots, and no run that does nothing can fake it. The heartbeat

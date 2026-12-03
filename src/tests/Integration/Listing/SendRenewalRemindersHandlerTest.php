@@ -251,18 +251,23 @@ final class SendRenewalRemindersHandlerTest extends KernelTestCase
         $listing = $this->expiringIn($this->ann, 3 * 86400, 'Precision P');
         $real = $this->service(ListingRepository::class);
         // The selection saw the row due; the seller then renews through the real handler; the run
-        // loads it fresh at its turn and the aggregate refuses.
+        // loads it fresh at its turn and the aggregate refuses (AC-8: the selection is stubbed to
+        // still return it, so this exercises the handler's "not due on a fresh load" skip).
         $selected = $real->dueForRenewalReminder($this->now, Listing::renewalReminderDueBy($this->now), 500);
         self::assertCount(1, $selected, 'Control: the listing was due when selected.');
         (new RenewListingHandler($real, $this->service(Categories::class), new FrozenClock($this->now)))(
             new RenewListing($listing->id()->toString(), $this->ann->id()->toString()),
         );
         $this->em->clear();
+        $fresh = $real->get($listing->id());
+        $this->em->clear();
+        // "Stale" here is only the selection: get() hands back the renewed copy, loaded after the renew.
+        $listings = new StaleReadListingRepository($real, $fresh);
 
-        $run = ($this->handler())(new SendRenewalReminders(500));
+        $run = ($this->handler(null, $listings))(new SendRenewalReminders(500));
 
         self::assertSame(0, $run->reminded);
-        self::assertSame(0, $run->skipped, 'The renewed listing is simply no longer selected.');
+        self::assertSame(1, $run->skipped);
         self::assertEmailCount(0);
         self::assertNull($this->mark($listing));
     }

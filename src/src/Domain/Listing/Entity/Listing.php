@@ -74,8 +74,8 @@ use App\Domain\Shared\Event\RecordsEvents;
  * matching and the next period is due again — no reset code, and nothing else touches the mark.
  * **The mark is persisted by `ListingRepository::saveRenewalReminder()`, a compare-and-set of that
  * one column — never by `save()`** (plan D5). The job loads a listing without excluding its seller,
- * and `save()` rewrites every field and value from the loaded copy, so a `save()` here would
- * silently revert a seller's edit committed in between.
+ * and `save()` deletes and re-inserts every attribute value from the loaded copy, so a `save()`
+ * here would silently revert a seller's Details edit committed in between.
  *
  * Events: `publish()` records `ListingPublished` (not on a no-op); nothing else records. The handler
  * releases them inside `Categories::holdSteady()` and dispatches after it returns — after commit,

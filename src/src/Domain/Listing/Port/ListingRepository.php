@@ -53,8 +53,8 @@ interface ListingRepository
      * Writes nothing else and leaves no pending change behind for a later flush.
      *
      * **Never `save()` a listing for a reminder**: the job's load does not exclude the seller, and
-     * `save()` rewrites every field and value from the loaded copy, reverting an edit committed in
-     * between. Call inside `Categories::holdSteady()`, like every Listing write (ADR-0019 d.5).
+     * `save()` deletes and re-inserts every attribute value from the loaded copy, reverting a Details
+     * edit committed in between. Call inside `Categories::holdSteady()`, like every Listing write (ADR-0019 d.5).
      */
     public function saveRenewalReminder(Listing $listing): bool;
 }

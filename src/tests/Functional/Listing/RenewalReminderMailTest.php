@@ -150,6 +150,10 @@ final class RenewalReminderMailTest extends KernelTestCase
         }
     }
 
+    /**
+     * The reminder channel half has a control; the `app` half guards a future log line only —
+     * nothing on the reminder path logs to `app` today, so it cannot fail until something does.
+     */
     public function testNoAddressReachesAnyLogRecordOfTheAppOrTheReminderChannel(): void
     {
         $app = new RecordingLogger();
