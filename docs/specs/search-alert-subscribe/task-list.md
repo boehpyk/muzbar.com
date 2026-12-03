@@ -48,7 +48,7 @@ slice 14; derived "Paused" marker added; Q1–Q10 approved as recommended).
 - [x] **T10:** `DoctrineSearchAlertRepository` (`ON CONFLICT` save, `remove`, `countFor`, `existsFor`,
       `get`, `ownedBy`) + `services.yaml` alias; `make migration.make` → `notification_search_alert`;
       migrate dev + test; a second `make migration.make` is empty.
-- [ ] **T11:** Refactor: `Infrastructure/Search/Http/BrowseParameters` (`fromArray()` +
+- [x] **T11:** Refactor: `Infrastructure/Search/Http/BrowseParameters` (`fromArray()` +
       `survivingOf()`) extracted from `BrowseController` (no behaviour change; the browse suite green
       unchanged).
 - [ ] **T12:** `Infrastructure/Search/Integration/SearchCriteriaForNotification` (parse → schema →
