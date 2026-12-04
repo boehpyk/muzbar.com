@@ -173,3 +173,14 @@ Recorded by the `seller-contact-handles` slice ([ADR-0029](./0029-seller-contact
    `nextIdentity()`. When an aggregate exists at most once per root of another context, the PK *is*
    the one-per-root rule; a surrogate UUID plus a unique column would be a column with no reader.
 2. Still no FK (ADR-0009). The first save is an INSERT that can race; a PK violation is the guard.
+
+## Amendment, 2026-12-04 — a claim with no behaviour is an unmapped table, not an aggregate
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **`notification_alert_notice` has no Domain class and no mapping.** It is a ledger of claims —
+   `(subscriber_id, listing_id, noticed_at)`, PK on the first two — with no behaviour, no transition
+   and no rule beyond its key. Its one writer is the `AlertNotices` port's DBAL adapter
+   (`INSERT … ON CONFLICT DO NOTHING`). Like `listing_attribute_value` it is excluded by
+   `schema_filter`, so `migration.make` and `schema:validate` cannot see it: a hand-written
+   migration plus `AlertNoticeSchemaTest` (AC-24) are its only shape guard.

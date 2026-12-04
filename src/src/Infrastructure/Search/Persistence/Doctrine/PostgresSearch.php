@@ -83,6 +83,9 @@ use Doctrine\DBAL\ParameterType;
  */
 final readonly class PostgresSearch implements SearchPort
 {
+    /** What a hit shows — named columns, never `seller_id` (S-9), shared by `search()` and `hit()`. */
+    private const string HIT_COLUMNS = 'l.id, l.title, l.price_amount, l.price_currency, l.published_at';
+
     public function __construct(
         private Connection $connection,
         private Clock $clock,
@@ -160,25 +163,50 @@ final readonly class PostgresSearch implements SearchPort
 
         /** @var list<array{id: string, title: string, price_amount: int, price_currency: string, published_at: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            $with.'SELECT l.id, l.title, l.price_amount, l.price_currency, l.published_at '.$body
+            $with.'SELECT '.self::HIT_COLUMNS.' '.$body
             .' ORDER BY l.published_at DESC, l.id DESC LIMIT :limit OFFSET :offset',
             $params + ['limit' => FacetedQuery::PER_PAGE, 'offset' => $query->offset()],
             $types + ['limit' => ParameterType::INTEGER, 'offset' => ParameterType::INTEGER],
         );
 
-        $hits = array_map(static function (array $row): ListingHit {
-            $currency = Currency::fromCode($row['price_currency']);
-
-            return new ListingHit(
-                $row['id'],
-                $row['title'],
-                Price::fromMinorUnits($row['price_amount'], $currency)->toDecimalString(),
-                $currency->value,
-                new \DateTimeImmutable($row['published_at'])->format(\DATE_ATOM),
-            );
-        }, $rows);
+        $hits = array_map(self::toHit(...), $rows);
 
         return new SearchResult($hits, $total, $this->facets($query, $match, $now), $query, $match);
+    }
+
+    /**
+     * S-20: the one fragment, exact text only, plus `AND l.id = :listing` — never a second `WHERE`,
+     * never a copy of the live predicate (ADR-0031: the count of "live" stays four).
+     */
+    public function hit(FacetedQuery $query, string $listingId): ?ListingHit
+    {
+        $now = $this->clock->now()->format('Y-m-d H:i:sP');
+        [$with, $body, $params, $types] = $this->matching($query, null === $query->text() ? null : TextMatch::Exact, $now);
+
+        /** @var array{id: string, title: string, price_amount: int, price_currency: string, published_at: string}|false $row */
+        $row = $this->connection->fetchAssociative(
+            $with.'SELECT '.self::HIT_COLUMNS.' '.$body.' AND l.id = :listing',
+            $params + ['listing' => $listingId],
+            $types,
+        );
+
+        return false === $row ? null : self::toHit($row);
+    }
+
+    /**
+     * @param array{id: string, title: string, price_amount: int, price_currency: string, published_at: string} $row
+     */
+    private static function toHit(array $row): ListingHit
+    {
+        $currency = Currency::fromCode($row['price_currency']);
+
+        return new ListingHit(
+            $row['id'],
+            $row['title'],
+            Price::fromMinorUnits($row['price_amount'], $currency)->toDecimalString(),
+            $currency->value,
+            new \DateTimeImmutable($row['published_at'])->format(\DATE_ATOM),
+        );
     }
 
     private function total(FacetedQuery $query, ?TextMatch $match, string $now): int

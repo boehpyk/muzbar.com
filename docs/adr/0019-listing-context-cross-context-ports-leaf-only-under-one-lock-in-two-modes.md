@@ -378,3 +378,17 @@ Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-
 3. **The `/alerts` page is a UI crossing into Catalog's read model** (category names,
    `optionLabels()`, and a new `DbalAttributeSchema::attributeLabels()` — archived included,
    non-UUID ids filtered before the `IN`). Notification itself never reads a `catalog_` table.
+
+## Amendment, 2026-12-04 — the first cross-context event consumption
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **A context consumes another's event in its own Infrastructure, and translates it into its own
+   command.** `Infrastructure/Notification/EventListener/MatchAlertsOnListingPublished` imports
+   Listing's `ListingPublished` (Infrastructure → another context's Domain, Deptrac-legal) and
+   dispatches Notification's `MatchSearchAlerts` with two id strings. Notification's Domain and
+   Application never import the event; `NotificationIsolationTest` is unchanged in scope.
+2. **Notification gains `ListingId` and `SellerId`** — local copies (decision 2), compared with
+   `SubscriberId` by value (two roles, two types).
+3. **Identity's Integration directory gains `SubscribersForNotification`** — the third adapter there,
+   the only place a subscriber's address exists.

@@ -90,3 +90,13 @@ Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-remi
    clock-function scan now covers `DoctrineListingRepository.php`.
 3. **The "Easy" consequence held:** idempotency is keyed on the value of `expires_at`, no index was
    needed, and still no job decides visibility — the reminder job only mails.
+
+## Amendment, 2026-12-04 — a reader that reuses the fragment adds no copy
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **Alert matching is a new public reader that adds no copy of "live"**: `SearchPort::hit()` reuses
+   `PostgresSearch::matching()`, which has it. The count stays at **four**; a scan of
+   `PostgresSearch.php` pins `expires_at >= :now` to exactly one occurrence.
+2. **The rule "every new public reader adds the predicate" now reads "adds it or reuses a fragment
+   that has it"** — reuse is preferred.

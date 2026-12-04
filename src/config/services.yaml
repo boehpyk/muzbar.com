@@ -50,6 +50,7 @@ services:
     App\Domain\Listing\Port\SellerProfileRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineSellerProfileRepository'
     App\Domain\Listing\Port\EnquiryRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineEnquiryRepository'
     App\Domain\Notification\Port\SearchAlertRepository: '@App\Infrastructure\Notification\Persistence\Doctrine\DoctrineSearchAlertRepository'
+    App\Domain\Notification\Port\AlertNotices: '@App\Infrastructure\Notification\Persistence\Dbal\DbalAlertNotices'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
     # port is implemented in Catalog's Infrastructure.
     App\Domain\Listing\Port\Categories: '@App\Infrastructure\Catalog\Integration\CategoriesForListing'
@@ -58,6 +59,8 @@ services:
     App\Domain\Listing\Port\Relay: '@App\Infrastructure\Identity\Integration\RelayForListing'
     # Same reason (ADR-0032): the renewal reminder's one fact from outside Listing is the seller's address.
     App\Domain\Listing\Port\RenewalReminders: '@App\Infrastructure\Identity\Integration\RenewalRemindersForListing'
+    # And again (ADR-0034 d.7): Notification's `Subscribers` delivers the alert mail; the address is Identity's.
+    App\Domain\Notification\Port\Subscribers: '@App\Infrastructure\Identity\Integration\SubscribersForNotification'
     App\Domain\Catalog\Port\CategoryUsage: '@App\Infrastructure\Listing\Integration\ListingCategoryUsage'
     App\Domain\Catalog\Port\AttributeUsage: '@App\Infrastructure\Listing\Integration\ListingAttributeUsage'
     # A read-only projection over Catalog's and Listing's tables (ADR-0023).
@@ -65,6 +68,11 @@ services:
     # Notification's need of Search (ADR-0033 d.4), implemented with the policy's owner — the same
     # parse → schema → resolve → surviving-query path as the browse page.
     App\Domain\Notification\Port\SearchCriteria: '@App\Infrastructure\Search\Integration\SearchCriteriaForNotification'
+
+    # A Messenger handler without Symfony in Application (ADR-0034 d.8): the tag registers it on the
+    # default bus; `handles` is inferred from `__invoke`'s parameter type (`MatchSearchAlerts`).
+    App\Application\Notification\Handler\MatchSearchAlertsHandler:
+        tags: [messenger.message_handler]
 
     # Its own slugger instance: no `&` -> `and` symbol map and no request-locale dependence, so a
     # name always derives the same slug (AC-25: "Bass & Guitars" -> bass-guitars).

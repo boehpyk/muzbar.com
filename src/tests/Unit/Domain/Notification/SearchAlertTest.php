@@ -10,6 +10,7 @@ use App\Domain\Notification\Exception\SearchAlertAlreadyExists;
 use App\Domain\Notification\Exception\TooManySearchAlerts;
 use App\Domain\Notification\ValueObject\AlertCriteria;
 use App\Domain\Notification\ValueObject\SearchAlertId;
+use App\Domain\Notification\ValueObject\SellerId;
 use App\Domain\Notification\ValueObject\SubscriberId;
 use PHPUnit\Framework\TestCase;
 
@@ -102,5 +103,31 @@ final class SearchAlertTest extends TestCase
         $this->expectException(NotTheSubscriber::class);
 
         $alert->assertCancellableBy(SubscriberId::fromString(self::BOB));
+    }
+
+    // ---------------------------------------------------------------- AC-4 (N-10)
+
+    public function testAListingByTheSubscriberIsOwn(): void
+    {
+        self::assertTrue($this->subscribe(0, false)->isOwnListing(SellerId::fromString(self::ANN)));
+    }
+
+    public function testAListingBySomeoneElseIsNotOwn(): void
+    {
+        self::assertFalse($this->subscribe(0, false)->isOwnListing(SellerId::fromString(self::BOB)));
+    }
+
+    public function testACaseVariantOfTheSubscribersIdIsStillOwn(): void
+    {
+        $alert = SearchAlert::subscribe(
+            SearchAlertId::fromString('018f5b2a-0000-7000-8000-0000000000e1'),
+            SubscriberId::fromString('018F5B2A-0000-7000-8000-0000000000A1'),
+            $this->criteria(),
+            0,
+            false,
+            $this->now(),
+        );
+
+        self::assertTrue($alert->isOwnListing(SellerId::fromString(self::ANN)));
     }
 }

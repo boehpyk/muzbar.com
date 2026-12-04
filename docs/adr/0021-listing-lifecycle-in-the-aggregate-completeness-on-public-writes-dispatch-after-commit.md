@@ -340,3 +340,14 @@ Recorded by the `listing-expiry` slice ([ADR-0031](./0031-listing-expiry-a-predi
    listing can be renewed, so it must stay on a leaf with values that mean something.
 3. **Decision 10's single 404 now includes expired listings:** `findPublished()` adds
    `AND l.expires_at >= :now` with the `Clock`'s instant bound.
+
+## Amendment, 2026-12-04 — decision 5's loss accepted *with* a listener
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **`ListingPublished` has its first listener**, and it only enqueues. *"Accepted while nothing
+   listens"* becomes *"accepted with a listener that only enqueues"* (ADR-0034 d.2): a crash between
+   commit and dispatch means no member is told about that listing; it is still on `/browse`.
+2. **Still dispatched after `holdSteady()` returns.** Dispatching inside it for this listener alone
+   is ADR-0034's recorded cheapest upgrade, not this slice's choice.
+3. **Renew still records no event** (ADR-0031) — so renew never fires an alert, by design.

@@ -1,0 +1,17 @@
+{# The search-alert mail (ADR-0034 d.7). `SubscribersForNotification` sends it To: the subscriber with
+   no Reply-To. Nothing about the seller is in the context. The unsubscribe link is the same URL as
+   the `List-Unsubscribe` header. #}
+A listing matching one of your saved searches was just published:
+
+{{ title }}
+{{ price }} {{ currency }}
+
+View the listing: {{ listingUrl }}
+
+See your search: {{ searchUrl }}
+
+Manage your alerts: {{ alertsUrl }}
+
+--
+You get this email because you saved this search on muzbar.
+Stop these emails: {{ unsubscribeUrl }}

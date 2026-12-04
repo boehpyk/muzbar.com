@@ -21,7 +21,10 @@ doctrine:
         # trigger on `listing_listing` — no PHP writes it and nothing maps it. Unfiltered, every diff
         # proposes `DROP TABLE search_listing_text` (measured). Its shape, and that of the functions
         # and trigger Doctrine never reads, is guarded only by `SearchTextSchemaTest`.
-        schema_filter: '~^(?!(prelaunch_signup|listing_attribute_value|search_listing_text)$)~'
+        #
+        # `notification_alert_notice` (ADR-0034 d.6) is the search-alert notice ledger — a claim, not
+        # an aggregate, written only by `DbalAlertNotices`. Guarded only by `AlertNoticeSchemaTest`.
+        schema_filter: '~^(?!(prelaunch_signup|listing_attribute_value|search_listing_text|notification_alert_notice)$)~'
 
         # Custom DBAL types map Identity's value objects onto columns.
         #

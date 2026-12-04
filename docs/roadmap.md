@@ -531,16 +531,7 @@ launch is not a Phase 2 item.
         kept **dormant**, like L-17, never pruned, and shown on "Your search alerts" as **Paused**
         with the dropped item's label — derived on read through Search's own resolution, never
         stored. The unsubscribe token moved to slice 14 (owner, 2026-12-03).
-  - [ ] 14. `search-alert-match` — **the first listener on `ListingPublished`**: evaluates the new
-        listing against active alerts (reusing `SearchPort` with an id filter — one definition of
-        "matches", never a second one in PHP; a dormant alert matches nothing) and queues one mail
-        per match. Owns the **one-click unsubscribe token** (moved from 13): `List-Unsubscribe` +
-        `List-Unsubscribe-Post` (RFC 8058) — needed for the spam gate and for unsubscribing without
-        signing in; recommended start: an HMAC of the alert id (`search-alert-subscribe` spec,
-        *Deferred*). Re-opens ADR-0021 d.5's
-        accepted loss (a crash between commit and dispatch drops the event — accepted because there
-        was **no listener**; there now is) and ADR-0010's outbox trigger. Decide whether a renewal
-        (slice 11/12) or re-publish of a withdrawn listing re-fires alerts.
+  - [x] 14. `search-alert-match` — **done 2026-12-04, passed `/verify` first time** ([ADR-0034](./adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)): `ListingPublished`'s first listener only enqueues `MatchSearchAlerts`; the worker matches each alert through Search's one fragment plus `AND l.id = :listing` (S-20, exact text only, no fifth copy of "live"); own listings (N-10) and dormant alerts (N-9) skipped first; one notice per member per listing (N-11), claimed with the mail in one transaction; a derived HMAC unsubscribe link with RFC 8058 one-click. Outbox declined again, on purpose. 3311 tests; all 23 AC-26 mutations bit.
 - [ ] 15. `phase2-gate` — both gates below, as one proof slice like `phase1-gate`: re-run slice 4's
       benchmark on the final query — **seed some expired rows** (ADR-0031: expired listings stay
       `published` forever, and the seeder makes only live ones); send renewal and alert mail through the production relay to

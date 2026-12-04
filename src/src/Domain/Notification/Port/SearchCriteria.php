@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Notification\Port;
 
 use App\Domain\Notification\ValueObject\AlertCriteria;
+use App\Domain\Notification\ValueObject\ListingId;
+use App\Domain\Notification\ValueObject\MatchedListing;
 
 /**
  * Notification's need of Search, in Notification's words (ADR-0019, ADR-0033 d.4): **what Search
@@ -24,4 +26,14 @@ interface SearchCriteria
      * @return array<string, mixed>
      */
     public function keptOf(AlertCriteria $criteria): array;
+
+    /**
+     * Whether `$listing` is in the criteria's result set **today** — Search's one matching fragment,
+     * published and live, the exact text match only (S-20) — and what a results page shows for it.
+     * `null` for no match, and for an unknown category.
+     *
+     * **Call only for an alert that is not dormant** (N-9): on a dormant alert this answers for the
+     * broader, *surviving* query. Decide dormancy first, with `keptOf()` and `droppedFrom()`.
+     */
+    public function matching(AlertCriteria $criteria, ListingId $listing): ?MatchedListing;
 }

@@ -17,7 +17,9 @@ use App\Domain\Listing\ValueObject\CategoryId as ListingCategoryId;
 use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\SellerId;
+use App\Domain\Notification\ValueObject\ListingId as NotificationListingId;
 use App\Domain\Notification\ValueObject\SearchAlertId;
+use App\Domain\Notification\ValueObject\SellerId as NotificationSellerId;
 use App\Domain\Notification\ValueObject\SubscriberId;
 use App\Domain\Search\ValueObject\AttributeId as SearchAttributeId;
 use App\Domain\Search\ValueObject\CategoryId as SearchCategoryId;
@@ -65,7 +67,9 @@ final class UuidIdShapeTest extends TestCase
         yield 'Listing EnquiryId vs BuyerId' => [EnquiryId::class, BuyerId::class];
         yield 'Listing BuyerId vs Notification SearchAlertId' => [BuyerId::class, SearchAlertId::class];
         yield 'Notification SearchAlertId vs SubscriberId' => [SearchAlertId::class, SubscriberId::class];
-        yield 'Notification SubscriberId vs Identity UserId (closes the ring)' => [SubscriberId::class, UserId::class];
+        yield 'Notification SubscriberId vs Notification ListingId' => [SubscriberId::class, NotificationListingId::class];
+        yield 'Notification ListingId vs Notification SellerId' => [NotificationListingId::class, NotificationSellerId::class];
+        yield 'Notification SellerId vs Identity UserId (closes the ring)' => [NotificationSellerId::class, UserId::class];
     }
 
     /**

@@ -1,4 +1,4 @@
-# Messenger carries exactly one kind of message today: outgoing mail.
+# Messenger carries two kinds of message: outgoing mail, and search-alert matching (ADR-0034).
 #
 # WHY MAIL IS ASYNCHRONOUS AND EVENTS ARE NOT (ADR-0010). Two orthogonal questions were answered
 # together, because answering them separately produces an incoherent design. Domain events stay on
@@ -56,6 +56,14 @@ framework:
             # nothing about transports.
             'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
 
+            # Search-alert matching (ADR-0034 d.1, d.9): `ListingPublished`'s listener only enqueues
+            # this, so a publish costs one INSERT whatever the number of alerts; the worker matches
+            # with Messenger's retries. Its handler queues mail inside a claim's transaction, atomic
+            # only because this transport is `doctrine://default` (ADR-0010 2026-12-02 amendment).
+            # A stopped `messenger-worker` now delays alerts as well as mail. Renaming the class
+            # strands every message already queued.
+            'App\Application\Notification\Command\MatchSearchAlerts': async
+
 when@test:
     framework:
         messenger:
@@ -69,3 +77,7 @@ when@test:
                 # rows into `messenger_messages` that no test ever drains, so every mail assertion
                 # would fail on a system that is working correctly.
                 'Symfony\Component\Mailer\Messenger\SendEmailMessage': sync
+
+                # Same reason: no worker in tests. The match then runs inline, after the publish's
+                # commit, so a functional test sees the alert mail (ADR-0034 d.9).
+                'App\Application\Notification\Command\MatchSearchAlerts': sync

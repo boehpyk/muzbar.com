@@ -307,7 +307,8 @@ refactor away from being a second, undocumented retention policy.
 
 **Tables that hold a person's rows by id, with no FK** (the ADR-0009 amendments) — erasure must cover
 each: the two challenge tables (above), `listing_seller_profile` (by `seller_id`), `listing_enquiry`
-(by `seller_id` **or** `buyer_id`) and `notification_search_alert` (by `subscriber_id`). A new
+(by `seller_id` **or** `buyer_id`), `notification_search_alert` (by `subscriber_id`) and
+`notification_alert_notice` (by `subscriber_id`). A new
 per-person table adds its line here.
 
 ## Sentry (runbook)
@@ -981,6 +982,42 @@ second tracker or cookies re-opens the no-consent-banner reasoning in ADR-0003's
   by recreating the volume if it ever matters.
 - **A new page under `base.html.twig` that puts a token in its URL**, or a custom error page, starts
   being tracked. Empty its `analytics` block.
+
+## Notification: search-alert mail (`search-alert-match`)
+
+[ADR-0034](./adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md).
+Publishing a listing enqueues one `MatchSearchAlerts` on `async`; `messenger-worker` matches it
+against every alert and queues one mail per member it newly tells. So **a stopped worker now delays
+alerts as well as mail** — `jobs.messenger` already watches the queue they share.
+
+**Deploy: migrate before or with the code.** Migration `Version20261204120000` creates
+`notification_alert_notice` (the "already told" ledger, unmapped). Without it every match run fails
+into `failed`; publishing itself is unaffected (the listener only enqueues).
+
+```bash
+# Was a member told about a listing? (ids only — map a subscriber_id with dbal:run-sql on identity_user)
+make console cmd="dbal:run-sql 'SELECT subscriber_id, listing_id, noticed_at FROM notification_alert_notice ORDER BY noticed_at DESC LIMIT 20'"
+# A match that kept failing (AlertsNotNotified, ids only) — after fixing the cause:
+make console cmd="messenger:failed:show"
+make console cmd="messenger:failed:retry"   # safe: members already told are skipped (N-11)
+```
+
+- **The `error` line "Could not enqueue search-alert matching"** (Sentry) names a `listing_id` and
+  `seller_id` whose match never ran. There is no re-run command (ADR-0034, Q9); the listing is still
+  on `/browse`. If it ever fires, that is the trigger to build `muzbar:notification:match-alerts`.
+- **Rotating `APP_SECRET` kills every unsubscribe link already mailed** (the token is an HMAC under
+  `kernel.secret`). Members can still cancel on `/alerts`. Rotate only when the secret is compromised,
+  and expect a wave of 404s on `/unsubscribe/alert/…` in the access log.
+- **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job,
+  proved at item 15's gate.
+
+### Hand-check after deploy (owner, once)
+
+1. Save an alert as member A for a search with a category; as member B publish a matching listing.
+2. Within a worker poll the mail reaches A. Its raw source shows `List-Unsubscribe: <https://muzbar.com/unsubscribe/alert/…>`
+   and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, no `Reply-To`, nothing about B.
+3. Open the unsubscribe link: one button, the alert still on `/alerts`. Press it: gone.
+4. `curl -s -o /dev/null -w '%{http_code}' -X POST '<the same link>'` with no cookie → `200`.
 
 ## Secrets & configuration
 

@@ -222,3 +222,18 @@ Recorded by the `listing-renewal-reminder` slice ([ADR-0032](./0032-renewal-remi
    site too.
 3. **Nothing changes in `test`**, where `SendEmailMessage` is `sync`: the mail is "sent" inside the
    transaction, which is exactly the off-PostgreSQL case — so the ordering is what the suite exercises.
+
+## Amendment, 2026-12-04 — the outbox trigger met by its own named example, and declined again; a second message kind on `async`
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **The trigger fired.** `ListingPublished` gained a listener whose consequence is a search-alert
+   mail — the example this ADR named. Re-evaluated and **declined** (ADR-0034 d.2): the commit →
+   enqueue window is in-process with no I/O but the enqueue; an enqueue failure is an `error` with
+   both ids → Sentry; after the enqueue everything is durable; a lost notice is compensable by the
+   member (the listing is on `/browse`). Re-opened by a paid alert tier.
+2. **`MatchSearchAlerts` is the second message kind on `async`**, routed `sync` under `when@test`
+   for the `SendEmailMessage` reason. Its handler queues mail inside a claim's transaction and relies
+   on the 2026-12-02 amendment's point 1 — the call site says so.
+3. **A stopped `messenger-worker` now delays alerts as well as mail**; `jobs.messenger` already
+   watches the queue they share.
