@@ -40,7 +40,7 @@
 
 ## Tests (qa)
 
-- [ ] **T5: `SeedSearchBenchmarkTest` — expired** — AC-1, AC-2 (savepoint), AC-3 (`--listings=60
+- [x] **T5: `SeedSearchBenchmarkTest` — expired** — AC-1, AC-2 (savepoint), AC-3 (`--listings=60
       --expired=60`), AC-4, AC-5 (success and "not empty" exits). Group seeds as the file already does.
 - [ ] **T6: `MailCheckCommandTest`** — AC-11, AC-12, AC-13 (row counts + constructor reflection).
 - [ ] **T7: Bite proof** — AC-20 (a)–(h) one at a time, record red/green in the commit message;
