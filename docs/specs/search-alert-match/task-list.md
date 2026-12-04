@@ -58,7 +58,7 @@
       {txt,html}.twig` + the two `List-Unsubscribe` headers; `services.yaml` alias.
 - [x] **T13:** `messenger.yaml` routing (`async`; `when@test` `sync`) + `services.yaml`
       `messenger.message_handler` tag on `MatchSearchAlertsHandler`.
-- [ ] **T14:** `MatchAlertsOnListingPublished` listener (D1; the Q9 `ponytail:`);
+- [x] **T14:** `MatchAlertsOnListingPublished` listener (D1; the Q9 `ponytail:`);
       `ListingPublished` docblock updated (D2).
 - [x] **T15:** *(committed with T11 — the link generator needs its route)* `UnsubscribeController` (GET button page, POST delete, one 404, no CSRF, no
       `requirements`) + `notification/unsubscribe.html.twig` (analytics emptied, noindex,

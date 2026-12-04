@@ -14,8 +14,9 @@ use App\Domain\Shared\Event\DomainEvent;
  * "publish again" after a withdraw too (it means "became public", which is what Phase 2's alert
  * matching wants). Never on a no-op publish.
  *
- * Shipped with no listener, ADR-0008's `UserRegistered` precedent: the payload is designed as a
- * fact before a consumer can bend it into its own shape.
+ * Shipped with no listener, ADR-0008's `UserRegistered` precedent: the payload was designed as a
+ * fact before a consumer could bend it into its own shape. Its first listener is Notification's
+ * `MatchAlertsOnListingPublished` (ADR-0034), which only enqueues.
  *
  * WHAT THE PAYLOAD DELIBERATELY OMITS. Ids and the instant only — no title, price or values. A
  * listener (Notification, Phase 2) reads the committed row; a snapshot here would be a second copy
@@ -24,7 +25,9 @@ use App\Domain\Shared\Event\DomainEvent;
  * Dispatched **after the transaction that saved it commits**, not merely after `save()`: Listing
  * saves inside `Categories::holdSteady()`'s transaction, so the handler releases events inside the
  * closure and dispatches them once it has returned (plan D5) — a listener never sees a publish that
- * rolled back. A crash between commit and dispatch loses the event; accepted while nothing listens.
+ * rolled back. A crash between commit and dispatch loses the event — accepted with its first
+ * listener, which only enqueues (ADR-0034 d.2): no member is told, and the listing is still on
+ * `/browse`.
  */
 final readonly class ListingPublished implements DomainEvent
 {
