@@ -45,7 +45,7 @@
 ## Infrastructure
 - [x] **T7:** `PostgresSearch::hit()` on `matching()` with `TextMatch::Exact`, row mapper shared with
       `search()`.
-- [ ] **T8:** `SearchCriteriaForNotification` — extract private `resolve()`; `keptOf()` unchanged in
+- [x] **T8:** `SearchCriteriaForNotification` — extract private `resolve()`; `keptOf()` unchanged in
       behaviour (its suite green untouched); `matching()` → `hit()` → `MatchedListing`; the D3
       `ponytail:`.
 - [x] **T9:** *(committed with T3 — an interface method lands with its adapter so every commit is green; likewise T4 with T7, and `SearchCriteria::matching()` with T8)* `DoctrineSearchAlertRepository::all()`.
