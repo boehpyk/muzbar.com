@@ -29,7 +29,7 @@
 ## Domain
 - [x] **T1:** Notification `ListingId`, `SellerId` (`UuidIdShape`) + `InvalidListingId`,
       `InvalidSellerId`; add both to `UuidIdShapeTest`'s ring.
-- [ ] **T2:** `MatchedListing` VO; `SearchAlert::isOwnListing(SellerId)` (N-10) + docblock N-7's
+- [x] **T2:** `MatchedListing` VO; `SearchAlert::isOwnListing(SellerId)` (N-10) + docblock N-7's
       second door, N-9, N-10, N-11.
 - [ ] **T3:** Ports — `SearchCriteria::matching()`, `SearchAlertRepository::all()`, new
       `AlertNotices` (`once()`), new `Subscribers` (`tell()`), each docblock stating its contract
