@@ -8,6 +8,7 @@ use App\Domain\Search\ValueObject\CategoryId;
 use App\Domain\Search\ValueObject\FacetedQuery;
 use App\Domain\Search\ValueObject\FacetSchema;
 use App\Domain\Search\ValueObject\FilterRequest;
+use App\Domain\Search\ValueObject\ListingHit;
 use App\Domain\Search\ValueObject\SearchResult;
 
 /**
@@ -54,4 +55,17 @@ interface SearchPort
      *   never a ranking.
      */
     public function search(FacetedQuery $query): SearchResult;
+
+    /**
+     * **S-20 — one listing against one query:** `$listingId`'s hit — the values a results page shows
+     * for it — **iff** it satisfies the one matching fragment that `search()` uses (S-1, S-2, S-6,
+     * S-11, S-13, S-17, S-19: published, live, in the subtree, every selection and the price filter),
+     * with the **exact** text match. **S-18's fallback never applies**: it exists so a page is not
+     * empty; for one listing it would mean "fuzzy-match every non-match". `null` otherwise. One
+     * statement.
+     *
+     * `$listingId` is a UUID the caller already holds as a validated id; Search has no `ListingId`
+     * and does not gain one (the hit's id is a string too).
+     */
+    public function hit(FacetedQuery $query, string $listingId): ?ListingHit;
 }

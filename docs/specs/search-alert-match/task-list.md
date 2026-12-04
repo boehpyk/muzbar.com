@@ -34,7 +34,7 @@
 - [x] **T3:** Ports — `SearchCriteria::matching()`, `SearchAlertRepository::all()`, new
       `AlertNotices` (`once()`), new `Subscribers` (`tell()`), each docblock stating its contract
       (plan *Interface boundary*).
-- [ ] **T4:** Search — `SearchPort::hit()` with S-20 in the docblock.
+- [x] **T4:** Search — `SearchPort::hit()` with S-20 in the docblock.
 
 ## Application
 - [ ] **T5:** `MatchSearchAlerts` + `AlertsNotNotified` + `MatchSearchAlertsHandler` (D8: N-10 → N-9 →
@@ -43,7 +43,7 @@
       verified the link).
 
 ## Infrastructure
-- [ ] **T7:** `PostgresSearch::hit()` on `matching()` with `TextMatch::Exact`, row mapper shared with
+- [x] **T7:** `PostgresSearch::hit()` on `matching()` with `TextMatch::Exact`, row mapper shared with
       `search()`.
 - [ ] **T8:** `SearchCriteriaForNotification` — extract private `resolve()`; `keptOf()` unchanged in
       behaviour (its suite green untouched); `matching()` → `hit()` → `MatchedListing`; the D3
