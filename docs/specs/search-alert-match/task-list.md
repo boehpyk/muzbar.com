@@ -49,7 +49,7 @@
       behaviour (its suite green untouched); `matching()` → `hit()` → `MatchedListing`; the D3
       `ponytail:`.
 - [x] **T9:** *(committed with T3 — an interface method lands with its adapter so every commit is green; likewise T4 with T7, and `SearchCriteria::matching()` with T8)* `DoctrineSearchAlertRepository::all()`.
-- [ ] **T10:** Migration `notification_alert_notice` (hand-written) + `schema_filter`;
+- [x] **T10:** Migration `notification_alert_notice` (hand-written) + `schema_filter`;
       `DbalAlertNotices` (transactional, `ON CONFLICT`, `rowCount() === 1`, ADR-0032/ADR-0010 comment,
       retention `ponytail:`); `services.yaml` alias. Migrate dev + test; `make migration.make` empty.
 - [ ] **T11:** `UnsubscribeLinks` (`tokenFor`, `urlFor`, `isValid` with `hash_equals`,

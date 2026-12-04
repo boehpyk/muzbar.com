@@ -50,6 +50,7 @@ services:
     App\Domain\Listing\Port\SellerProfileRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineSellerProfileRepository'
     App\Domain\Listing\Port\EnquiryRepository: '@App\Infrastructure\Listing\Persistence\Doctrine\DoctrineEnquiryRepository'
     App\Domain\Notification\Port\SearchAlertRepository: '@App\Infrastructure\Notification\Persistence\Doctrine\DoctrineSearchAlertRepository'
+    App\Domain\Notification\Port\AlertNotices: '@App\Infrastructure\Notification\Persistence\Dbal\DbalAlertNotices'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
     # port is implemented in Catalog's Infrastructure.
     App\Domain\Listing\Port\Categories: '@App\Infrastructure\Catalog\Integration\CategoriesForListing'
