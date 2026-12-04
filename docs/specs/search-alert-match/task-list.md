@@ -70,7 +70,7 @@
 - [x] **T17:** `SearchHitTest` (AC-1, AC-2).
 - [x] **T18:** `AlertMatchTest` (AC-7…AC-13, AC-16).
 - [x] **T19:** `AlertMailTest` (AC-17, AC-18).
-- [ ] **T20:** `UnsubscribeTest` (AC-20…AC-23).
+- [x] **T20:** `UnsubscribeTest` (AC-20…AC-23).
 - [ ] **T21:** `AlertNoticeSchemaTest` (AC-24), `MessengerRoutingTest` (AC-15), isolation scans
       (AC-25).
 - [ ] **T22:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message.
