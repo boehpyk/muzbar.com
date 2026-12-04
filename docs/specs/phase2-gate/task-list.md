@@ -34,7 +34,7 @@
       `RemindRenewalsCommandTest` green, unmodified (AC-14).
 - [x] **T3: Extract `SubscribersForNotification::compose()`** — same, headers included;
       `AlertMailTest` and `AlertMatchTest` green, unmodified (AC-14).
-- [ ] **T4: `muzbar:ops:mail-check <address>`** — `Infrastructure/Shared/Observability/MailCheckCommand.php`
+- [x] **T4: `muzbar:ops:mail-check <address>`** — `Infrastructure/Shared/Observability/MailCheckCommand.php`
       (plan D5): `Email::fromString()` → exit 2 on refusal; compose both with the fixed content;
       `MailerInterface::send()` × 2; one output line; no logger, no repository.
 
