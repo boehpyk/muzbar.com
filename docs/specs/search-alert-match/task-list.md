@@ -27,7 +27,7 @@
       ADR-0031, ADR-0033 (plan Risk 7). No code.
 
 ## Domain
-- [ ] **T1:** Notification `ListingId`, `SellerId` (`UuidIdShape`) + `InvalidListingId`,
+- [x] **T1:** Notification `ListingId`, `SellerId` (`UuidIdShape`) + `InvalidListingId`,
       `InvalidSellerId`; add both to `UuidIdShapeTest`'s ring.
 - [ ] **T2:** `MatchedListing` VO; `SearchAlert::isOwnListing(SellerId)` (N-10) + docblock N-7's
       second door, N-9, N-10, N-11.
