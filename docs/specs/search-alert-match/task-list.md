@@ -56,7 +56,7 @@
       `%kernel.secret%`).
 - [x] **T12:** `SubscribersForNotification` (Identity Integration) + `email/search_alert_match.
       {txt,html}.twig` + the two `List-Unsubscribe` headers; `services.yaml` alias.
-- [ ] **T13:** `messenger.yaml` routing (`async`; `when@test` `sync`) + `services.yaml`
+- [x] **T13:** `messenger.yaml` routing (`async`; `when@test` `sync`) + `services.yaml`
       `messenger.message_handler` tag on `MatchSearchAlertsHandler`.
 - [ ] **T14:** `MatchAlertsOnListingPublished` listener (D1; the Q9 `ponytail:`);
       `ListingPublished` docblock updated (D2).

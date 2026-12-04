@@ -69,6 +69,11 @@ services:
     # parse → schema → resolve → surviving-query path as the browse page.
     App\Domain\Notification\Port\SearchCriteria: '@App\Infrastructure\Search\Integration\SearchCriteriaForNotification'
 
+    # A Messenger handler without Symfony in Application (ADR-0034 d.8): the tag registers it on the
+    # default bus; `handles` is inferred from `__invoke`'s parameter type (`MatchSearchAlerts`).
+    App\Application\Notification\Handler\MatchSearchAlertsHandler:
+        tags: [messenger.message_handler]
+
     # Its own slugger instance: no `&` -> `and` symbol map and no request-locale dependence, so a
     # name always derives the same slug (AC-25: "Bass & Guitars" -> bass-guitars).
     App\Infrastructure\Catalog\Form\CategorySlugDeriver:
