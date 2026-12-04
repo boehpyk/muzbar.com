@@ -9,6 +9,7 @@ use App\Domain\Identity\ValueObject\UserId;
 use App\Domain\Notification\Entity\SearchAlert;
 use App\Domain\Notification\Port\Subscribers;
 use App\Domain\Notification\ValueObject\MatchedListing;
+use App\Domain\Notification\ValueObject\SearchAlertId;
 // Notification owns the link's signature; never copy the HMAC here (ADR-0034 d.10).
 use App\Infrastructure\Notification\Http\UnsubscribeLinks;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -50,10 +51,22 @@ final readonly class SubscribersForNotification implements Subscribers
         $address = $this->users->findById(UserId::fromString($subscriberId))?->email()
             ?? throw new \RuntimeException(\sprintf('Cannot tell alert %s about listing %s: no account %s.', $alert->id()->toString(), $listing->id->toString(), $subscriberId));
 
-        $unsubscribeUrl = $this->unsubscribeLinks->urlFor($alert->id());
+        $this->mailer->send($this->compose($address->toString(), $alert->id(), $alert->criteria()->toQuery(), $listing));
+    }
+
+    /**
+     * The alert mail, addressed to `$to`, headers included. `tell()` and the operator's mail check
+     * (`muzbar:ops:mail-check`, phase2-gate plan D5) are its only callers — never build this mail
+     * anywhere else, or the check proves a copy.
+     *
+     * @param array<string, mixed> $searchQuery the alert's browse parameters (`AlertCriteria::toQuery()`)
+     */
+    public function compose(string $to, SearchAlertId $alert, array $searchQuery, MatchedListing $listing): TemplatedEmail
+    {
+        $unsubscribeUrl = $this->unsubscribeLinks->urlFor($alert);
 
         $email = (new TemplatedEmail())
-            ->to($address->toString())
+            ->to($to)
             ->subject(\sprintf('New on muzbar: “%s”', $listing->title))
             ->textTemplate('email/search_alert_match.txt.twig')
             ->htmlTemplate('email/search_alert_match.html.twig')
@@ -62,7 +75,7 @@ final readonly class SubscribersForNotification implements Subscribers
                 'price' => $listing->price,
                 'currency' => $listing->currency,
                 'listingUrl' => $this->urls->generate('app_listing_show', ['id' => $listing->id->toString()], UrlGeneratorInterface::ABSOLUTE_URL),
-                'searchUrl' => $this->urls->generate('app_browse', $alert->criteria()->toQuery(), UrlGeneratorInterface::ABSOLUTE_URL),
+                'searchUrl' => $this->urls->generate('app_browse', $searchQuery, UrlGeneratorInterface::ABSOLUTE_URL),
                 'alertsUrl' => $this->urls->generate('app_alerts', [], UrlGeneratorInterface::ABSOLUTE_URL),
                 'unsubscribeUrl' => $unsubscribeUrl,
             ]);
@@ -71,6 +84,6 @@ final readonly class SubscribersForNotification implements Subscribers
             ->addTextHeader('List-Unsubscribe', '<'.$unsubscribeUrl.'>')
             ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
 
-        $this->mailer->send($email);
+        return $email;
     }
 }
