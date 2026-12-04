@@ -127,7 +127,9 @@ final readonly class DoctrineSearchAlertRepository implements SearchAlertReposit
     {
         // ponytail: no category pre-filter and no paging — every alert is evaluated on every publish
         // (≤ 5 statements each, in the worker). Pre-filter by the listing's lineage and page by id
-        // keyset at ~10 k alerts.
+        // keyset at ~10 k alerts. Also: one row that no longer parses (a currency dropped from the
+        // allow-list, a browse-URL shape change) throws here, before the handler's per-alert isolation
+        // starts, so it stops alert mail for everyone — hydrate per row inside the loop if that bites.
         /** @var list<SearchAlert> $alerts */
         $alerts = $this->entityManager->createQueryBuilder()
             ->select('a')

@@ -9,6 +9,7 @@ use App\Domain\Identity\ValueObject\UserId;
 use App\Domain\Notification\Entity\SearchAlert;
 use App\Domain\Notification\Port\Subscribers;
 use App\Domain\Notification\ValueObject\MatchedListing;
+// Notification owns the link's signature; never copy the HMAC here (ADR-0034 d.10).
 use App\Infrastructure\Notification\Http\UnsubscribeLinks;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;

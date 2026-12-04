@@ -10,6 +10,10 @@ use App\Domain\Notification\ValueObject\ListingId;
  * Some alerts of one match run failed (ADR-0034 d.8). Thrown **after** every alert was tried, so
  * Messenger retries the message (claimed members are skipped by N-11) and, once retries are
  * exhausted, logs it at `critical` → Sentry. **Ids only** — never an address or criteria.
+ *
+ * "Ids only" covers this message, **not `previous`**: the first failure travels unchanged and Sentry
+ * receives the whole chain, so a future adapter whose exception names an address is caught only by
+ * `SentryEventScrubber`. Adapters' exceptions must stay id-only too.
  */
 final class AlertsNotNotified extends \RuntimeException
 {

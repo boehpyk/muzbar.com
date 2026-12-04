@@ -88,7 +88,7 @@
       "a token that must not be a challenge").
 
 ## Verify
-- [ ] **T24:** `/verify` → reviewer PASS, AC-1…AC-27 checked, `make test` twice, CI-mode run green,
+- [x] **T24:** `/verify` → reviewer PASS, AC-1…AC-27 checked, `make test` twice, CI-mode run green,
       the AC-27 hand-checks with the real worker and Mailpit.
 
 ## Deferred — not this slice

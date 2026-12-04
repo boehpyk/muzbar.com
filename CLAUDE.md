@@ -352,7 +352,7 @@ Docker Compose · Traefik · Nginx.
 > part was tried **beside a good one** (alone, N-3's empty-criteria refusal hid it). 3216 tests.
 > [ADR-0033](./docs/adr/0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)
 > + ADR-0009/0012/0015/0019/0022/0023/0028 amendments.
-> `search-alert-match` (2026-12-04) — Phase 2 item 14 of 15: alerts fire. **`ListingPublished`'s first
+> `search-alert-match` (2026-12-04, **passed `/verify` 2026-12-04 first time** — 2 MINORs answered in comments: `all()` hydrating every row before the per-alert isolation starts, and `AlertsNotNotified`'s `previous` sitting outside "ids only"; AC-27 hand-checks green with the real worker and Mailpit) — Phase 2 item 14 of 15: alerts fire. **`ListingPublished`'s first
 > listener only enqueues** (`MatchAlertsOnListingPublished` → one `MatchSearchAlerts` on `async`;
 > catches all, logs ids). **The outbox trigger fired on its own named example and was declined again**
 > — in-process window, Sentry on enqueue failure, a lost notice is on `/browse` anyway (ADR-0034 d.2).
