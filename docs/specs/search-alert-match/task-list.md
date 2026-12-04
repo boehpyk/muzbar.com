@@ -67,7 +67,7 @@
 ## Tests (qa)
 - [x] **T16:** Domain/unit — `SearchAlertTest` (AC-4), ring (AC-3), `MatchSearchAlertsHandlerTest`
       (AC-5, AC-6), `UnsubscribeLinksTest` (AC-19), `MatchAlertsOnListingPublishedTest` (AC-14).
-- [ ] **T17:** `SearchHitTest` (AC-1, AC-2).
+- [x] **T17:** `SearchHitTest` (AC-1, AC-2).
 - [ ] **T18:** `AlertMatchTest` (AC-7…AC-13, AC-16).
 - [ ] **T19:** `AlertMailTest` (AC-17, AC-18).
 - [ ] **T20:** `UnsubscribeTest` (AC-20…AC-23).
