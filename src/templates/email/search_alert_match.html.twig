@@ -1,0 +1,25 @@
+{# The HTML alternative of `search_alert_match.txt.twig` (ADR-0034 d.7). No image, no seller data. #}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>New on muzbar: “{{ title }}”</title>
+    </head>
+    <body style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.5; color: #222;">
+        <p>A listing matching one of your saved searches was just published:</p>
+
+        <h1 style="font-size: 20px;">{{ title }}</h1>
+        <p><strong>{{ price }} {{ currency }}</strong></p>
+
+        <p><a href="{{ listingUrl }}">View the listing</a></p>
+        <p><a href="{{ searchUrl }}">See your search</a></p>
+        <p><a href="{{ alertsUrl }}">Manage your alerts</a></p>
+
+        <hr>
+
+        <p style="color: #666; font-size: 13px;">
+            You get this email because you saved this search on muzbar.
+            <a href="{{ unsubscribeUrl }}">Stop these emails</a>
+        </p>
+    </body>
+</html>

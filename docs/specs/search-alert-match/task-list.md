@@ -54,7 +54,7 @@
       retention `ponytail:`); `services.yaml` alias. Migrate dev + test; `make migration.make` empty.
 - [x] **T11:** `UnsubscribeLinks` (`tokenFor`, `urlFor`, `isValid` with `hash_equals`,
       `%kernel.secret%`).
-- [ ] **T12:** `SubscribersForNotification` (Identity Integration) + `email/search_alert_match.
+- [x] **T12:** `SubscribersForNotification` (Identity Integration) + `email/search_alert_match.
       {txt,html}.twig` + the two `List-Unsubscribe` headers; `services.yaml` alias.
 - [ ] **T13:** `messenger.yaml` routing (`async`; `when@test` `sync`) + `services.yaml`
       `messenger.message_handler` tag on `MatchSearchAlertsHandler`.

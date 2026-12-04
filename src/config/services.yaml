@@ -59,6 +59,8 @@ services:
     App\Domain\Listing\Port\Relay: '@App\Infrastructure\Identity\Integration\RelayForListing'
     # Same reason (ADR-0032): the renewal reminder's one fact from outside Listing is the seller's address.
     App\Domain\Listing\Port\RenewalReminders: '@App\Infrastructure\Identity\Integration\RenewalRemindersForListing'
+    # And again (ADR-0034 d.7): Notification's `Subscribers` delivers the alert mail; the address is Identity's.
+    App\Domain\Notification\Port\Subscribers: '@App\Infrastructure\Identity\Integration\SubscribersForNotification'
     App\Domain\Catalog\Port\CategoryUsage: '@App\Infrastructure\Listing\Integration\ListingCategoryUsage'
     App\Domain\Catalog\Port\AttributeUsage: '@App\Infrastructure\Listing\Integration\ListingAttributeUsage'
     # A read-only projection over Catalog's and Listing's tables (ADR-0023).
