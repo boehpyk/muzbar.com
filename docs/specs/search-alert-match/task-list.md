@@ -31,7 +31,7 @@
       `InvalidSellerId`; add both to `UuidIdShapeTest`'s ring.
 - [x] **T2:** `MatchedListing` VO; `SearchAlert::isOwnListing(SellerId)` (N-10) + docblock N-7's
       second door, N-9, N-10, N-11.
-- [ ] **T3:** Ports — `SearchCriteria::matching()`, `SearchAlertRepository::all()`, new
+- [x] **T3:** Ports — `SearchCriteria::matching()`, `SearchAlertRepository::all()`, new
       `AlertNotices` (`once()`), new `Subscribers` (`tell()`), each docblock stating its contract
       (plan *Interface boundary*).
 - [ ] **T4:** Search — `SearchPort::hit()` with S-20 in the docblock.
@@ -48,7 +48,7 @@
 - [ ] **T8:** `SearchCriteriaForNotification` — extract private `resolve()`; `keptOf()` unchanged in
       behaviour (its suite green untouched); `matching()` → `hit()` → `MatchedListing`; the D3
       `ponytail:`.
-- [ ] **T9:** `DoctrineSearchAlertRepository::all()`.
+- [x] **T9:** *(committed with T3 — an interface method lands with its adapter so every commit is green; likewise T4 with T7, and `SearchCriteria::matching()` with T8)* `DoctrineSearchAlertRepository::all()`.
 - [ ] **T10:** Migration `notification_alert_notice` (hand-written) + `schema_filter`;
       `DbalAlertNotices` (transactional, `ON CONFLICT`, `rowCount() === 1`, ADR-0032/ADR-0010 comment,
       retention `ponytail:`); `services.yaml` alias. Migrate dev + test; `make migration.make` empty.

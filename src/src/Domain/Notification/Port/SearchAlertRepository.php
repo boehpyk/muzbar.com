@@ -48,4 +48,12 @@ interface SearchAlertRepository
      * @return list<SearchAlert>
      */
     public function ownedBy(SubscriberId $subscriber): array;
+
+    /**
+     * Every alert, oldest first (`created_at`, then id), in one statement — what a match run walks
+     * (ADR-0034 d.8).
+     *
+     * @return list<SearchAlert>
+     */
+    public function all(): array;
 }

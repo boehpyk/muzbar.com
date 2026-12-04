@@ -122,4 +122,21 @@ final readonly class DoctrineSearchAlertRepository implements SearchAlertReposit
 
         return $alerts;
     }
+
+    public function all(): array
+    {
+        // ponytail: no category pre-filter and no paging — every alert is evaluated on every publish
+        // (≤ 5 statements each, in the worker). Pre-filter by the listing's lineage and page by id
+        // keyset at ~10 k alerts.
+        /** @var list<SearchAlert> $alerts */
+        $alerts = $this->entityManager->createQueryBuilder()
+            ->select('a')
+            ->from(SearchAlert::class, 'a')
+            ->orderBy('a.createdAt', 'ASC')
+            ->addOrderBy('a.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $alerts;
+    }
 }
