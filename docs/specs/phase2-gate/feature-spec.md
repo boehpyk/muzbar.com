@@ -128,7 +128,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### A. Expired rows in the seed (code)
 
-- [ ] **AC-1 (expired, lawfully)** — `muzbar:search:seed-benchmark --listings=60 --expired=12
+- [x] **AC-1 (expired, lawfully)** — `muzbar:search:seed-benchmark --listings=60 --expired=12
       --seed=7` into an empty `muzbar_test` (DAMA) exits 0 and leaves **72** `published` listings, of
       which exactly **12** have `expires_at < now` (expired) and **60** have `expires_at >= now`
       (live); drafts **6**, withdrawn **3** (unchanged). Every expired listing has
@@ -136,19 +136,19 @@ budget and the mail path hold — or with the numbers that say exactly which one
       `expires_at = published_at + 30 days` (L-29, set by `publish()`, not by the seeder). Each has
       values and a `search_listing_text` row like a live one (they went through the same handlers
       and trigger).
-- [ ] **AC-2 (the live seed is unchanged)** — With the same `--seed`, the count maps the determinism
+- [x] **AC-2 (the live seed is unchanged)** — With the same `--seed`, the count maps the determinism
       test reads (per category, option label, currency), **restricted to live, draft and withdrawn
       listings**, are identical for `--expired=0` and `--expired=12` (savepoint technique of
       `testTheSameSeedGivesTheSameCountsPerCategoryOptionLabelAndCurrency`). Expired rows are drawn
       **after** every other row, so `--seed=1 --expired=0` reproduces the 2026-11-28 seed.
-- [ ] **AC-3 (invisible, and not in the scenarios)** — After `--listings=60 --expired=60`: `GET
+- [x] **AC-3 (invisible, and not in the scenarios)** — After `--listings=60 --expired=60`: `GET
       /browse` reports **60** results; every scenario URL the seeder printed answers 200 with ≥ 1
       `li.search-hit` and keeps its selections (the existing scenario test, run with this seed).
       Scenario URLs are built from live listings only.
-- [ ] **AC-4 (input contract)** — `--expired` accepts an integer 0…1 000 000; `--expired=lots`,
+- [x] **AC-4 (input contract)** — `--expired` accepts an integer 0…1 000 000; `--expired=lots`,
       `--expired=-1` and `--expired=1000001` exit **1**, name `--expired` on stderr, and write
       nothing (row counts all 0). Omitted = 0.
-- [ ] **AC-5 (the clock comes back)** — After the command returns — on success **and** when it
+- [x] **AC-5 (the clock comes back)** — After the command returns — on success **and** when it
       fails part-way (e.g. the "not empty" refusal after a first seed) — the `Clock` port's `now()`
       is within 5 s of real time. The seeder still holds no SQL and names no table
       (`SeedSearchBenchmarkCommandTest::testTheSeederContainsNoSqlAndNamesNoTable`, unmodified).
@@ -179,7 +179,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### C. The mail check (code)
 
-- [ ] **AC-11 (two mails, the production ones)** — `muzbar:ops:mail-check owner@example.com` exits 0
+- [x] **AC-11 (two mails, the production ones)** — `muzbar:ops:mail-check owner@example.com` exits 0
       and sends exactly **two** mails, both `To:` that address only, neither with `Reply-To`, `Cc` or
       `Bcc`:
       - **renewal** — subject `Your listing “<title>” expires on <date>` with `<date>` = the `Clock`'s
@@ -190,10 +190,10 @@ budget and the mail path hold — or with the numbers that say exactly which one
         and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
       Both are composed by the **same method** the production adapter calls (plan D5), with the
       fixed content of plan D5. Output names the two kinds and says the worker sends them.
-- [ ] **AC-12 (input contract)** — An address Identity's `Email` refuses (`not-an-address`, one with
-      a newline, an empty string) exits **2** with one line on stderr and sends **no** mail. A
+- [x] **AC-12 (input contract)** — An address Identity's `Email` refuses (`not-an-address`, one with
+      an embedded newline, an empty string) exits **2** with one line on stderr and sends **no** mail. A
       missing argument is Symfony's usage error.
-- [ ] **AC-13 (writes nothing, reads no one)** — The command injects no repository, `Connection` or
+- [x] **AC-13 (writes nothing, reads no one)** — The command injects no repository, `Connection` or
       `EntityManager`; a run changes no row in any table (row-count snapshot before/after, test env).
       It logs nothing (the address must never reach a log line — ADR-0013).
 - [ ] **AC-14 (production mails unchanged)** — `RenewalReminderMailTest`, `RemindRenewalsCommandTest`,
