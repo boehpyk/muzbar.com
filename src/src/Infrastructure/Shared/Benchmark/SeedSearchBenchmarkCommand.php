@@ -19,6 +19,8 @@ use App\Domain\Search\ValueObject\FacetedQuery;
 use App\Infrastructure\Catalog\Persistence\Doctrine\DbalAttributeSchema;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -35,6 +37,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  * listing is complete, and the text table is filled by its trigger — the data is lawful by
  * construction. The class holds no SQL and names no table (AC-2); option ids are read back through
  * Catalog's admin read model, the way the sell form reads them.
+ *
+ * `--expired=E` adds E listings published 31–365 days ago (phase2-gate plan D2, D3): drawn **after**
+ * every other row, so `--expired=0` reproduces the earlier seed exactly, and never in a scenario.
  *
  * Deterministic for a given `--seed` (`mt_srand` + `mt_rand` only, AC-4); ids differ (UUIDv7).
  * Not idempotent: a second run is refused by C-3 on the first root, reported as "not empty".
@@ -134,6 +139,7 @@ final class SeedSearchBenchmarkCommand extends Command
     {
         $this
             ->addOption('listings', null, InputOption::VALUE_REQUIRED, 'Published listings (plus N/10 drafts, N/20 withdrawn)', '10000')
+            ->addOption('expired', null, InputOption::VALUE_REQUIRED, 'Extra listings published 31–365 days ago, so expired (drawn after all others)', '0')
             ->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Random seed', '1');
     }
 
@@ -142,9 +148,10 @@ final class SeedSearchBenchmarkCommand extends Command
         $log = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
 
         $listings = filter_var($input->getOption('listings'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1_000_000]]);
+        $expired = filter_var($input->getOption('expired'), \FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 1_000_000]]);
         $seed = filter_var($input->getOption('seed'), \FILTER_VALIDATE_INT);
-        if (false === $listings || false === $seed) {
-            $log->writeln('<error>--listings must be an integer 1…1000000 and --seed an integer.</error>');
+        if (false === $listings || false === $expired || false === $seed) {
+            $log->writeln('<error>--listings must be an integer 1…1000000, --expired an integer 0…1000000 and --seed an integer.</error>');
 
             return Command::FAILURE;
         }
@@ -158,6 +165,9 @@ final class SeedSearchBenchmarkCommand extends Command
 
         mt_srand($seed);
         $started = hrtime(true);
+        $previousClock = Clock::get();
+        // The real "now" before any write: expired listings are published 31–365 days before it.
+        $seedStart = \DateTimeImmutable::createFromInterface($previousClock->now());
 
         $tree = $this->seedCatalog();
         if (null === $tree) {
@@ -168,8 +178,18 @@ final class SeedSearchBenchmarkCommand extends Command
         $this->entityManager->clear();
         $log->writeln(\sprintf('catalog: %d leaves, %ds', \count($tree['leaves']), self::elapsed($started)));
 
-        $published = $this->seedListings($tree, $listings, $log, $started);
-        $log->writeln(\sprintf('listings: %d published, %d drafts, %d withdrawn, %ds', $listings, intdiv($listings, 10), intdiv($listings, 20), self::elapsed($started)));
+        // Expired listings are published *in the past* through the same handlers, so `publish()` sets
+        // `published_at` and `expires_at` itself (L-29) and the class stays SQL-free. The global
+        // clock, not an injected one: `SystemClock` wraps the `clock` service, a
+        // `Symfony\Component\Clock\Clock` with no inner clock, which reads `Clock::get()` — so
+        // `Clock::set()` reaches every handler without second handler instances. It is
+        // process-wide, hence the `finally` (plan D2, Risk 2).
+        try {
+            $published = $this->seedListings($tree, $listings, $expired, $seedStart, $log, $started);
+        } finally {
+            Clock::set($previousClock);
+        }
+        $log->writeln(\sprintf('listings: %d live, %d expired, %d drafts, %d withdrawn, %ds', $listings, $expired, intdiv($listings, 10), intdiv($listings, 20), self::elapsed($started)));
 
         $output->writeln(json_encode($this->scenarios($tree, $published), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
 
@@ -331,7 +351,7 @@ final class SeedSearchBenchmarkCommand extends Command
      *
      * @return list<Published>
      */
-    private function seedListings(array $tree, int $count, OutputInterface $log, int $started): array
+    private function seedListings(array $tree, int $count, int $expired, \DateTimeImmutable $seedStart, OutputInterface $log, int $started): array
     {
         for ($i = 0; $i < self::SELLERS; ++$i) {
             $this->sellers[] = \sprintf('%08x-%04x-4%03x-a%03x-%012x', mt_rand(0, 0x7FFFFFFF), mt_rand(0, 0xFFFF), mt_rand(0, 0xFFF), mt_rand(0, 0xFFF), mt_rand(0, 0xFFFFFFFF));
@@ -341,7 +361,12 @@ final class SeedSearchBenchmarkCommand extends Command
         $total = $count + intdiv($count, 10) + intdiv($count, 20);
         $published = [];
 
-        for ($i = 0; $i < $total; ++$i) {
+        // Expired rows are drawn after every other row, so the live seed never depends on `$expired`.
+        for ($i = 0; $i < $total + $expired; ++$i) {
+            $isExpired = $i >= $total;
+            if ($isExpired) {
+                Clock::set(new MockClock($seedStart->modify(\sprintf('-%d seconds', 31 * 86_400 + mt_rand(0, 334 * 86_400)))));
+            }
             $leafIndex = self::draw($leafCumulative);
             $leaf = $tree['leaves'][$leafIndex];
             $seller = $this->sellers[mt_rand(0, self::SELLERS - 1)];
@@ -355,10 +380,11 @@ final class SeedSearchBenchmarkCommand extends Command
             $description = self::description();
 
             $id = ($this->draftListing)(new DraftListing($seller, $leaf['id'], $title, $description, $price, $currency, [], false))->toString();
-            $publish = $i < $count || $i >= $count + intdiv($count, 10);
+            $publish = $isExpired || $i < $count || $i >= $count + intdiv($count, 10);
             ($this->reviseListing)(new ReviseListing($id, $seller, $leaf['id'], $title, $description, $price, $currency, $values, $publish));
 
-            if ($i >= $count + intdiv($count, 10)) {
+            // An expired listing is neither withdrawn nor in `$published`: scenarios use live ones only (AC-3).
+            if (!$isExpired && $i >= $count + intdiv($count, 10)) {
                 ($this->withdrawListing)(new WithdrawListing($id, $seller));
             } elseif ($i < $count) {
                 $published[] = ['leaf' => $leafIndex, 'currency' => $currency, 'units' => $units, 'model' => strtolower($model), 'values' => $values];
@@ -368,7 +394,7 @@ final class SeedSearchBenchmarkCommand extends Command
                 $this->entityManager->clear();
             }
             if (0 === ($i + 1) % 1000) {
-                $log->writeln(\sprintf('listings: %d/%d, %ds, %d MB', $i + 1, $total, self::elapsed($started), intdiv(memory_get_usage(true), 1 << 20)));
+                $log->writeln(\sprintf('listings: %d/%d, %ds, %d MB', $i + 1, $total + $expired, self::elapsed($started), intdiv(memory_get_usage(true), 1 << 20)));
             }
         }
         $this->entityManager->clear();

@@ -25,7 +25,7 @@
 
 - [x] **T0: ADR-0035 + Constitution §3** — record Resend as the relay over SMTP (plan D7); edit §3's
       transactional-email row; `.env.example`'s `MAILER_DSN` comment shows the Resend DSN shape.
-- [ ] **T1: Seeder `--expired`** — option + validation (AC-4); `seedExpired()` after
+- [x] **T1: Seeder `--expired`** — option + validation (AC-4); `seedExpired()` after
       `seedListings()`: per listing `Clock::set(new MockClock(...))`, draft + publish through the
       existing handlers, not added to `$published` (plan D2, D3); previous global clock restored in
       `finally`; summary line with live/expired; docblock + call-site comment (why the global clock).
