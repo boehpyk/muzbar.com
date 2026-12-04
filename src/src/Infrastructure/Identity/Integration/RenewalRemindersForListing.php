@@ -44,11 +44,20 @@ final readonly class RenewalRemindersForListing implements RenewalReminders
         $seller = $this->users->findById(UserId::fromString($sellerId))?->email()
             ?? throw new \RuntimeException(\sprintf('Cannot remind about listing %s: no account %s.', $listing->id()->toString(), $sellerId));
 
-        $title = $listing->title()->toString();
+        $this->mailer->send($this->compose($seller->toString(), $listing->title()->toString(), $expiresAt));
+    }
+
+    /**
+     * The renewal mail, addressed to `$to`. `send()` and the operator's mail check
+     * (`muzbar:ops:mail-check`, phase2-gate plan D5) are its only callers — never build this mail
+     * anywhere else, or the check proves a copy.
+     */
+    public function compose(string $to, string $title, \DateTimeImmutable $expiresAt): TemplatedEmail
+    {
         $expiresOn = $expiresAt->setTimezone(new \DateTimeZone('UTC'))->format('j F Y');
 
-        $this->mailer->send((new TemplatedEmail())
-            ->to($seller->toString())
+        return (new TemplatedEmail())
+            ->to($to)
             ->subject(\sprintf('Your listing “%s” expires on %s', $title, $expiresOn))
             ->textTemplate('email/renewal_reminder.txt.twig')
             ->htmlTemplate('email/renewal_reminder.html.twig')
@@ -56,6 +65,6 @@ final readonly class RenewalRemindersForListing implements RenewalReminders
                 'title' => $title,
                 'expiresOn' => $expiresOn,
                 'listingsUrl' => $this->urls->generate('app_sell_drafts', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            ]));
+            ]);
     }
 }

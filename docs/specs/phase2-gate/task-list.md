@@ -29,7 +29,7 @@
       `seedListings()`: per listing `Clock::set(new MockClock(...))`, draft + publish through the
       existing handlers, not added to `$published` (plan D2, D3); previous global clock restored in
       `finally`; summary line with live/expired; docblock + call-site comment (why the global clock).
-- [ ] **T2: Extract `RenewalRemindersForListing::compose()`** — pure move; `send()` calls it;
+- [x] **T2: Extract `RenewalRemindersForListing::compose()`** — pure move; `send()` calls it;
       docblock names the mail check as its only other caller (plan D5). `RenewalReminderMailTest` and
       `RemindRenewalsCommandTest` green, unmodified (AC-14).
 - [ ] **T3: Extract `SubscribersForNotification::compose()`** — same, headers included;
