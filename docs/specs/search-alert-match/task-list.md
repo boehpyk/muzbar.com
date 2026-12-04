@@ -37,9 +37,9 @@
 - [x] **T4:** Search — `SearchPort::hit()` with S-20 in the docblock.
 
 ## Application
-- [ ] **T5:** `MatchSearchAlerts` + `AlertsNotNotified` + `MatchSearchAlertsHandler` (D8: N-10 → N-9 →
+- [x] **T5:** `MatchSearchAlerts` + `AlertsNotNotified` + `MatchSearchAlertsHandler` (D8: N-10 → N-9 →
       match → `once()`; per-alert catch; one throw at the end, ids only; the `ponytail:` on `all()`).
-- [ ] **T6:** `UnsubscribeFromSearchAlert` + handler (`fromString` → `remove()`; docblock: the caller
+- [x] **T6:** `UnsubscribeFromSearchAlert` + handler (`fromString` → `remove()`; docblock: the caller
       verified the link).
 
 ## Infrastructure
