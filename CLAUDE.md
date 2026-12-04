@@ -352,7 +352,25 @@ Docker Compose · Traefik · Nginx.
 > part was tried **beside a good one** (alone, N-3's empty-criteria refusal hid it). 3216 tests.
 > [ADR-0033](./docs/adr/0033-search-alerts-a-notification-context-criteria-as-surviving-browse-parameters-dormant-not-pruned.md)
 > + ADR-0009/0012/0015/0019/0022/0023/0028 amendments.
-> Next: `search-alert-match` (14).
+> `search-alert-match` (2026-12-04) — Phase 2 item 14 of 15: alerts fire. **`ListingPublished`'s first
+> listener only enqueues** (`MatchAlertsOnListingPublished` → one `MatchSearchAlerts` on `async`;
+> catches all, logs ids). **The outbox trigger fired on its own named example and was declined again**
+> — in-process window, Sentry on enqueue failure, a lost notice is on `/browse` anyway (ADR-0034 d.2).
+> The worker's `MatchSearchAlertsHandler` (tagged in `services.yaml`, no Symfony in Application) asks
+> per alert, cheapest first: **N-10** own listing (0 statements) → **N-9** dormant
+> (`droppedFrom(keptOf())`, before Search is asked) → **S-20** `SearchPort::hit()` = `matching()` +
+> `AND l.id = :listing`, **exact text only, no fifth copy of "live"** → **N-11** `AlertNotices::once()`:
+> `INSERT … ON CONFLICT DO NOTHING` into the unmapped `notification_alert_notice`, PK
+> `(subscriber_id, listing_id)`, **then the mail, in one transaction** (atomic only while `async` is
+> `doctrine://default`). Failures isolated, then one `AlertsNotNotified` (ids only) → Messenger
+> retries. Mail via `Infrastructure/Identity/Integration/SubscribersForNotification` (no `Reply-To`,
+> RFC 8058 `List-Unsubscribe` + `-Post`). **Unsubscribe link derived, never stored** — HMAC of the alert
+> id under `kernel.secret` (`UnsubscribeLinks`); `GET` one button, reads nothing; `POST` deletes, no
+> CSRF, 200; one 404. Migration `Version20261204120000` — **migrate before or with the code**. All 23
+> AC-26 mutations bit; 3311 tests.
+> [ADR-0034](./docs/adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)
+> + ADR-0007/0009/0010/0019/0021/0023/0031/0033 amendments.
+> Next: `phase2-gate` (15).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1329,6 +1347,31 @@ runbook docs/infrastructure.md §*Listing: renewal reminders*):
   form or `json_encode` flag makes every stored row miss `existsFor()` *and* `ON CONFLICT`, and a
   re-subscribe silently duplicates (slice 14: duplicate mails). `AlertCriteriaTest` pins Q0's key to
   a literal; changing it needs a `criteria_key` backfill migration in the same PR.
+
+**Search-alert matching** ([ADR-0034](./docs/adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md);
+runbook docs/infrastructure.md §*Notification: search-alert mail*):
+
+- **The listener only enqueues.** No read, no port, no match in the publish request; it catches
+  everything and logs ids only (mutation (l)). Matching N alerts belongs in the worker.
+- **S-20: `hit()` is the fragment plus `AND l.id = :listing`, exact text only.** Never a second
+  `WHERE`, a PHP predicate, or the similar (trigram) match. `SearchHitTest` pins `expires_at >= :now`
+  and `l.status = 'published'` to one occurrence each in `PostgresSearch.php`.
+- **Dormant before `matching()`, own listing first** (N-9, N-10). `matching()` on a dormant alert
+  answers for the broader surviving query — its docblock says never call it then. The statement
+  budget (`AlertMatchTest`) is what catches a reorder.
+- **Claim, then mail, inside `once()`** — never mail outside the callable. If `async` ever leaves
+  PostgreSQL, re-read `DbalAlertNotices` and the handler's call site.
+- **`notification_alert_notice` is unmapped and in `schema_filter`** — `AlertNoticeSchemaTest` is
+  its only shape guard; a column change is a hand-written migration plus that test. On the erasure
+  list; no retention (`ponytail:`).
+- **Renaming `MatchSearchAlerts` strands queued messages** (the serializer stores the class name).
+- **A stopped `messenger-worker` now delays alerts as well as mail.**
+- **Rotating `APP_SECRET` kills every mailed unsubscribe link** (members can still cancel on
+  `/alerts`). The token's prefix, encoding and URL shape are frozen for the same reason.
+- **The unsubscribe GET must stay read-free** — no lookup, no delete (scanners prefetch). No
+  `requirements`, no CSRF, no route under `^/alerts`.
+- **The mailer's message log resets on every request**, even with `disableReboot()` — harvest mails
+  right after the request that sends them (`AlertMatchTest`).
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

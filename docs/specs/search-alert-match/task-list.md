@@ -76,7 +76,7 @@
 - [x] **T22:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T23:** `CLAUDE.md` status entry + a footgun block (*the listener only enqueues; S-20 — `hit()`
+- [x] **T23:** `CLAUDE.md` status entry + a footgun block (*the listener only enqueues; S-20 — `hit()`
       is the fragment, exact only, never a second `WHERE`; dormant before `matching()`; own listing
       first; claim then mail inside `once()`, re-read if `async` leaves PostgreSQL; the ledger is
       unmapped — AC-24 is its only guard; renaming `MatchSearchAlerts` strands queued messages; a
