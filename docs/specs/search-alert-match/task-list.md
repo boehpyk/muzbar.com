@@ -73,7 +73,7 @@
 - [x] **T20:** `UnsubscribeTest` (AC-20…AC-23).
 - [x] **T21:** `AlertNoticeSchemaTest` (AC-24), `MessengerRoutingTest` (AC-15), isolation scans
       (AC-25).
-- [ ] **T22:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message.
+- [x] **T22:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T23:** `CLAUDE.md` status entry + a footgun block (*the listener only enqueues; S-20 — `hit()`
