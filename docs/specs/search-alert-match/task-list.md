@@ -69,7 +69,7 @@
       (AC-5, AC-6), `UnsubscribeLinksTest` (AC-19), `MatchAlertsOnListingPublishedTest` (AC-14).
 - [x] **T17:** `SearchHitTest` (AC-1, AC-2).
 - [x] **T18:** `AlertMatchTest` (AC-7…AC-13, AC-16).
-- [ ] **T19:** `AlertMailTest` (AC-17, AC-18).
+- [x] **T19:** `AlertMailTest` (AC-17, AC-18).
 - [ ] **T20:** `UnsubscribeTest` (AC-20…AC-23).
 - [ ] **T21:** `AlertNoticeSchemaTest` (AC-24), `MessengerRoutingTest` (AC-15), isolation scans
       (AC-25).
