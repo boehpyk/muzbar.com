@@ -139,3 +139,17 @@ and mail. Forces:
   - **`notification_search_alert` is on the erasure list** (ADR-0009 amendment); no FK, orphans
     possible.
   - **Cap overshoot** under concurrent tabs, bounded at a few rows. Accepted.
+
+## Amendment, 2026-12-04 — N-9…N-11; N-7's second door; slice 14's deferrals discharged
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **N-9:** a dormant alert matches nothing — decided by `droppedFrom(keptOf())` before Search is
+   asked whether it matches. **N-10:** a member is never told about their own listing. **N-11:** a
+   member is told about a listing at most once, however many of their alerts match and however often
+   it is published — kept by `AlertNotices::once()`'s key.
+2. **N-7 gains a second door: the holder of the alert's unsubscribe link** (a derived HMAC token,
+   ADR-0034 d.10). `UnsubscribeFromSearchAlertHandler` trusts its caller to have verified it.
+3. **The deferrals:** the token was built as recommended (derived, Infrastructure); renew and edits
+   fire nothing, publish-again after withdraw is re-evaluated and de-duplicated by N-11; text alerts
+   match exactly only (S-20).

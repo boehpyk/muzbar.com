@@ -22,7 +22,7 @@
 - Notification's Domain/Application import only Notification and `Shared` (no `Psr\Log` either).
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → **ADR-0034** (plan D1–D12, alternatives incl. Q1's options B and C and what
+- [x] **T0:** `/adr` → **ADR-0034** (plan D1–D12, alternatives incl. Q1's options B and C and what
       re-opens them) + dated amendments to ADR-0007, ADR-0009, ADR-0010, ADR-0019, ADR-0021, ADR-0023,
       ADR-0031, ADR-0033 (plan Risk 7). No code.
 

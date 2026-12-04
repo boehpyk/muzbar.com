@@ -143,3 +143,15 @@ Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-
    format stays Search's.
 3. **`Integration/SearchCriteriaForNotification`** is under the fence: `SearchIsolationTest`'s
    write and select-star scans apply. Search still writes nothing.
+
+## Amendment, 2026-12-04 — `SearchPort::hit()` and S-20: one listing against one query
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **`hit(FacetedQuery, string $listingId): ?ListingHit`** is `matching()` with the exact text match
+   plus `AND l.id = :listing` — one statement, no second `WHERE`, no new predicate. The row mapping
+   is shared with `search()`.
+2. **S-20:** *one listing matches a query iff the one fragment holds for it, with the exact text
+   match; S-18's fallback does not apply.*
+3. **`SearchCriteriaForNotification` gains `matching()`**, resolved through the same private path as
+   `keptOf()`. Search still writes nothing; the fence's scans cover both.

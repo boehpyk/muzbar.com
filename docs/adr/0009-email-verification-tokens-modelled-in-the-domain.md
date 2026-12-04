@@ -320,3 +320,16 @@ Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-
    No address is stored: slice 14's delivery adapter reads it at send time.
 2. **`SearchAlertId` and `SubscriberId` use `UuidIdShape`** with their own exceptions in
    `Notification`, and join `UuidIdShapeTest`'s ring.
+
+## Amendment, 2026-12-04 — erasure gains `notification_alert_notice`; two more ids in the ring; a derived token is the inverse of decision 1
+
+Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)).
+
+1. **`notification_alert_notice`** (which listings a member was told about) joins the erasure list;
+   no FK, orphans possible.
+2. **Notification's `ListingId` and `SellerId`** use `UuidIdShape` with their own exceptions and
+   join `UuidIdShapeTest`'s ring.
+3. **The unsubscribe token is derived, never stored** — an HMAC of the alert id under
+   `kernel.secret`. Decision 1 stores hashed, single-use, revocable challenges because they must be;
+   an unsubscribe link must work repeatedly, be printed in every mail and die only with its alert.
+   Same reasoning, opposite answer.
