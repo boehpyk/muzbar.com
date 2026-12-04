@@ -157,4 +157,79 @@ final class NotificationIsolationTest extends TestCase
         self::assertGreaterThan(0, $scanned);
         self::assertSame([], $offences);
     }
+
+    // ---------------------------------------------------------------- search-alert-match AC-25
+
+    public function testNothingOfNotificationReadsTheIdentityUserTable(): void
+    {
+        $scanned = 0;
+        $offences = [];
+
+        foreach (['src/Domain/Notification', 'src/Application/Notification', 'src/Infrastructure/Notification', 'templates/notification'] as $dir) {
+            foreach ($this->sourcesUnder($dir, ['php', 'twig', 'xml']) as $path => $code) {
+                ++$scanned;
+                if (1 === preg_match('/(?<![\w])identity_user(?![\w])/', $code)) {
+                    $offences[] = $path;
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $scanned);
+        self::assertSame([], $offences, 'The address is Identity\'s: only Infrastructure/Identity/Integration reads it (ADR-0030 d.4).');
+    }
+
+    public function testNeitherNotificationNorIdentityCodeReadsAListingTable(): void
+    {
+        $scanned = 0;
+        $offences = [];
+
+        foreach (['src/Domain/Notification', 'src/Application/Notification', 'src/Infrastructure/Notification', 'src/Infrastructure/Identity'] as $dir) {
+            foreach ($this->sourcesUnder($dir, ['php', 'xml']) as $path => $code) {
+                ++$scanned;
+                if (1 === preg_match('/(?<![\w])listing_(?:listing|attribute_value|seller_profile|enquiry)(?![\w])/', $code, $m)) {
+                    $offences[] = $path.': '.$m[0];
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $scanned);
+        self::assertSame([], $offences, 'Matching asks Search (hit()), never a listing table (ADR-0034 d.3).');
+    }
+
+    public function testTheNoticeLedgerIsNamedOnlyByItsAdapterTheMigrationAndTheSchemaFilter(): void
+    {
+        $scanned = 0;
+        $named = [];
+
+        foreach (['src', 'templates', 'config', 'migrations'] as $dir) {
+            foreach ($this->sourcesUnder($dir, ['php', 'twig', 'yaml', 'xml']) as $path => $code) {
+                ++$scanned;
+                if (str_contains($code, 'notification_alert_notice')) {
+                    $named[] = $path;
+                }
+            }
+        }
+
+        sort($named);
+        self::assertGreaterThan(0, $scanned);
+        self::assertSame(['config/packages/doctrine.yaml', 'migrations/Version20261204120000.php', 'src/Infrastructure/Notification/Persistence/Dbal/DbalAlertNotices.php'], $named);
+    }
+
+    public function testNoNotificationCodeLogsAnUnsubscribeLink(): void
+    {
+        $scanned = 0;
+        $offences = [];
+
+        foreach (['src/Application/Notification', 'src/Infrastructure/Notification', 'src/Infrastructure/Identity/Integration'] as $dir) {
+            foreach ($this->sourcesUnder($dir, ['php']) as $path => $code) {
+                ++$scanned;
+                if (1 === preg_match('/logger|LoggerInterface/i', $code) && 1 === preg_match('/tokenFor|urlFor|unsubscribe/i', $code)) {
+                    $offences[] = $path;
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $scanned);
+        self::assertSame([], $offences, 'A file that logs must not touch the unsubscribe token (AC-19).');
+    }
 }
