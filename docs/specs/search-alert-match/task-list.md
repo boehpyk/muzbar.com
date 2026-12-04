@@ -52,7 +52,7 @@
 - [x] **T10:** Migration `notification_alert_notice` (hand-written) + `schema_filter`;
       `DbalAlertNotices` (transactional, `ON CONFLICT`, `rowCount() === 1`, ADR-0032/ADR-0010 comment,
       retention `ponytail:`); `services.yaml` alias. Migrate dev + test; `make migration.make` empty.
-- [ ] **T11:** `UnsubscribeLinks` (`tokenFor`, `urlFor`, `isValid` with `hash_equals`,
+- [x] **T11:** `UnsubscribeLinks` (`tokenFor`, `urlFor`, `isValid` with `hash_equals`,
       `%kernel.secret%`).
 - [ ] **T12:** `SubscribersForNotification` (Identity Integration) + `email/search_alert_match.
       {txt,html}.twig` + the two `List-Unsubscribe` headers; `services.yaml` alias.
@@ -60,7 +60,7 @@
       `messenger.message_handler` tag on `MatchSearchAlertsHandler`.
 - [ ] **T14:** `MatchAlertsOnListingPublished` listener (D1; the Q9 `ponytail:`);
       `ListingPublished` docblock updated (D2).
-- [ ] **T15:** `UnsubscribeController` (GET button page, POST delete, one 404, no CSRF, no
+- [x] **T15:** *(committed with T11 — the link generator needs its route)* `UnsubscribeController` (GET button page, POST delete, one 404, no CSRF, no
       `requirements`) + `notification/unsubscribe.html.twig` (analytics emptied, noindex,
       no-referrer).
 

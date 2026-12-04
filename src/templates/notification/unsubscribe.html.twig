@@ -1,0 +1,28 @@
+{# One-click unsubscribe from one search alert (ADR-0034 d.11). The token is in this page's URL, so:
+   no analytics, no referrer, no indexing. The GET shows one button and changes nothing (mail
+   scanners prefetch links); the form posts to this same URL (no `action`), with no CSRF token — the
+   link is the proof. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Stop emails for this search{% endblock %}
+
+{% block head %}
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+{% endblock %}
+
+{% block analytics %}{% endblock %}
+
+{% block body %}
+    <main class="unsubscribe">
+        {% if done %}
+            <h1>Done — you won't get emails for this search any more.</h1>
+            <p>Your other alerts are unchanged.</p>
+        {% else %}
+            <h1>Stop emails for this search?</h1>
+            <form method="post">
+                <button type="submit">Stop emails for this search</button>
+            </form>
+        {% endif %}
+    </main>
+{% endblock %}
