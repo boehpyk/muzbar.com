@@ -752,6 +752,7 @@ mkdir -p bench/out
 ```bash
 docker compose exec app php bin/console dbal:run-sql "SELECT rolsuper, rolcreatedb FROM pg_roles WHERE rolname = current_user"
 nproc; free -m; uptime
+sha256sum bench/search.js    # must equal `git show main:bench/search.js | sha256sum` — a stale copy measures old scenarios
 ```
 
 `rolsuper` `f` → `auto_explain` cannot be enabled: the explain pass falls back to `EXPLAIN (ANALYZE,
@@ -763,15 +764,23 @@ BUFFERS)` replays in **local** dev, and the log says so. `rolcreatedb` `f` too �
 $B up -d --no-deps app-bench nginx-bench
 $B exec -T app-bench php bin/console doctrine:database:create
 $B exec -T app-bench php bin/console doctrine:migrations:migrate -n
-$B exec -T app-bench php bin/console muzbar:search:seed-benchmark --listings=10000 --seed=1 > bench/out/scenarios.json
+$B exec -T app-bench php bin/console muzbar:search:seed-benchmark --listings=10000 --expired=10000 --seed=1 > bench/out/scenarios.json
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d muzbar_bench -c ANALYZE'
 ```
 
 The seeder refuses any database not named `*_bench`/`*_test<n>` and a non-empty one ("drop and
 re-create it"). **Seed only through `app-bench` (prod, debug off)**: under a debug kernel Doctrine's
 `BacktraceDebugDataHolder` keeps every statement of the seed and runs out of memory. Every `published_at` falls within the seeding minutes — fine for the sort, worth a
-note if a `published_at` index is ever weighed. `ListingPublished` has no listener today; once
-`search-alert-match` (14) adds one, the bench database has no alerts, so it still sends nothing.
+note if a `published_at` index is ever weighed — except the `--expired` rows (`phase2-gate`), which are
+published 31–365 days in the past through the real handlers (the process clock is moved back for each
+and restored after), so they are `published` and **not live**, as a real market's expired gear is
+(ADR-0031). Scenario URLs are built from live rows only. `--expired=0` reproduces the 2026-11-28 seed
+exactly; budget ~8 min for `--expired=10000`.
+
+**Seeding fills `muzbar_bench.messenger_messages`** — `ListingPublished`'s listener (ADR-0034) enqueues
+one `MatchSearchAlerts` per publish, ~20 000 rows, never consumed, dropped with the database. The bench
+database has no alerts, so nothing would match anyway — but **never run `messenger:consume` in
+`app-bench`**: it carries the production `MAILER_DSN` through `env_file: .env`.
 
 **3. Service pass** (1 client, 50 requests per scenario — diagnosis, no gate):
 
@@ -803,7 +812,13 @@ grep -c '"Plan":' bench/out/plans.log                                   # statem
 grep -o 'duration: [0-9.]* ms' bench/out/plans.log | sort -k2 -n | tail  # the slowest statements
 grep -A12 '"Node Type": "Seq Scan"' bench/out/plans.log | grep -E '"Relation Name"|"Actual Rows"|"Plan Rows"'
 grep -B2 -A12 'title_folded' bench/out/plans.log | grep -E '"Plan Rows"|"Actual Rows"'  # B7: trigram estimate vs actual
+grep -A20 '"Relation Name": "listing_listing"' bench/out/plans.log | grep '"Rows Removed by Filter"'  # the expired share the live predicate drops
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d muzbar_bench -c "SELECT count(*) FILTER (WHERE l.expires_at >= now()) AS live, count(*) AS all_rows FROM search_listing_text t JOIN listing_listing l ON l.id = t.listing_id"'
 ```
+
+`search_listing_text` has no status or expiry column, so B6/B7's text scans read every expired row
+too. A failing text scenario is **not** fixed by S-19's partial index on `listing_listing`; it is a
+live-only text table or a retention decision — its own slice (ADR-0026 d.4).
 
 **`auto_explain`'s `duration` is execution only — planning is invisible to it.** If a scenario's
 service time is far above its statements' sum, measure planning: `ALTER DATABASE muzbar_bench SET
@@ -1009,7 +1024,7 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
   `kernel.secret`). Members can still cancel on `/alerts`. Rotate only when the secret is compromised,
   and expect a wave of 404s on `/unsubscribe/alert/…` in the access log.
 - **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job,
-  proved at item 15's gate.
+  proved at item 15's gate: §*Mail deliverability (runbook)*.
 
 ### Hand-check after deploy (owner, once)
 
@@ -1018,6 +1033,69 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
    and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, no `Reply-To`, nothing about B.
 3. Open the unsubscribe link: one button, the alert still on `/alerts`. Press it: gone.
 4. `curl -s -o /dev/null -w '%{http_code}' -X POST '<the same link>'` with no cookie → `200`.
+
+## Mail deliverability (runbook)
+
+The Phase 2 **Spam-Filter Clearance** gate (PRD validation #3, `phase2-gate`): a renewal mail and an
+alert mail, sent through the production relay, land in the **inbox** at Gmail, Outlook.com and Yahoo
+with SPF, DKIM and DMARC **aligned** on `muzbar.com`. Re-run after any relay, DNS or mail-template
+change. Relay: **Resend over SMTP** ([ADR-0035](./adr/0035-transactional-mail-through-resend-over-smtp.md)).
+
+**0. Record the sending side** (AC-15):
+
+```bash
+grep -E '^MAILER_(DSN|FROM)=' .env | sed 's/:[^:@]*@/:***@/'   # expect smtp://resend:***@smtp.resend.com:587, no-reply@muzbar.com
+docker compose exec app printenv DEFAULT_URI                 # https://muzbar.com — the links in both mails
+docker compose exec messenger-worker printenv DEFAULT_URI    # the worker renders the mail: this one matters
+```
+
+**1. DNS** (at the DNS host; Resend → *Domains* → `muzbar.com`, region EU, shows the values):
+
+| Type | Name | Value |
+|---|---|---|
+| TXT | `resend._domainkey` | Resend's DKIM key (`p=…`) |
+| MX | `send` | `feedback-smtp.<region>.amazonses.com`, priority 10 |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` |
+| TXT | `_dmarc` | `v=DMARC1; p=none` (+ `; rua=mailto:<an authorised reports address>`) |
+
+```bash
+for r in "TXT resend._domainkey" "MX send" "TXT send" "TXT _dmarc"; do set -- $r; echo "$2: $(dig +short $1 $2.muzbar.com)"; done
+```
+
+Wait for Resend to show **Verified**. Mail queued before then was refused at the relay and sits in
+`failed`: `messenger:failed:show`, then `messenger:failed:retry` (**never prune `failed`**). Raise DMARC
+to `quarantine` only after a clean month of reports (ADR-0010 follow-up).
+
+**2. Inboxes** (AC-16): one **fresh** account each at Gmail, Outlook.com and Yahoo — never a trained or
+whitelisted personal mailbox. Log them by provider, never by address, in git.
+
+**3. One round** (AC-17) — two mails per inbox, six in all:
+
+```bash
+docker compose exec app php bin/console muzbar:ops:mail-check <inbox address>   # × 3; exit 2 = refused address, nothing queued
+curl -s https://muzbar.com/health/ready | jq .jobs.messenger                     # due: 0, failed unchanged
+```
+
+The mails are the production ones (the adapters' own `compose()`), with fixed content and ids that
+name nothing: the renewal link opens *Your listings*, the alert's unsubscribe link opens its one-button page
+(the GET reads nothing) and pressing it is a 404 — no such alert. Both are expected; never press it
+before the row is written.
+
+**4. Read each mail from the receiving side** — placement first, then the raw source: Gmail *Show
+original*, Outlook.com *View message source*, Yahoo *View raw message*. Copy `Authentication-Results`
+(`spf=pass smtp.mailfrom=send.muzbar.com`, `dkim=pass header.d=muzbar.com`, `dmarc=pass`) and, at
+Outlook, `X-MS-Exchange-Organization-SCL` if present. **Never move, star or mark a mail before its row
+is written** — that trains the filter and the next round proves nothing.
+
+**5. Round 2 ≥ 24 h later** (Q6). The gate is met when all 12 mails landed in the inbox (any tab)
+with all three passes. A spam placement with all passes is reputation, not configuration: log it,
+check mail-tester.com as a diagnostic, re-run after a day — repeated failure is a relay/warming
+decision for the owner, not code. `dmarc=fail` / DKIM not aligned is DNS: fix the records, re-run.
+
+### Deliverability log
+
+| Date | Round | Provider | Kind | Placement | spf / smtp.mailfrom | dkim / header.d | dmarc | Links ok | `failed` before/after | Gmail unsubscribe shown |
+|---|---|---|---|---|---|---|---|---|---|---|
 
 ## Secrets & configuration
 

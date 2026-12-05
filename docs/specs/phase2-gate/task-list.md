@@ -50,12 +50,12 @@
 
 ## Runbooks — PR 1 (devops)
 
-- [ ] **T9: Benchmark runbook** (`docs/infrastructure.md` §*Search: latency benchmark*) — step 2
+- [x] **T9: Benchmark runbook** (`docs/infrastructure.md` §*Search: latency benchmark*) — step 2
       seeds `--listings=10000 --expired=10000 --seed=1`; the `messenger_messages` sentence and
       "never `messenger:consume` in `app-bench`" (plan §Data); step 1 logs the sha256 of the box's
       `bench/search.js` against `main`'s; the explain pass gains the expiry-share `grep` (`"Rows
       Removed by Filter"` on `listing_listing`) and the `search_listing_text` row counts.
-- [ ] **T10: Deliverability runbook** — new §*Mail deliverability (runbook)* (plan D6): facts to
+- [x] **T10: Deliverability runbook** — new §*Mail deliverability (runbook)* (plan D6): facts to
       record (Q3, `DEFAULT_URI` in both containers), DNS records + `dig` checks, fresh-inbox rules,
       the per-round commands, where each provider shows raw headers, "never train before recording",
       the inert links, and an empty *Deliverability log* table (date, round, provider, kind,
