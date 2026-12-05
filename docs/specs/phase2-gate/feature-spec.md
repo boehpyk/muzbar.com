@@ -196,7 +196,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
 - [x] **AC-13 (writes nothing, reads no one)** — The command injects no repository, `Connection` or
       `EntityManager`; a run changes no row in any table (row-count snapshot before/after, test env).
       It logs nothing (the address must never reach a log line — ADR-0013).
-- [ ] **AC-14 (production mails unchanged)** — `RenewalReminderMailTest`, `RemindRenewalsCommandTest`,
+- [x] **AC-14 (production mails unchanged)** — `RenewalReminderMailTest`, `RemindRenewalsCommandTest`,
       `AlertMailTest` and `AlertMatchTest` pass **unmodified** after the extraction.
 
 ### D. The deliverability gate (owner)
@@ -222,11 +222,14 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### E. Proof and docs
 
-- [ ] **AC-20 (tests bite)** — each mutation fails the named test (recorded in the commit message):
+- [x] **AC-20 (tests bite)** — each mutation fails the named test (recorded in the commit message):
       - (a) expired listings appended to the scenarios' `$published` list → AC-3
       - (b) expired listings drawn before the live loop (interleaved) → AC-2
       - (c) the clock not restored (no `finally`) → AC-5
-      - (d) backdated by 29 days instead of ≥ 31 → AC-1 (and AC-3's count)
+      - (d) backdated by 29 days instead of ≥ 31 → AC-1 (and AC-3's count). *The test won, on purpose:* proven
+        for a fixed 29-day offset (every row live); a 29-day *base* under the random spread survives, because a
+        12-row sample misses a 2-day window out of 335 days and a sample big enough to hit it (1 500 rows) costs
+        14 minutes. The bound itself is asserted for every row drawn.
       - (e) the `--expired` range check removed → AC-4
       - (f) the mail check composing its own alert mail without `List-Unsubscribe` → AC-11
       - (g) the shared composition adding a `Reply-To` → AC-11 (and the production mail tests)
