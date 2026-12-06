@@ -90,6 +90,10 @@ jobs:
             cat "$tmp" > .env
             rm -f "$tmp"
             docker compose up -d app nginx
+            # `up` does not recreate nginx when only its bind-mounted default.conf changed, and scp
+            # replaces the file (a new inode the running container never sees). Restart re-binds it.
+            # Cheap (~1 s), and it also re-resolves `muzbar-app` after `app` was recreated.
+            docker compose restart nginx
             # Stopped for the migration window rather than just restarted after it. The worker is the
             # one process that keeps executing application code while `migrate` runs, so leaving it up
             # means old code writing against a schema that is changing under it. Mail is queued rather

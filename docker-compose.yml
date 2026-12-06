@@ -34,6 +34,11 @@ services:
     env_file: .env
     volumes:
       - public_assets:/mnt/public   # entrypoint publishes this image's public/ here for nginx
+    networks:
+      default:
+        # nginx resolves php-fpm by this name at runtime (default.conf). Unique on purpose: nginx is
+        # also on the shared `traefik` network, where a bare `app` may belong to another stack.
+        aliases: [muzbar-app]
     depends_on:
       postgres:
         condition: service_healthy
