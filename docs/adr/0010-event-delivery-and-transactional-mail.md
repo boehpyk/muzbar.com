@@ -237,3 +237,24 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    on the 2026-12-02 amendment's point 1 — the call site says so.
 3. **A stopped `messenger-worker` now delays alerts as well as mail**; `jobs.messenger` already
    watches the queue they share.
+
+## Amendment, 2026-12-06 — the relay, a sending subdomain, and a waived placement gate (phase2-gate)
+
+1. **The relay is Resend over SMTP** ([ADR-0035](./0035-transactional-mail-through-resend-over-smtp.md)),
+   sending as **`no-reply@notifications.muzbar.com`**: DKIM `d=notifications.muzbar.com`, Return-Path
+   `rsend.notifications.muzbar.com`, both aligned under relaxed DMARC; `_dmarc.muzbar.com`
+   `p=none; sp=none; rua=` a report service (muzbar.com has no MX, so no address of its own can
+   receive reports). Raise to `quarantine` after a clean month of reports — a follow-up.
+2. **Until 2026-12-06 production never delivered a mail.** The box `.env` lacked `MAILER_DSN` and
+   `DEFAULT_URI`, so the image's dev defaults applied: every mail went to `mailpit:1025` and into
+   `failed`, and every link pointed at `http://localhost:8080`. No test could see it (a test runs in a
+   simulated request; the box `.env` is hand-made). `deploy.yml` now fails unless both containers see
+   `DEFAULT_URI=https://muzbar.com`, a non-dev `MAILER_DSN` and a `MAILER_FROM`.
+3. **`muzbar:ops:mail-check <address>`** is the operator's proof (the `sentry-check` precedent): the
+   two production mails, composed by the adapters' own `compose()`, through the real queue and relay.
+4. **The placement gate was waived by the owner, not met.** One counted round: Gmail inbox; a fresh
+   Yahoo inbox Spam with SPF/DKIM/DMARC passing and aligned and mail-tester 9.5/10 — reputation of a
+   sending domain a few hours old, not configuration. Deliverability is judged on real mail instead
+   (phase2-gate AC-22): DMARC digests, Resend bounce/complaint rates, Postmaster Tools, Yahoo Sender
+   Hub, and the per-provider verification rate as the placement proxy. Microsoft (Outlook.com) was
+   never tested — a known gap.

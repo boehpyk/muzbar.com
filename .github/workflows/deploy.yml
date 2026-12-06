@@ -90,6 +90,10 @@ jobs:
             cat "$tmp" > .env
             rm -f "$tmp"
             docker compose up -d app nginx
+            # `up` does not recreate nginx when only its bind-mounted default.conf changed, and scp
+            # replaces the file (a new inode the running container never sees). Restart re-binds it.
+            # Cheap (~1 s), and it also re-resolves `muzbar-app` after `app` was recreated.
+            docker compose restart nginx
             # Stopped for the migration window rather than just restarted after it. The worker is the
             # one process that keeps executing application code while `migrate` runs, so leaving it up
             # means old code writing against a schema that is changing under it. Mail is queued rather
@@ -126,6 +130,36 @@ jobs:
               echo "::error::messenger-worker is not staying up ($before -> $after). docker compose logs messenger-worker"
               exit 1
             fi
+            # The mail path's config must come from the box .env (phase2-gate, 2026-12-06). A var
+            # missing there silently falls back to the image's src/.env DEV default: MAILER_DSN
+            # `smtp://mailpit:1025` (every mail into `failed`) and DEFAULT_URI `http://localhost:8080`
+            # (every link in every mail dead, since launch). No test sees either: a test runs inside a
+            # simulated request, and the box .env is hand-made (TRUSTED_PROXIES drifted the same way).
+            # Both containers: the worker renders the mail, so its view is the one that matters.
+            # Values are compared, never echoed — MAILER_DSN holds the relay's API key.
+            for svc in app messenger-worker; do
+              for var in DEFAULT_URI MAILER_DSN MAILER_FROM; do
+                if [ -z "$(docker compose exec -T "$svc" printenv "$var" || true)" ]; then
+                  echo "::error::$var is not set in the box .env (seen by $svc); the image's dev default applies. Add it (see .env.example) and redeploy."
+                  exit 1
+                fi
+              done
+              uri="$(docker compose exec -T "$svc" printenv DEFAULT_URI)"
+              if [ "$uri" != "https://muzbar.com" ]; then
+                echo "::error::$svc has DEFAULT_URI='$uri', expected 'https://muzbar.com' — every mail link is built from it."
+                exit 1
+              fi
+              case "$(docker compose exec -T "$svc" printenv MAILER_FROM)" in
+                *@notifications.muzbar.com) ;;
+                *) echo "::error::$svc's MAILER_FROM is not @notifications.muzbar.com — the Resend key is scoped to that subdomain, so any other sender is a 550 (ADR-0035)."
+                   exit 1 ;;
+              esac
+              case "$(docker compose exec -T "$svc" printenv MAILER_DSN)" in
+                *mailpit*|*example.invalid*|null://*)
+                  echo "::error::$svc's MAILER_DSN is a dev/placeholder transport (mailpit, example.invalid or null://). Set the relay in the box .env."
+                  exit 1 ;;
+              esac
+            done
 
       - name: Smoke check
         run: |

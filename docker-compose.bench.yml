@@ -30,7 +30,9 @@ services:
     networks:
       default: {}       # postgres, redis
       bench:
-        aliases: [app]  # the unchanged default.conf does `fastcgi_pass app:9000`
+        # default.conf resolves `muzbar-app` since 2026-12-06 (runtime resolver); `app` kept for a box
+        # still on the older default.conf (`fastcgi_pass app:9000`). Both only on this network.
+        aliases: [app, muzbar-app]
     depends_on:
       postgres:
         condition: service_healthy

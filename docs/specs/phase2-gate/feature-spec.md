@@ -8,7 +8,8 @@
   slice**, like `phase1-gate`. **Gate — Search Latency Benchmark** (PRD validation #1): re-run
   `search-benchmark`'s box procedure on the final query, with **expired rows seeded**. **Gate —
   Spam-Filter Clearance** (PRD validation #3): a renewal mail and an alert mail, sent through the
-  production relay, land in the inbox at Gmail, Outlook.com and Yahoo with SPF/DKIM/DMARC aligned.
+  production relay, land in the inbox at Gmail and Yahoo with SPF/DKIM/DMARC aligned (Outlook.com dropped by the
+  owner 2026-12-06 — AC-16).
 - **Bounded context(s):** **none opened.** The slice drives `Search` (`/browse`, unchanged), `Listing`
   (the renewal mail's adapter, `RenewalRemindersForListing`) and `Notification` (the alert mail's
   adapter, `SubscribersForNotification`) as they are. Its only production code is **operator
@@ -30,7 +31,7 @@
   (the alert mail's `List-Unsubscribe` one-click — *"proved at item 15's gate"*),
   [ADR-0013](../../adr/0013-error-tracking-hosted-sentry-one-capture-path.md) d.7 (the
   `sentry-check` precedent for an operator's proof command).
-- **Status:** Approved (Q1–Q7, 2026-12-04); PR 1 passed `/verify` 2026-12-06
+- **Status:** Done 2026-12-06 — latency gate **MET**; deliverability gate **waived** (owner). PR 1 passed `/verify` 2026-12-06
 - **Date:** 2026-12-04
 
 ## Open questions for the owner (the spec is written to the recommendation)
@@ -42,7 +43,7 @@
 | **Q3** | **What is on the box today?** Which relay is `MAILER_DSN`, is `muzbar.com` domain-authenticated there (DKIM `d=muzbar.com`, custom Return-Path), and which DNS records exist? The repo records none of it (`.env.example` holds a placeholder). | **Answered (owner, 2026-12-04): Resend; `muzbar.com` not yet authenticated there; DNS has A records only.** So: (1) Resend is not one of Constitution §3's named relays (Postmark/SendGrid) → **new ADR-0035** + a one-row Constitution §3 edit (plan D7, T0). Over plain SMTP (`smtp://resend:<api-key>@smtp.resend.com:587`) — no new Composer package. (2) Resend refuses a `From` on an unverified domain, so **prod mail is probably failing today** (verification/reset mail in `failed`) — T12 checks `messenger:failed:show` and retries after the domain verifies. (3) T12 publishes Resend's records: DKIM TXT `resend._domainkey`, the `send` subdomain's MX + SPF TXT (Resend's Return-Path), `_dmarc`. |
 | **Q4** | **Must SPF be aligned too, or is DMARC through aligned DKIM enough?** DMARC passes with either. | **Both aligned** — the roadmap says "SPF/DKIM/DMARC aligned". `mailer.yaml` already sets the envelope sender to `MAILER_FROM`, so SPF aligns if the relay honours it or offers a custom Return-Path domain (a CNAME). If the relay cannot, record it and accept DKIM-only alignment by amending this AC — say which. **With Resend (Q3) this holds by default:** its Return-Path is `send.muzbar.com`, which aligns under DMARC's default relaxed SPF mode. |
 | **Q5** | **DMARC policy for the gate?** | **`p=none` with `rua=` to an address you read** — enough for Gmail's and Yahoo's sender rules and for the gate; raising it to `quarantine` after a clean month of reports is a follow-up, recorded in the ADR-0010 amendment, not this slice. |
-| **Q6** | **One round of mail, or two?** PRD #3 says "reliably". | **Two rounds, ≥ 24 h apart** (12 mails). Costs one command per inbox per round; a single placement can be luck. |
+| **Q6** | **One round of mail, or two?** PRD #3 says "reliably". | **Two rounds, ≥ 24 h apart** (8 mails; 12 before Outlook.com was dropped, AC-16). Costs one command per inbox per round; a single placement can be luck. |
 | **Q7** | **Delivery order.** ADR-0026 d.2 measures the **deployed** image, and the mail check must run in the deployed `app`. | **Two PRs:** (1) the tooling (seeder option, mail check, runbooks) → `/verify` → merge → deploy; (2) after both gates are run on the box, the results (logs, ADR amendments, roadmap **MET**). The gate is ticked only by (2). |
 
 > **What this slice teaches, beyond the feature.**
@@ -77,13 +78,12 @@
 | **Aligned** | The domain authenticated by DKIM (`header.d`) / SPF (`smtp.mailfrom`) is `muzbar.com` or a subdomain of it — the `From:` domain (DMARC relaxed alignment). | "passes" — SPF can pass for the relay's own domain and still not align. |
 | **Inbox placement** | Where the receiving provider files the mail: **inbox** (any Gmail tab, Outlook Focused or Other) or **spam** (Gmail Spam, Outlook Junk, Yahoo Spam). | Delivery (accepted by the server) — a mail can be delivered into Spam. |
 | **Fresh inbox** | A test mailbox at one provider with no contacts, no earlier muzbar mail, and no "not spam" / "move to inbox" action ever taken on a muzbar mail. | The owner's own long-lived mailbox. |
-| **Round** | One mail check to each of the three fresh inboxes: 6 mails. | — |
+| **Round** | One mail check to each of the two fresh inboxes (Gmail, Yahoo): 4 mails. | — |
 
 ## User story
 
 As **the owner**, I want **the final search page measured on the box with a realistic amount of
-expired history, and the two mails sellers and members depend on shown to reach real Gmail, Outlook
-and Yahoo inboxes with aligned authentication**, so that **I can close Phase 2 knowing the search
+expired history, and the two mails sellers and members depend on shown to reach real Gmail and Yahoo inboxes with aligned authentication**, so that **I can close Phase 2 knowing the search
 budget and the mail path hold — or with the numbers that say exactly which one does not**.
 
 ## In scope
@@ -94,7 +94,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
   `--expired`, with the evidence ADR-0026 d.3 asks for and the expiry share.
 - **`muzbar:ops:mail-check <address>`** (plan D5), and the extraction that lets it share the
   production adapters' composition code.
-- **The deliverability check** (owner): DNS records, three fresh inboxes, Q6's rounds, per-mail
+- **The deliverability check** (owner): DNS records, two fresh inboxes (Gmail, Yahoo), Q6's rounds, per-mail
   evidence.
 - **Runbooks** in `docs/infrastructure.md`: the benchmark section updated; a new *Mail deliverability
   (runbook)* with its log.
@@ -158,24 +158,24 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### B. The latency gate (owner, on the box)
 
-- [ ] **AC-6 (the run is the gate's)** — Run per `docs/infrastructure.md` §*Search: latency
+- [x] **AC-6 (the run is the gate's)** — Run per `docs/infrastructure.md` §*Search: latency
       benchmark* on the box with the **deployed** image that contains section A (SHA recorded),
       `--listings=10000 --expired=<Q2> --seed=1`, then `ANALYZE`. Logged before the run: `nproc`,
       `free -m`, 1-min load **< 4** (else wait and repeat), and the **sha256 of the box's
       `bench/search.js` equal to `main`'s** (the 2026-11-27 invalid run).
-- [ ] **AC-7 (service pass)** — B1–B9 service p50/p95 recorded in the results log.
-- [ ] **AC-8 (explain pass — the evidence)** — `auto_explain` on `muzbar_bench` only, then `RESET
+- [x] **AC-7 (service pass)** — B1–B9 service p50/p95 recorded in the results log.
+- [x] **AC-8 (explain pass — the evidence)** — `auto_explain` on `muzbar_bench` only, then `RESET
       ALL`. Recorded per gating scenario: the slowest statement and its top node; **every Seq Scan**
       on `listing_listing`, `listing_attribute_value` and `search_listing_text` with `Plan Rows`,
       `Actual Rows` and the reason (ADR-0026 d.3); the **expiry share** of the listing scans
       (`Rows Removed by Filter` against rows read); and B7's trigram statement time beside
       2026-11-25's **57.5 ms at 11 500 rows**. A seq scan on a *selective* leg is investigated even
       on a PASS.
-- [ ] **AC-9 (load pass — the verdict)** — `BENCH_MODE=load` exits **0**: for each of B1–B8,
+- [x] **AC-9 (load pass — the verdict)** — `BENCH_MODE=load` exits **0**: for each of B1–B8,
       measured p95 **< 200 ms**, 0 failed requests, 100 % checks, **0 dropped arrivals**, and each
       `{bn:Bn,phase:measure}` threshold judged **≥ 290** samples (read from `load.json`, so nothing
       passes vacuously). B9 reported.
-- [ ] **AC-10 (clean up)** — `muzbar_bench` dropped (`pg_database` no longer lists it); bench
+- [x] **AC-10 (clean up)** — `muzbar_bench` dropped (`pg_database` no longer lists it); bench
       containers, volume, network and box files removed; `MUZBAR_IMAGE` unset. A dated row set in the
       results log, marked **verdict**.
 
@@ -203,24 +203,40 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### D. The deliverability gate (owner)
 
-- [ ] **AC-15 (the sending side, recorded)** — In the new runbook: the relay (Q3), `MAILER_FROM`,
+> **Waived by the owner, 2026-12-06 — not met.** After one counted round (Gmail: both mails in the
+> inbox; a fresh Yahoo inbox: both in Spam, with SPF/DKIM/DMARC passing and aligned, links correct,
+> mail-tester 9.5/10 — i.e. reputation, not configuration), the owner chose to judge deliverability on
+> **real mail** rather than fresh test inboxes per round. AC-15 is met; AC-16–AC-18 stay unticked on
+> purpose (the evidence is in the log); AC-19's log holds what was run. AC-22 replaces the verdict.
+> **What this gives up:** real mail shows authentication and reputation, never placement — a Yahoo
+> member whose verification mail lands in Spam looks like one who never verified. AC-22's
+> per-provider verification rate is the proxy.
+
+- [x] **AC-15 (the sending side, recorded)** — In the new runbook: the relay (Q3), `MAILER_FROM`,
       `DEFAULT_URI` as seen by **both** `app` and `messenger-worker` (`https://muzbar.com`), and the
-      `dig +short` output for `TXT send.muzbar.com` (SPF naming the relay — Resend's Return-Path, not the apex; amended at `/verify`), `MX send.muzbar.com`, the DKIM selector record, and
+      `dig +short` output for the Resend records of the sending subdomain `notifications.muzbar.com` (DKIM `resend._domainkey.notifications`, Return-Path CNAME `rsend.notifications`; amended at `/verify` and 2026-12-06), and
       `_dmarc.muzbar.com` (`v=DMARC1; p=<Q5>; rua=…`).
-- [ ] **AC-16 (fresh inboxes)** — One fresh inbox each at **Gmail**, **Outlook.com** and **Yahoo**,
-      recorded by provider only (never the address, in git).
+- [ ] **AC-16 (fresh inboxes)** — One fresh inbox each at **Gmail** and **Yahoo**, recorded by
+      provider only (never the address, in git). *Amended 2026-12-06 (owner): Outlook.com is not
+      tested.* **Known gap:** Microsoft (Outlook.com/Hotmail) is the provider most likely to Junk or
+      `550 5.7.x`-reject a new sender on a shared relay IP, so a MET verdict says nothing about members
+      on Microsoft mail. The runbook keeps Outlook.com as an optional third inbox for a later re-run.
 - [ ] **AC-17 (per mail, from the receiving side)** — For each mail of each round, recorded from the
       provider's raw message: placement (**inbox**, with tab/folder, or **spam**); `Authentication-Results`
       `spf=pass` with `smtp.mailfrom` domain, `dkim=pass` with `header.d`, `dmarc=pass`; every link
       starts with `https://muzbar.com/`; after the round `jobs.messenger` reads `due: 0` and
       `failed` unchanged.
-- [ ] **AC-18 (the verdict)** — **MET** when, in each of the Q6 rounds (≥ 24 h apart), all **6**
-      mails are placed in the **inbox**, with `dmarc=pass`, DKIM **aligned** (`header.d` =
+- [ ] **AC-18 (the verdict)** — **MET** when, in each of the Q6 rounds (≥ 24 h apart), all **4**
+      mails (Gmail, Yahoo — AC-16) are placed in the **inbox**, with `dmarc=pass`, DKIM **aligned** (`header.d` =
       `muzbar.com` or a subdomain) and SPF **aligned** (Q4). No inbox was trained before its row was
       recorded.
-- [ ] **AC-19 (logged)** — A dated *Deliverability log* table under the runbook holds every row of
+- [x] **AC-19 (logged)** — A dated *Deliverability log* table under the runbook holds every row of
       AC-17, the verdict, and — for an alert mail at Gmail — whether Gmail showed its own
       "Unsubscribe" link (reported, never gating: Gmail decides that by reputation).
+- [x] **AC-22 (real-mail monitoring — replaces AC-18, owner 2026-12-06)** — The runbook's
+      §*Mail deliverability: real-mail monitoring* names the signals, where to read them and their
+      thresholds; the owner reads them weekly for the first month after launch. Not a gate: it closes
+      nothing and is not required for Phase 2's MET.
 
 ### E. Proof and docs
 
@@ -236,7 +252,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
       - (f) the mail check composing its own alert mail without `List-Unsubscribe` → AC-11
       - (g) the shared composition adding a `Reply-To` → AC-11 (and the production mail tests)
       - (h) the mail check skipping `Email` validation → AC-12
-- [ ] **AC-21 (docs)** — ADR-0026 dated amendment (results with expired rows; `--expired` under
+- [x] **AC-21 (docs)** — ADR-0026 dated amendment (results with expired rows; `--expired` under
       decision 6); ADR-0010 dated amendment (the relay, domain authentication, DMARC policy, the
       mail check as the operator's proof, the results); ADR-0031 dated note (expired rows measured;
       S-19's trigger read through ADR-0026 d.4); `docs/infrastructure.md` (benchmark runbook updated,

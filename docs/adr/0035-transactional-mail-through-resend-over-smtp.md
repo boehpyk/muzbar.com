@@ -18,19 +18,22 @@ unverified domain, so until the records below exist prod's account mail is refus
 and lands in Messenger's `failed` transport.
 
 The Phase 2 deliverability gate (roadmap item 15) needs SPF, DKIM and DMARC **aligned** on
-`muzbar.com` at Gmail, Outlook.com and Yahoo.
+`muzbar.com` at Gmail, Outlook.com and Yahoo (narrowed to Gmail and Yahoo by the owner on 2026-12-06 — phase2-gate AC-16).
 
 ## Decision
 
 1. **Resend is the transactional relay**, reached through **Symfony Mailer's built-in SMTP
    transport**: `MAILER_DSN=smtp://resend:<api-key>@smtp.resend.com:587` (STARTTLS). No Composer
    package. The API key lives only in the box's gitignored `.env`, as the DSN's password.
-2. **`muzbar.com` is domain-authenticated at Resend**, with the records Resend's dashboard gives:
-   DKIM TXT at `resend._domainkey.muzbar.com` (`d=muzbar.com`), and Resend's Return-Path
-   subdomain `send.muzbar.com` (MX + SPF TXT). SPF then passes for `send.muzbar.com`, which
-   **aligns with `From: …@muzbar.com` under DMARC's default relaxed mode** — both SPF and DKIM align.
+2. **The sending domain is the subdomain `notifications.muzbar.com`, authenticated at Resend**
+   (*amended 2026-12-06*: the first draft named `muzbar.com`; the owner verified the subdomain and the
+   API key is scoped to it, so `MAILER_FROM=no-reply@notifications.muzbar.com`). DKIM TXT at
+   `resend._domainkey.notifications.muzbar.com` (`d=notifications.muzbar.com`); Resend's Return-Path
+   `rsend.notifications.muzbar.com` (a CNAME into Resend). Both **align with `From:` under DMARC's
+   relaxed mode**, and `_dmarc.muzbar.com` (`sp=none`) governs the subdomain. A subdomain also keeps
+   transactional reputation apart from the apex.
 3. **DMARC `p=none` with `rua=`** reports to an address the owner reads, for the gate; raising it to
-   `quarantine` after a clean month of reports is a follow-up, to be recorded in phase2-gate's ADR-0010 amendment (T17, after the gate runs).
+   `quarantine` after a clean month of reports is a follow-up — ADR-0010 amendment 2026-12-06, point 1.
 
 ## Alternatives
 
@@ -47,6 +50,6 @@ The Phase 2 deliverability gate (roadmap item 15) needs SPF, DKIM and DMARC **al
 - **Until Resend shows the domain *Verified*, account mail is refused.** After it verifies, retry
   with `messenger:failed:retry` (runbook §*Mail deliverability*). Never prune `failed`.
 - The envelope sender is `MAILER_FROM` (`mailer.yaml`); Resend rewrites the Return-Path to
-  `send.muzbar.com`, so bounces go to Resend, not to `no-reply@muzbar.com`. Bounce handling is not
+  `rsend.notifications.muzbar.com`, so bounces go to Resend, not to `no-reply@notifications.muzbar.com`. Bounce handling is not
   built.
 - `muzbar:ops:mail-check` (phase2-gate) is the operator's proof after any relay or DNS change.

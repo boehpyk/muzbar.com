@@ -896,6 +896,38 @@ Results log (one row per run; the box decides, local rows are marked as such):
 | | | | | | B7 | | 88 / 97 / 122 (n = 300) | 10 | 0 | | PASS | |
 | | | | | | B8 | | 60 / 78 / 103 (n = 301) | 10 | 0 | | PASS | |
 | | | | | | B9 | | 24 889 / 28 673 / 29 083 (n = 37; 263 arrivals dropped) | | 0 | | reported | |
+| 2026-12-06 | **box** (verdict — `phase2-gate`, final query **with expired rows**) | `adc2ee2` (production, `main`) | 4 vCPU / 7.7 GB (5.2 GB available), no swap; 1-min load 0.02 at pre-check, 0.14 before load, 3.08 after | **10 000 live + 10 000 expired** (+1 000 draft, 500 withdrawn; `--seed=1`; seed 457 s); `search.js` sha256 `32dd7fa9…08032` = `main`'s | B1 | 50 / 59 ms | 49 / 61 / 70 ms (n = 300) | 10 arriving | 0 | 414 statements planned; slowest 108.8 ms (not attributed per scenario — most likely B7's trigram leg) | **PASS** | none |
+| | | | | | B2 | 90 / 111 | 77 / 94 / 100 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B3 | 76 / 97 | 71 / 91 / 108 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B4 | 95 / 114 | 87 / 108 / 131 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B5 | 76 / 93 | 71 / 85 / 98 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B6 | 75 / 84 | 67 / 78 / 91 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B7 | 144 / 172 | 133 / **152** / 164 (n = 301) | 10 | 0 | trigram leg matches 2 097–2 353 rows (1 091–1 233 on 11-25): the text table doubled | PASS | |
+| | | | | | B8 | 88 / 111 | 77 / 95 / 113 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B9 | 1 792 / 1 914 | 26 900 / 30 646 / 30 690 (n = 25; 273 arrivals dropped) | | 0 | | reported | |
+
+Box findings (2026-12-06) — `phase2-gate`, the final query with a year of expired history:
+
+- **PASS.** `exit=0`; every B1–B8 load p95 is 61–152 ms against 200 ms, 0 failed, 100 % checks,
+  **0 dropped arrivals**, 300–301 samples per gating window (read from `load.json`). Cleaned up:
+  `pg_database` lists `postgres`, `muzbar`, `template1`, `template0` only.
+- **10–55 ms more p95 than 2026-11-28, B7 most** — expired rows *plus* everything the final query added
+  since `fedc5f8` (S-19's predicate, `search-ui`); one run cannot split the two. Against 2026-11-28: B1 +15,
+  B2 +19, B3 +21, B4 +21, B5 +24, B6 +10, **B7 +55** (97 → 152), B8 +17 ms.
+- **The expiry share.** Every listing scan reads all 21 500 rows and removes 11 500
+  (`Rows Removed by Filter`: 31× + 10× + 10×) — **10 000 of them expired (87 %)**, 1 500 drafts and
+  withdrawn. `search_listing_text` holds 21 500 rows of which 10 500 carry a live `expires_at`; it
+  has no status or expiry column, so B6/B7's text seq scans (20×) read every expired row too.
+- **Seq scans recorded (ADR-0026 d.3):** `listing_listing` (whole table — the status/expiry filter
+  is not selective: half the rows are live), `search_listing_text` (B6/B7, as on 11-25: common seeded
+  words, a bitmap would visit most pages), `catalog_category` (66 rows), `catalog_attribute` (148),
+  `catalog_attribute_option` (11 469, the label join). **None on `listing_attribute_value`.**
+- **Watch item — B7.** 48 ms of headroom. If p95 grows linearly with the text table (+55 ms per
+  +10 000 rows here), the budget is reached at roughly **another 10 000 expired listings** — a rough
+  extrapolation from one point, not a measurement. The upgrade is **not** S-19's partial index (it
+  is on `listing_listing`; B7's cost is the text table): a live-only text table or retention for
+  long-expired rows, its own slice, when a re-run with more history fails (ADR-0026 d.4).
+- B9 unchanged in kind: 25 answered, 273 arrivals dropped, p95 30.6 s; the `/browse` limiter stays.
 
 Box findings (2026-11-28): the 10 req/s re-run (ADR-0026 AC-10 as amended; `search-ui` AC-0):
 
@@ -1023,8 +1055,10 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 - **Rotating `APP_SECRET` kills every unsubscribe link already mailed** (the token is an HMAC under
   `kernel.secret`). Members can still cancel on `/alerts`. Rotate only when the secret is compromised,
   and expect a wave of 404s on `/unsubscribe/alert/…` in the access log.
-- **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job,
-  proved at item 15's gate: §*Mail deliverability (runbook)*.
+- **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job.
+  Seen at item 15's gate (2026-12-06): Resend's `d=notifications.muzbar.com` signature covers
+  `List-Unsubscribe:List-Unsubscribe-Post` (its `h=` list), and Gmail and Yahoo both report `dkim=pass`
+  (§*Mail deliverability (runbook)*, the log).
 
 ### Hand-check after deploy (owner, once)
 
@@ -1037,42 +1071,55 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 ## Mail deliverability (runbook)
 
 The Phase 2 **Spam-Filter Clearance** gate (PRD validation #3, `phase2-gate`): a renewal mail and an
-alert mail, sent through the production relay, land in the **inbox** at Gmail, Outlook.com and Yahoo
+alert mail, sent through the production relay, land in the **inbox** at Gmail and Yahoo
 with SPF, DKIM and DMARC **aligned** on `muzbar.com`. Re-run after any relay, DNS or mail-template
 change. Relay: **Resend over SMTP** ([ADR-0035](./adr/0035-transactional-mail-through-resend-over-smtp.md)).
 
 **0. Record the sending side** (AC-15):
 
 ```bash
-grep -E '^MAILER_(DSN|FROM)=' .env | sed 's/:[^:@]*@/:***@/'   # expect smtp://resend:***@smtp.resend.com:587, no-reply@muzbar.com
+grep -E '^MAILER_(DSN|FROM)=' .env | sed 's/:[^:@]*@/:***@/'   # expect smtp://resend:***@smtp.resend.com:587, no-reply@notifications.muzbar.com
 docker compose exec app printenv DEFAULT_URI                 # https://muzbar.com — the links in both mails
 docker compose exec messenger-worker printenv DEFAULT_URI    # the worker renders the mail: this one matters
 ```
 
-**1. DNS** (at the DNS host; Resend → *Domains* → `muzbar.com`, region EU, shows the values):
+**1. DNS** (Namecheap, `dns1.registrar-servers.com`). The sending domain is the **subdomain
+`notifications.muzbar.com`** (Resend → *Domains*, region EU): the Resend API key is scoped to it, so
+`MAILER_FROM=no-reply@notifications.muzbar.com` — a `@muzbar.com` sender is refused (550). Records as
+published 2026-12-06 (Resend's dashboard is the source of truth; Namecheap's *Host* field omits
+`.muzbar.com`):
 
 | Type | Name | Value |
 |---|---|---|
-| TXT | `resend._domainkey` | Resend's DKIM key (`p=…`) |
-| MX | `send` | `feedback-smtp.<region>.amazonses.com`, priority 10 |
-| TXT | `send` | `v=spf1 include:amazonses.com ~all` |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<a reports address the owner reads>` — `rua` is required (the reports are the evidence for `quarantine`) |
+| TXT | `resend._domainkey.notifications` | Resend's DKIM key (`p=…`) → `dkim=pass header.d=notifications.muzbar.com` |
+| CNAME | `rsend.notifications` | `rsend-euw1.forge.rmta.net` — the Return-Path (`smtp.mailfrom`); SPF resolves through it |
+| CNAME | `send.notifications` | `send.forge.rmta.net` |
+| TXT | `_dmarc` | `v=DMARC1; p=none; sp=none; rua=mailto:<a DMARC report service address>` — covers the subdomain |
+
+**`rua=` must be an address that may receive reports for `muzbar.com`.** muzbar.com has no MX, and an
+address on another domain (`…@gmail.com`) needs that domain to publish an authorisation record, which
+Gmail never will — reporters drop the reports. Use a free DMARC report service: today
+**Postmark DMARC Digests** (`re+…@dmarc.postmarkapp.com`, weekly digest). An explicit
+`_dmarc.notifications` is optional — Gmail and Yahoo walk to the parent; only checkers that do not
+(mail-tester) read `dmarc=none` without it.
 
 ```bash
-for r in "TXT resend._domainkey" "MX send" "TXT send" "TXT _dmarc"; do set -- $r; echo "$2: $(dig +short $1 $2.muzbar.com)"; done
+A=@dns1.registrar-servers.com
+for q in "TXT resend._domainkey.notifications" "CNAME rsend.notifications" "CNAME send.notifications" "TXT _dmarc"; do set -- $q; echo "$2: $(dig +short $1 $2.muzbar.com $A)"; done
 ```
 
 Wait for Resend to show **Verified**. Mail queued before then was refused at the relay and sits in
 `failed`: `messenger:failed:show`, then `messenger:failed:retry` (**never prune `failed`**). Raise DMARC
-to `quarantine` only after a clean month of reports (a follow-up, to be recorded in the ADR-0010 amendment T17 writes).
+to `quarantine` only after a clean month of reports (a follow-up — ADR-0010 amendment 2026-12-06, point 1).
 
-**2. Inboxes** (AC-16): one **fresh** account each at Gmail, Outlook.com and Yahoo — never a trained or
+**2. Inboxes** (AC-16): one **fresh** account each at Gmail and Yahoo (Outlook.com not tested — owner, 2026-12-06; the known
+gap is Microsoft's filtering of new senders: add a fresh Outlook.com inbox to a later re-run) — never a trained or
 whitelisted personal mailbox. Log them by provider, never by address, in git.
 
-**3. One round** (AC-17) — two mails per inbox, six in all:
+**3. One round** (AC-17) — two mails per inbox, four in all:
 
 ```bash
-docker compose exec app php bin/console muzbar:ops:mail-check <inbox address>   # × 3; exit 2 = refused address, nothing queued
+docker compose exec app php bin/console muzbar:ops:mail-check <inbox address>   # × 2; exit 2 = refused address, nothing queued
 curl -s https://muzbar.com/health/ready | jq .jobs.messenger                     # due: 0, failed unchanged
 ```
 
@@ -1080,23 +1127,90 @@ The mails are the production ones (the adapters' own `compose()`), with fixed co
 name nothing: the renewal link opens *Your listings*, the alert's unsubscribe link opens its one-button page
 (the GET reads nothing) and pressing it answers **200** "done" while deleting nothing — the link is
 validly signed for an alert id that never existed, and unsubscribe is idempotent. Both are expected; never press it
-before the row is written.
+before the row is written. **The alert's "View the listing" link is a 404** (a fresh id): mail-tester deducts
+0.5 for it; a real alert links a live listing. Kept on purpose (owner, 2026-12-06): the renewal mail, with no
+dead link, was placed the same at Yahoo, and the command stays free of reads (AC-13).
 
 **4. Read each mail from the receiving side** — placement first, then the raw source: Gmail *Show
 original*, Outlook.com *View message source*, Yahoo *View raw message*. Copy `Authentication-Results`
-(`spf=pass smtp.mailfrom=send.muzbar.com`, `dkim=pass header.d=muzbar.com`, `dmarc=pass`) and, at
+(`spf=pass smtp.mailfrom=…@rsend.notifications.muzbar.com`, `dkim=pass header.d=notifications.muzbar.com`,
+`dmarc=pass` — both align with `From:` under relaxed mode) and, at
 Outlook, `X-MS-Exchange-Organization-SCL` if present. **Never move, star or mark a mail before its row
 is written** — that trains the filter and the next round proves nothing.
 
-**5. Round 2 ≥ 24 h later** (Q6). The gate is met when all 12 mails landed in the inbox (any tab)
+**5. Round 2 ≥ 24 h later** (Q6). The gate is met when all 8 mails landed in the inbox (any tab)
 with all three passes. A spam placement with all passes is reputation, not configuration: log it,
 check mail-tester.com as a diagnostic, re-run after a day — repeated failure is a relay/warming
 decision for the owner, not code. `dmarc=fail` / DKIM not aligned is DNS: fix the records, re-run.
+
+### Mail deliverability: real-mail monitoring
+
+The fresh-inbox rounds above were **waived by the owner on 2026-12-06** after round 1 (Gmail inbox,
+Yahoo Spam with every check passing — the log). Deliverability is judged on real mail instead
+(phase2-gate AC-22). Real mail shows authentication and reputation, **never placement**; the
+per-provider verification rate is the placement proxy. Read weekly for the first month, then monthly:
+
+| Signal | Where | Healthy | Act when |
+|---|---|---|---|
+| DMARC pass, unknown senders | Postmark DMARC digest (weekly mail) | ~100 % pass for `notifications.muzbar.com`; no source but Amazon SES | any fail or unknown source → DNS/relay, or someone spoofing the domain |
+| Bounces, spam complaints | Resend → *Emails* / *Metrics* | bounce < 4 %, complaints < 0.08 % | above → stop and look (Resend suspends sending accounts past these) |
+| Gmail spam rate, domain reputation | Google Postmaster Tools, domain `notifications.muzbar.com` (needs volume to show data) | spam rate < 0.1 %, reputation not *Low/Bad* | ≥ 0.3 % breaks Gmail's sender rules |
+| Yahoo complaints | Yahoo Sender Hub (complaint feedback loop) | none | any → read the mail it names |
+| **Placement proxy** | the query below | verified share similar across providers | one provider far below the others → its members' mail is in Spam: re-run `mail-check` to a fresh inbox there |
+
+```bash
+# Password sign-ups older than a day, verified share per email provider (counts only, no addresses).
+# From 2026-12-07 only: every verification mail before then went to mailpit or carried a localhost link.
+docker compose exec app php bin/console dbal:run-sql "SELECT split_part(email, '@', 2) AS provider, count(*) AS signups, round(100.0 * count(email_verified_at) / count(*)) AS verified_pct FROM identity_user WHERE oauth_identities = '[]'::jsonb AND registered_at >= '2026-12-07' AND registered_at < now() - interval '1 day' GROUP BY 1 ORDER BY 2 DESC"
+```
+
+`muzbar:ops:mail-check` stays as the tool for a one-off check (after a DNS or relay change, or when
+the proxy points at a provider); the fresh-inbox procedure above is how to read it.
 
 ### Deliverability log
 
 | Date | Round | Provider | Kind | Placement | spf / smtp.mailfrom | dkim / header.d | dmarc | Links ok | `failed` before/after | Gmail unsubscribe shown |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-06 17:43 UTC | **void** — box `.env` lacked `DEFAULT_URI`; owner's long-used inbox | Yahoo | alert | **spam** | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | **no** — `http://localhost:8080/…` | — | — |
+| 2026-12-06 17:54 UTC | **void** — same `DEFAULT_URI` | Gmail (fresh) | renewal | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass | no (pre-fix) | — | — |
+| 2026-12-06 18:09 UTC | diagnostic — after `DEFAULT_URI=https://muzbar.com`; owner's long-used inbox (not AC-16) | Yahoo | renewal | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass | yes | — | — |
+| 2026-12-06 18:09 UTC | diagnostic — as above | Yahoo | alert | inbox | (not recorded) | (not recorded) | (not recorded) | yes | — | — |
+| 2026-12-06 18:42 UTC | **1** — **NOT MET** (Yahoo 0/2) | Gmail (fresh) | renewal | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | yes | 0 / 0 | — |
+| | 1 | Gmail (fresh) | alert | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | yes — `List-Unsubscribe: <https://muzbar.com/…>` + One-Click | 0 / 0 | (not recorded) |
+| | 1 | Yahoo (fresh) | renewal | **spam** | (not pasted) | (not pasted) | (not pasted) | yes | 0 / 0 | — |
+| | 1 | Yahoo (fresh) | alert | **spam** | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | yes — `List-Unsubscribe: <https://muzbar.com/…>` + One-Click | 0 / 0 | — |
+
+Findings 2026-12-06 (before round 1):
+
+- **Prod had mailed through `mailpit:1025` and with `http://localhost:8080` links since launch** — the
+  box `.env` lacked `MAILER_DSN` and `DEFAULT_URI`, so the image's `src/.env` dev defaults applied.
+  Every verification and reset mail before today either sat in `failed` or carried dead links.
+  `deploy.yml` now fails on either (CLAUDE.md footgun).
+- **The Resend key is scoped to `notifications.muzbar.com`**, so `MAILER_FROM=no-reply@notifications.muzbar.com`
+  (a `muzbar.com` sender was a 550). Return-Path is `rsend.notifications.muzbar.com`. Both align with
+  the `From:` domain; DMARC falls back to `_dmarc.muzbar.com`.
+- **The same Yahoo inbox moved alert mail from Spam to Inbox once the links were `https://muzbar.com/`**
+  — one sample, an untrained-for-muzbar but personal inbox: suggestive, not proof. The counted rounds
+  use a fresh Yahoo account.
+- A Gmail address with `_` bounced (Gmail forbids it) and Resend then **suppressed** it: a typo'd
+  inbox costs a suppression-list entry, not just one mail.
+- **Round 1 (18:42) is not met: a fresh Yahoo inbox filed both mails as Spam with every check passing
+  and aligned** and the links correct — so not configuration. Candidates: reputation (a domain a few
+  hours old, Resend's shared SES IPs, a mailbox with no history) and content (`mail-check`'s alert
+  links a listing id that exists nowhere — a 404 a link-following filter may score; `no-reply@`; a
+  short body). **The renewal mail has no dead link** (its one link, `/sell/drafts`, is a real route)
+  **and Yahoo filed it as Spam too**, so the 404 cannot be the whole story — reputation leads.
+  **mail-tester.com (2026-12-06): 9.5/10** — SPF pass, DKIM pass (`notifications.muzbar.com`, 1024-bit),
+  the only deduction the alert's 404 listing link (`mail-check`'s fake id; a real alert links a live
+  listing). It also showed **`_dmarc.muzbar.com` = `v=DMARC1; p=none;` — no `rua=`**, so no reports
+  were being collected. **Fixed the same day** — at the authoritative server (AC-15):
+  `dig +short TXT _dmarc.muzbar.com @dns1.registrar-servers.com` →
+  `"v=DMARC1; p=none; pct=100; rua=mailto:re+…@dmarc.postmarkapp.com; sp=none; aspf=r;"`;
+  `resend._domainkey.notifications` TXT `p=MIGf…`; `rsend.notifications` → `rsend-euw1.forge.rmta.net`;
+  `send.notifications` → `send.forge.rmta.net`. An explicit `_dmarc.notifications.muzbar.com` was
+  **not** added (optional: `sp=none` on the parent governs it; only checkers that do not walk to the
+  parent, like mail-tester, read `dmarc=none`). Content is
+  clean → the Yahoo result is reputation: warm up, then re-run with a fresh Yahoo inbox. Gmail placed both in the inbox.
 
 ## Secrets & configuration
 

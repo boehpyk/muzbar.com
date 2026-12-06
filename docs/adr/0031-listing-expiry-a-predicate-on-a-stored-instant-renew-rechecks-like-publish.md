@@ -100,3 +100,11 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    `PostgresSearch.php` pins `expires_at >= :now` to exactly one occurrence.
 2. **The rule "every new public reader adds the predicate" now reads "adds it or reuses a fragment
    that has it"** — reuse is preferred.
+
+## Note, 2026-12-06 — expired rows measured (phase2-gate)
+
+The benchmark seeded 10 000 expired listings beside 10 000 live ones and passed (ADR-0026, 2026-12-06
+amendment): expired rows are 87 % of what S-19's predicate removes, and p95 rose 10–55 ms over the live-only run (which also predates S-19 itself). S-19's
+`ponytail:` now reads its trigger through ADR-0026 d.4 (a gating scenario failing a re-run) and names
+the catch the measurement found: the closest scenario (B7) pays in `search_listing_text`, which keeps
+expired rows, so a partial index on `listing_listing` would not move it.

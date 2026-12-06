@@ -336,9 +336,12 @@ final readonly class PostgresSearch implements SearchPort
 
         // S-19, live only (L-30, ADR-0031): live *at* the expiry second; `:now` is the Clock's,
         // never the database's; never subject to `$omit`.
-        // ponytail: no index — the predicate filters rows the plans already fetch (D9). Add a partial
-        // index `(expires_at) WHERE status = 'published'`, or retention for long-expired rows, when
-        // EXPLAIN on real volume shows expired rows dominating the scan.
+        // ponytail: no index — the predicate filters rows the plans already fetch (D9). Measured
+        // 2026-12-06 (phase2-gate, 10 000 live + 10 000 expired): expired rows are 87 % of what this
+        // filter removes, and B1–B8 still pass (p95 ≤ 152 ms). Trigger: a gating scenario failing
+        // a re-run (ADR-0026 d.4). Then a partial index `(expires_at) WHERE status = 'published'`
+        // helps the listing scans only — B7, the closest (48 ms headroom), pays in
+        // `search_listing_text`, which keeps expired rows: a live-only text table or retention.
         $where = "l.status = 'published' AND l.expires_at >= :now";
         $params['now'] = $now;
 

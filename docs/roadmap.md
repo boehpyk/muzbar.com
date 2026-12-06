@@ -532,19 +532,22 @@ launch is not a Phase 2 item.
         with the dropped item's label — derived on read through Search's own resolution, never
         stored. The unsubscribe token moved to slice 14 (owner, 2026-12-03).
   - [x] 14. `search-alert-match` — **done 2026-12-04, passed `/verify` first time** ([ADR-0034](./adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)): `ListingPublished`'s first listener only enqueues `MatchSearchAlerts`; the worker matches each alert through Search's one fragment plus `AND l.id = :listing` (S-20, exact text only, no fifth copy of "live"); own listings (N-10) and dormant alerts (N-9) skipped first; one notice per member per listing (N-11), claimed with the mail in one transaction; a derived HMAC unsubscribe link with RFC 8058 one-click. Outbox declined again, on purpose. 3311 tests; all 23 AC-26 mutations bit.
-- [ ] 15. `phase2-gate` — both gates below, as one proof slice like `phase1-gate`: re-run slice 4's
+- [x] 15. `phase2-gate` — **done 2026-12-06**: latency gate **MET** (p95 61–152 ms with 10 000 expired rows; B7 the watch item), deliverability gate **waived** by the owner (Gmail inbox, Yahoo Spam on a day-old domain; judged on real mail). Both gates below, as one proof slice like `phase1-gate`: re-run slice 4's
       benchmark on the final query — **seed some expired rows** (ADR-0031: expired listings stay
       `published` forever, and the seeder makes only live ones); send renewal and alert mail through the production relay to
-      Gmail/Outlook/Yahoo test inboxes with SPF/DKIM/DMARC aligned, logged in docs/infrastructure.md.
+      Gmail/Yahoo test inboxes (Outlook.com dropped by the owner 2026-12-06 — a known gap, phase2-gate AC-16) with SPF/DKIM/DMARC aligned, logged in docs/infrastructure.md.
 - [ ] `admin-styles` *(unnumbered; whenever admin's unstyled pages start to hurt)* — Tailwind via
       `symfonycasts/tailwind-bundle`, `admin.css` on `admin/layout.html.twig`, theme read from
       `tokens.css` (ADR-0006 and its 2026-11-26 amendment). Not a gate item.
-- **Gate — Search Latency Benchmark** (PRD metric + validation #1): seed 10k+ mock listings; prove
+- **Gate — Search Latency Benchmark** — **MET 2026-12-06** (box, `adc2ee2`, 10 000 live + 10 000
+      expired, B1–B8 load p95 61–152 ms; ADR-0026 2026-12-06 amendment) (PRD metric + validation #1): seed 10k+ mock listings; prove
       **p95 < 200 ms per scenario at 10 req/s arriving** (ADR-0026 as amended 2026-11-25), with the
       plans PostgreSQL *chooses* recorded as evidence — a seq scan is recorded with its reason, not
       "fixed" (ADR-0026 d.3; this replaces "every facet hits an index"). **Gate —
       Spam-Filter Clearance** (validation #3): renewal/alert emails clear major inbox filters via the
-      external SMTP relay.
+      external SMTP relay. **WAIVED by the owner 2026-12-06, not met:** Gmail inbox, a fresh Yahoo
+      inbox Spam with every check passing (reputation of a day-old sending domain); judged on real
+      mail instead (phase2-gate AC-22, docs/infrastructure.md §*real-mail monitoring*).
 
 ## Phase 3 — Directory, monetization & API sync *(PRD Phase 3)*
 

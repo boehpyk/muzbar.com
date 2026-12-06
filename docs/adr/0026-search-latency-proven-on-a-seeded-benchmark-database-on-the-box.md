@@ -140,3 +140,18 @@ Revisit with logs if 429s appear for real visitors (CGNAT/office IPs share a buc
 
 *Results of the 10 req/s re-run:* **PASS, 2026-11-28** (see the 2026-11-25 amendment's Results). `search-ui`
 AC-0 is met.
+
+## Amendment 2026-12-06 — the final query, with expired rows (phase2-gate)
+
+The Phase 2 gate re-ran this ADR's procedure on the deployed `adc2ee2` (production `main`), which is
+the first measurement of the final `/browse`: S-19's `l.expires_at >= :now` in the one fragment, and
+the `search-ui` page (the 2026-11-28 PASS ran `fedc5f8`, before both). Decision 6's seeder gained
+**`--expired=<n>`**: expired listings published 31–365 days in the past through the real handlers
+(the process clock moved back per row and restored after), drawn after every other row so `--expired=0`
+reproduces the earlier seed.
+
+*Results:* **PASS, 2026-12-06** — 10 000 live + 10 000 expired, load p95 61–152 ms for B1–B8, 0
+dropped, 300–301 samples each. p95 is 10–55 ms above 2026-11-28 (expired rows plus the final query's changes since `fedc5f8` — not
+separable from one run); **B7 is the watch item** (152 ms,
+the text table holds expired rows). Full rows, the expiry share and the seq-scan record:
+docs/infrastructure.md §*Search: latency benchmark*, 2026-12-06. Nothing tuned (decision 4).
