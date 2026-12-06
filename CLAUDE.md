@@ -860,6 +860,10 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   and every console command. Left at the skeleton's `http://localhost`, every link in every outgoing
   mail points somewhere unreachable, and **no functional test catches it**, because a test runs
   inside a simulated request where the fallback never fires. Set it per environment.
+  **It bit on 2026-12-06:** the box `.env` lacked both `DEFAULT_URI` and `MAILER_DSN`, so prod mailed
+  `http://localhost:8080` links through `mailpit:1025` from launch until `phase2-gate`. `deploy.yml` now
+  fails unless both containers see `DEFAULT_URI=https://muzbar.com`, a non-dev `MAILER_DSN` and a
+  `MAILER_FROM` from the box `.env`.
 - **`getClientIp()` is the proxy's address until `framework.trusted_proxies` says otherwise** — so a
   rate limiter keyed on it is one global bucket, not one per visitor. Behind Traefik → nginx →
   php-fpm this made both limiters site-wide: five resend POSTs per hour from *anyone* would 429
