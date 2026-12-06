@@ -1037,7 +1037,7 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 ## Mail deliverability (runbook)
 
 The Phase 2 **Spam-Filter Clearance** gate (PRD validation #3, `phase2-gate`): a renewal mail and an
-alert mail, sent through the production relay, land in the **inbox** at Gmail, Outlook.com and Yahoo
+alert mail, sent through the production relay, land in the **inbox** at Gmail and Yahoo
 with SPF, DKIM and DMARC **aligned** on `muzbar.com`. Re-run after any relay, DNS or mail-template
 change. Relay: **Resend over SMTP** ([ADR-0035](./adr/0035-transactional-mail-through-resend-over-smtp.md)).
 
@@ -1066,10 +1066,11 @@ Wait for Resend to show **Verified**. Mail queued before then was refused at the
 `failed`: `messenger:failed:show`, then `messenger:failed:retry` (**never prune `failed`**). Raise DMARC
 to `quarantine` only after a clean month of reports (a follow-up, to be recorded in the ADR-0010 amendment T17 writes).
 
-**2. Inboxes** (AC-16): one **fresh** account each at Gmail, Outlook.com and Yahoo — never a trained or
+**2. Inboxes** (AC-16): one **fresh** account each at Gmail and Yahoo (Outlook.com not tested — owner, 2026-12-06; the known
+gap is Microsoft's filtering of new senders: add a fresh Outlook.com inbox to a later re-run) — never a trained or
 whitelisted personal mailbox. Log them by provider, never by address, in git.
 
-**3. One round** (AC-17) — two mails per inbox, six in all:
+**3. One round** (AC-17) — two mails per inbox, four in all:
 
 ```bash
 docker compose exec app php bin/console muzbar:ops:mail-check <inbox address>   # × 3; exit 2 = refused address, nothing queued
@@ -1088,7 +1089,7 @@ original*, Outlook.com *View message source*, Yahoo *View raw message*. Copy `Au
 Outlook, `X-MS-Exchange-Organization-SCL` if present. **Never move, star or mark a mail before its row
 is written** — that trains the filter and the next round proves nothing.
 
-**5. Round 2 ≥ 24 h later** (Q6). The gate is met when all 12 mails landed in the inbox (any tab)
+**5. Round 2 ≥ 24 h later** (Q6). The gate is met when all 8 mails landed in the inbox (any tab)
 with all three passes. A spam placement with all passes is reputation, not configuration: log it,
 check mail-tester.com as a diagnostic, re-run after a day — repeated failure is a relay/warming
 decision for the owner, not code. `dmarc=fail` / DKIM not aligned is DNS: fix the records, re-run.

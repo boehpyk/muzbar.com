@@ -18,7 +18,7 @@ unverified domain, so until the records below exist prod's account mail is refus
 and lands in Messenger's `failed` transport.
 
 The Phase 2 deliverability gate (roadmap item 15) needs SPF, DKIM and DMARC **aligned** on
-`muzbar.com` at Gmail, Outlook.com and Yahoo.
+`muzbar.com` at Gmail, Outlook.com and Yahoo (narrowed to Gmail and Yahoo by the owner on 2026-12-06 — phase2-gate AC-16).
 
 ## Decision
 

@@ -535,7 +535,7 @@ launch is not a Phase 2 item.
 - [ ] 15. `phase2-gate` — both gates below, as one proof slice like `phase1-gate`: re-run slice 4's
       benchmark on the final query — **seed some expired rows** (ADR-0031: expired listings stay
       `published` forever, and the seeder makes only live ones); send renewal and alert mail through the production relay to
-      Gmail/Outlook/Yahoo test inboxes with SPF/DKIM/DMARC aligned, logged in docs/infrastructure.md.
+      Gmail/Yahoo test inboxes (Outlook.com dropped by the owner 2026-12-06 — a known gap, phase2-gate AC-16) with SPF/DKIM/DMARC aligned, logged in docs/infrastructure.md.
 - [ ] `admin-styles` *(unnumbered; whenever admin's unstyled pages start to hurt)* — Tailwind via
       `symfonycasts/tailwind-bundle`, `admin.css` on `admin/layout.html.twig`, theme read from
       `tokens.css` (ADR-0006 and its 2026-11-26 amendment). Not a gate item.
