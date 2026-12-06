@@ -1056,7 +1056,7 @@ docker compose exec messenger-worker printenv DEFAULT_URI    # the worker render
 | TXT | `resend._domainkey` | Resend's DKIM key (`p=…`) |
 | MX | `send` | `feedback-smtp.<region>.amazonses.com`, priority 10 |
 | TXT | `send` | `v=spf1 include:amazonses.com ~all` |
-| TXT | `_dmarc` | `v=DMARC1; p=none` (+ `; rua=mailto:<an authorised reports address>`) |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<a reports address the owner reads>` — `rua` is required (the reports are the evidence for `quarantine`) |
 
 ```bash
 for r in "TXT resend._domainkey" "MX send" "TXT send" "TXT _dmarc"; do set -- $r; echo "$2: $(dig +short $1 $2.muzbar.com)"; done
@@ -1064,7 +1064,7 @@ for r in "TXT resend._domainkey" "MX send" "TXT send" "TXT _dmarc"; do set -- $r
 
 Wait for Resend to show **Verified**. Mail queued before then was refused at the relay and sits in
 `failed`: `messenger:failed:show`, then `messenger:failed:retry` (**never prune `failed`**). Raise DMARC
-to `quarantine` only after a clean month of reports (ADR-0010 follow-up).
+to `quarantine` only after a clean month of reports (a follow-up, to be recorded in the ADR-0010 amendment T17 writes).
 
 **2. Inboxes** (AC-16): one **fresh** account each at Gmail, Outlook.com and Yahoo — never a trained or
 whitelisted personal mailbox. Log them by provider, never by address, in git.
@@ -1078,7 +1078,8 @@ curl -s https://muzbar.com/health/ready | jq .jobs.messenger                    
 
 The mails are the production ones (the adapters' own `compose()`), with fixed content and ids that
 name nothing: the renewal link opens *Your listings*, the alert's unsubscribe link opens its one-button page
-(the GET reads nothing) and pressing it is a 404 — no such alert. Both are expected; never press it
+(the GET reads nothing) and pressing it answers **200** "done" while deleting nothing — the link is
+validly signed for an alert id that never existed, and unsubscribe is idempotent. Both are expected; never press it
 before the row is written.
 
 **4. Read each mail from the receiving side** — placement first, then the raw source: Gmail *Show

@@ -111,7 +111,8 @@ final class SeedSearchBenchmarkTest extends WebTestCase
     }
 
     /**
-     * phase2-gate AC-1 and AC-5 (success path, and the "not empty" refusal after it).
+     * phase2-gate AC-1 and AC-5. Only the success path proves the restore (mutation (c)): the "not
+     * empty" refusal returns before the clock moves, so its check guards nothing a `finally` does.
      */
     public function testExpiredListingsAreLawfullyPublishedInThePastAndTheClockComesBack(): void
     {

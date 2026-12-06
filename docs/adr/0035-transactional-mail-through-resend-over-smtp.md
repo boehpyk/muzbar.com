@@ -30,7 +30,7 @@ The Phase 2 deliverability gate (roadmap item 15) needs SPF, DKIM and DMARC **al
    subdomain `send.muzbar.com` (MX + SPF TXT). SPF then passes for `send.muzbar.com`, which
    **aligns with `From: …@muzbar.com` under DMARC's default relaxed mode** — both SPF and DKIM align.
 3. **DMARC `p=none` with `rua=`** reports to an address the owner reads, for the gate; raising it to
-   `quarantine` after a clean month of reports is a follow-up (ADR-0010 amendment).
+   `quarantine` after a clean month of reports is a follow-up, to be recorded in phase2-gate's ADR-0010 amendment (T17, after the gate runs).
 
 ## Alternatives
 

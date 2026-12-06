@@ -30,7 +30,7 @@
   (the alert mail's `List-Unsubscribe` one-click — *"proved at item 15's gate"*),
   [ADR-0013](../../adr/0013-error-tracking-hosted-sentry-one-capture-path.md) d.7 (the
   `sentry-check` precedent for an operator's proof command).
-- **Status:** Draft — awaiting owner approval (Q1–Q7)
+- **Status:** Approved (Q1–Q7, 2026-12-04); PR 1 passed `/verify` 2026-12-06
 - **Date:** 2026-12-04
 
 ## Open questions for the owner (the spec is written to the recommendation)
@@ -148,9 +148,11 @@ budget and the mail path hold — or with the numbers that say exactly which one
 - [x] **AC-4 (input contract)** — `--expired` accepts an integer 0…1 000 000; `--expired=lots`,
       `--expired=-1` and `--expired=1000001` exit **1**, name `--expired` on stderr, and write
       nothing (row counts all 0). Omitted = 0.
-- [x] **AC-5 (the clock comes back)** — After the command returns — on success **and** when it
-      fails part-way (e.g. the "not empty" refusal after a first seed) — the `Clock` port's `now()`
-      is within 5 s of real time. The seeder still holds no SQL and names no table
+- [x] **AC-5 (the clock comes back)** — After the command returns — on success **and** after a refusal
+      (the "not empty" refusal after a first seed) — the `Clock` port's `now()` is within 5 s of real
+      time. *Amended at `/verify`:* that refusal returns before the clock moves, so it cannot prove
+      the `finally`; a crash part-way through the expired loop is not tested (one process, a crash
+      ends it — only a test process could leak the `MockClock`). Mutation (c) bites on the success path. The seeder still holds no SQL and names no table
       (`SeedSearchBenchmarkCommandTest::testTheSeederContainsNoSqlAndNamesNoTable`, unmodified).
       stderr reports `… N live, E expired, …`.
 
@@ -203,7 +205,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 - [ ] **AC-15 (the sending side, recorded)** — In the new runbook: the relay (Q3), `MAILER_FROM`,
       `DEFAULT_URI` as seen by **both** `app` and `messenger-worker` (`https://muzbar.com`), and the
-      `dig +short TXT` output for `muzbar.com` (SPF naming the relay), the DKIM selector record, and
+      `dig +short` output for `TXT send.muzbar.com` (SPF naming the relay — Resend's Return-Path, not the apex; amended at `/verify`), `MX send.muzbar.com`, the DKIM selector record, and
       `_dmarc.muzbar.com` (`v=DMARC1; p=<Q5>; rua=…`).
 - [ ] **AC-16 (fresh inboxes)** — One fresh inbox each at **Gmail**, **Outlook.com** and **Yahoo**,
       recorded by provider only (never the address, in git).
