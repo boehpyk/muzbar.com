@@ -16,7 +16,7 @@ that teaches DDD honestly.
 Tailwind (admin UI) + hand-authored SCSS (public UI) · Doctrine · PostgreSQL 16 · Redis 7 ·
 Docker Compose · Traefik · Nginx.
 
-> Status: **Phase 0 complete** (2026-07-23 → 07-24) · **Phase 1 complete** — `Identity` (7 of 7) · `Catalog` (3 of 3) · `Listing` (4 of 4) · **Phase 1 gate MET 2026-11-22**.
+> Status: **Phase 0 complete** (2026-07-23 → 07-24) · **Phase 1 complete** — `Identity` (7 of 7) · `Catalog` (3 of 3) · `Listing` (4 of 4) · **Phase 1 gate MET 2026-11-22** · **Phase 2 complete 2026-12-06** (latency MET, deliverability waived).
 > `identity-user-password-auth` (2026-07-26) shipped the repo's first Domain code — the `User`
 > aggregate, value objects, ports, two domain events, the first migration, and
 > register/login/logout/`/account`. `identity-email-verification` (2026-07-28) added the **second
@@ -370,7 +370,19 @@ Docker Compose · Traefik · Nginx.
 > AC-26 mutations bit; 3311 tests.
 > [ADR-0034](./docs/adr/0034-search-alert-matching-enqueue-only-listener-one-fragment-one-notice-derived-unsubscribe.md)
 > + ADR-0007/0009/0010/0019/0021/0023/0031/0033 amendments.
-> Next: `phase2-gate` (15).
+> `phase2-gate` (2026-12-06) — Phase 2 item 15, a **proof slice**: **latency gate MET** (box,
+> `adc2ee2`, 10 000 live + **10 000 expired** via the seeder's new `--expired`: B1–B8 load p95
+> 61–152 ms; expired rows are 87 % of what S-19 removes; **B7 is the watch item**, its text table keeps
+> expired rows, so S-19's partial index would not help it). **Deliverability gate waived by the owner,
+> not met** — Gmail inbox, a fresh Yahoo inbox Spam with every check aligned (a day-old domain's
+> reputation); judged on real mail (AC-22, docs/infrastructure.md §*real-mail monitoring*). The gate
+> found that **prod had never delivered a mail**: the box `.env` lacked `MAILER_DSN` and `DEFAULT_URI`
+> (mailpit, `localhost` links) — `deploy.yml` now refuses that. Relay: Resend, sender
+> `no-reply@notifications.muzbar.com` ([ADR-0035](./docs/adr/0035-transactional-mail-through-resend-over-smtp.md)).
+> `muzbar:ops:mail-check <address>` queues the two production mails. Prod nginx now resolves php-fpm
+> per request by the alias `muzbar-app` (a hand-recreated `app` had 502'd the site) and restarts on
+> deploy. ADR-0010/0026/0031 amendments.
+> **Phase 2 is complete.** Next: Phase 3.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

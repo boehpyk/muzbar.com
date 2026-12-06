@@ -149,6 +149,11 @@ jobs:
                 echo "::error::$svc has DEFAULT_URI='$uri', expected 'https://muzbar.com' — every mail link is built from it."
                 exit 1
               fi
+              case "$(docker compose exec -T "$svc" printenv MAILER_FROM)" in
+                *@notifications.muzbar.com) ;;
+                *) echo "::error::$svc's MAILER_FROM is not @notifications.muzbar.com — the Resend key is scoped to that subdomain, so any other sender is a 550 (ADR-0035)."
+                   exit 1 ;;
+              esac
               case "$(docker compose exec -T "$svc" printenv MAILER_DSN)" in
                 *mailpit*|*example.invalid*|null://*)
                   echo "::error::$svc's MAILER_DSN is a dev/placeholder transport (mailpit, example.invalid or null://). Set the relay in the box .env."

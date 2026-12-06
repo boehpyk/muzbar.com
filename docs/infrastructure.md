@@ -896,6 +896,38 @@ Results log (one row per run; the box decides, local rows are marked as such):
 | | | | | | B7 | | 88 / 97 / 122 (n = 300) | 10 | 0 | | PASS | |
 | | | | | | B8 | | 60 / 78 / 103 (n = 301) | 10 | 0 | | PASS | |
 | | | | | | B9 | | 24 889 / 28 673 / 29 083 (n = 37; 263 arrivals dropped) | | 0 | | reported | |
+| 2026-12-06 | **box** (verdict — `phase2-gate`, final query **with expired rows**) | `adc2ee2` (production, `main`) | 4 vCPU / 7.7 GB (5.2 GB available), no swap; 1-min load 0.02 at pre-check, 0.14 before load, 3.08 after | **10 000 live + 10 000 expired** (+1 000 draft, 500 withdrawn; `--seed=1`; seed 457 s); `search.js` sha256 `32dd7fa9…08032` = `main`'s | B1 | 50 / 59 ms | 49 / 61 / 70 ms (n = 300) | 10 arriving | 0 | 414 statements planned; slowest 108.8 ms (not attributed per scenario — most likely B7's trigram leg) | **PASS** | none |
+| | | | | | B2 | 90 / 111 | 77 / 94 / 100 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B3 | 76 / 97 | 71 / 91 / 108 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B4 | 95 / 114 | 87 / 108 / 131 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B5 | 76 / 93 | 71 / 85 / 98 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B6 | 75 / 84 | 67 / 78 / 91 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B7 | 144 / 172 | 133 / **152** / 164 (n = 301) | 10 | 0 | trigram leg matches 2 097–2 353 rows (1 091–1 233 on 11-25): the text table doubled | PASS | |
+| | | | | | B8 | 88 / 111 | 77 / 95 / 113 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B9 | 1 792 / 1 914 | 26 900 / 30 646 / 30 690 (n = 25; 273 arrivals dropped) | | 0 | | reported | |
+
+Box findings (2026-12-06) — `phase2-gate`, the final query with a year of expired history:
+
+- **PASS.** `exit=0`; every B1–B8 load p95 is 61–152 ms against 200 ms, 0 failed, 100 % checks,
+  **0 dropped arrivals**, 300–301 samples per gating window (read from `load.json`). Cleaned up:
+  `pg_database` lists `postgres`, `muzbar`, `template1`, `template0` only.
+- **10–55 ms more p95 than 2026-11-28, B7 most** — expired rows *plus* everything the final query added
+  since `fedc5f8` (S-19's predicate, `search-ui`); one run cannot split the two. Against 2026-11-28: B1 +15,
+  B2 +19, B3 +21, B4 +21, B5 +24, B6 +10, **B7 +55** (97 → 152), B8 +17 ms.
+- **The expiry share.** Every listing scan reads all 21 500 rows and removes 11 500
+  (`Rows Removed by Filter`: 31× + 10× + 10×) — **10 000 of them expired (87 %)**, 1 500 drafts and
+  withdrawn. `search_listing_text` holds 21 500 rows of which 10 500 carry a live `expires_at`; it
+  has no status or expiry column, so B6/B7's text seq scans (20×) read every expired row too.
+- **Seq scans recorded (ADR-0026 d.3):** `listing_listing` (whole table — the status/expiry filter
+  is not selective: half the rows are live), `search_listing_text` (B6/B7, as on 11-25: common seeded
+  words, a bitmap would visit most pages), `catalog_category` (66 rows), `catalog_attribute` (148),
+  `catalog_attribute_option` (11 469, the label join). **None on `listing_attribute_value`.**
+- **Watch item — B7.** 48 ms of headroom. If p95 grows linearly with the text table (+55 ms per
+  +10 000 rows here), the budget is reached at roughly **another 10 000 expired listings** — a rough
+  extrapolation from one point, not a measurement. The upgrade is **not** S-19's partial index (it
+  is on `listing_listing`; B7's cost is the text table): a live-only text table or retention for
+  long-expired rows, its own slice, when a re-run with more history fails (ADR-0026 d.4).
+- B9 unchanged in kind: 25 answered, 273 arrivals dropped, p95 30.6 s; the `/browse` limiter stays.
 
 Box findings (2026-11-28): the 10 req/s re-run (ADR-0026 AC-10 as amended; `search-ui` AC-0):
 
@@ -1023,8 +1055,10 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 - **Rotating `APP_SECRET` kills every unsubscribe link already mailed** (the token is an HMAC under
   `kernel.secret`). Members can still cancel on `/alerts`. Rotate only when the secret is compromised,
   and expect a wave of 404s on `/unsubscribe/alert/…` in the access log.
-- **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job,
-  proved at item 15's gate: §*Mail deliverability (runbook)*.
+- **`List-Unsubscribe` only counts for Gmail/Yahoo when the mail is DKIM-signed** — the relay's job.
+  Seen at item 15's gate (2026-12-06): Resend's `d=notifications.muzbar.com` signature covers
+  `List-Unsubscribe:List-Unsubscribe-Post` (its `h=` list), and Gmail and Yahoo both report `dkim=pass`
+  (§*Mail deliverability (runbook)*, the log).
 
 ### Hand-check after deploy (owner, once)
 
@@ -1076,7 +1110,7 @@ for q in "TXT resend._domainkey.notifications" "CNAME rsend.notifications" "CNAM
 
 Wait for Resend to show **Verified**. Mail queued before then was refused at the relay and sits in
 `failed`: `messenger:failed:show`, then `messenger:failed:retry` (**never prune `failed`**). Raise DMARC
-to `quarantine` only after a clean month of reports (a follow-up, to be recorded in the ADR-0010 amendment T17 writes).
+to `quarantine` only after a clean month of reports (a follow-up — ADR-0010 amendment 2026-12-06, point 1).
 
 **2. Inboxes** (AC-16): one **fresh** account each at Gmail and Yahoo (Outlook.com not tested — owner, 2026-12-06; the known
 gap is Microsoft's filtering of new senders: add a fresh Outlook.com inbox to a later re-run) — never a trained or
@@ -1126,7 +1160,8 @@ per-provider verification rate is the placement proxy. Read weekly for the first
 
 ```bash
 # Password sign-ups older than a day, verified share per email provider (counts only, no addresses).
-docker compose exec app php bin/console dbal:run-sql "SELECT split_part(email, '@', 2) AS provider, count(*) AS signups, round(100.0 * count(email_verified_at) / count(*)) AS verified_pct FROM identity_user WHERE oauth_identities = '[]'::jsonb AND registered_at < now() - interval '1 day' GROUP BY 1 ORDER BY 2 DESC"
+# From 2026-12-07 only: every verification mail before then went to mailpit or carried a localhost link.
+docker compose exec app php bin/console dbal:run-sql "SELECT split_part(email, '@', 2) AS provider, count(*) AS signups, round(100.0 * count(email_verified_at) / count(*)) AS verified_pct FROM identity_user WHERE oauth_identities = '[]'::jsonb AND registered_at >= '2026-12-07' AND registered_at < now() - interval '1 day' GROUP BY 1 ORDER BY 2 DESC"
 ```
 
 `muzbar:ops:mail-check` stays as the tool for a one-off check (after a DNS or relay change, or when
@@ -1168,8 +1203,13 @@ Findings 2026-12-06 (before round 1):
   **mail-tester.com (2026-12-06): 9.5/10** — SPF pass, DKIM pass (`notifications.muzbar.com`, 1024-bit),
   the only deduction the alert's 404 listing link (`mail-check`'s fake id; a real alert links a live
   listing). It also showed **`_dmarc.muzbar.com` = `v=DMARC1; p=none;` — no `rua=`**, so no reports
-  were being collected: add `rua=` there and an explicit `_dmarc.notifications.muzbar.com` (checkers
-  that do not walk to the parent read `dmarc=none`; Gmail and Yahoo do walk and passed). Content is
+  were being collected. **Fixed the same day** — at the authoritative server (AC-15):
+  `dig +short TXT _dmarc.muzbar.com @dns1.registrar-servers.com` →
+  `"v=DMARC1; p=none; pct=100; rua=mailto:re+…@dmarc.postmarkapp.com; sp=none; aspf=r;"`;
+  `resend._domainkey.notifications` TXT `p=MIGf…`; `rsend.notifications` → `rsend-euw1.forge.rmta.net`;
+  `send.notifications` → `send.forge.rmta.net`. An explicit `_dmarc.notifications.muzbar.com` was
+  **not** added (optional: `sp=none` on the parent governs it; only checkers that do not walk to the
+  parent, like mail-tester, read `dmarc=none`). Content is
   clean → the Yahoo result is reputation: warm up, then re-run with a fresh Yahoo inbox. Gmail placed both in the inbox.
 
 ## Secrets & configuration

@@ -33,7 +33,7 @@ The Phase 2 deliverability gate (roadmap item 15) needs SPF, DKIM and DMARC **al
    relaxed mode**, and `_dmarc.muzbar.com` (`sp=none`) governs the subdomain. A subdomain also keeps
    transactional reputation apart from the apex.
 3. **DMARC `p=none` with `rua=`** reports to an address the owner reads, for the gate; raising it to
-   `quarantine` after a clean month of reports is a follow-up, to be recorded in phase2-gate's ADR-0010 amendment (T17, after the gate runs).
+   `quarantine` after a clean month of reports is a follow-up — ADR-0010 amendment 2026-12-06, point 1.
 
 ## Alternatives
 

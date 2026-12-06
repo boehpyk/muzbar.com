@@ -31,7 +31,7 @@
   (the alert mail's `List-Unsubscribe` one-click — *"proved at item 15's gate"*),
   [ADR-0013](../../adr/0013-error-tracking-hosted-sentry-one-capture-path.md) d.7 (the
   `sentry-check` precedent for an operator's proof command).
-- **Status:** Approved (Q1–Q7, 2026-12-04); PR 1 passed `/verify` 2026-12-06
+- **Status:** Done 2026-12-06 — latency gate **MET**; deliverability gate **waived** (owner). PR 1 passed `/verify` 2026-12-06
 - **Date:** 2026-12-04
 
 ## Open questions for the owner (the spec is written to the recommendation)
@@ -158,24 +158,24 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### B. The latency gate (owner, on the box)
 
-- [ ] **AC-6 (the run is the gate's)** — Run per `docs/infrastructure.md` §*Search: latency
+- [x] **AC-6 (the run is the gate's)** — Run per `docs/infrastructure.md` §*Search: latency
       benchmark* on the box with the **deployed** image that contains section A (SHA recorded),
       `--listings=10000 --expired=<Q2> --seed=1`, then `ANALYZE`. Logged before the run: `nproc`,
       `free -m`, 1-min load **< 4** (else wait and repeat), and the **sha256 of the box's
       `bench/search.js` equal to `main`'s** (the 2026-11-27 invalid run).
-- [ ] **AC-7 (service pass)** — B1–B9 service p50/p95 recorded in the results log.
-- [ ] **AC-8 (explain pass — the evidence)** — `auto_explain` on `muzbar_bench` only, then `RESET
+- [x] **AC-7 (service pass)** — B1–B9 service p50/p95 recorded in the results log.
+- [x] **AC-8 (explain pass — the evidence)** — `auto_explain` on `muzbar_bench` only, then `RESET
       ALL`. Recorded per gating scenario: the slowest statement and its top node; **every Seq Scan**
       on `listing_listing`, `listing_attribute_value` and `search_listing_text` with `Plan Rows`,
       `Actual Rows` and the reason (ADR-0026 d.3); the **expiry share** of the listing scans
       (`Rows Removed by Filter` against rows read); and B7's trigram statement time beside
       2026-11-25's **57.5 ms at 11 500 rows**. A seq scan on a *selective* leg is investigated even
       on a PASS.
-- [ ] **AC-9 (load pass — the verdict)** — `BENCH_MODE=load` exits **0**: for each of B1–B8,
+- [x] **AC-9 (load pass — the verdict)** — `BENCH_MODE=load` exits **0**: for each of B1–B8,
       measured p95 **< 200 ms**, 0 failed requests, 100 % checks, **0 dropped arrivals**, and each
       `{bn:Bn,phase:measure}` threshold judged **≥ 290** samples (read from `load.json`, so nothing
       passes vacuously). B9 reported.
-- [ ] **AC-10 (clean up)** — `muzbar_bench` dropped (`pg_database` no longer lists it); bench
+- [x] **AC-10 (clean up)** — `muzbar_bench` dropped (`pg_database` no longer lists it); bench
       containers, volume, network and box files removed; `MUZBAR_IMAGE` unset. A dated row set in the
       results log, marked **verdict**.
 
@@ -233,7 +233,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
 - [x] **AC-19 (logged)** — A dated *Deliverability log* table under the runbook holds every row of
       AC-17, the verdict, and — for an alert mail at Gmail — whether Gmail showed its own
       "Unsubscribe" link (reported, never gating: Gmail decides that by reputation).
-- [ ] **AC-22 (real-mail monitoring — replaces AC-18, owner 2026-12-06)** — The runbook's
+- [x] **AC-22 (real-mail monitoring — replaces AC-18, owner 2026-12-06)** — The runbook's
       §*Mail deliverability: real-mail monitoring* names the signals, where to read them and their
       thresholds; the owner reads them weekly for the first month after launch. Not a gate: it closes
       nothing and is not required for Phase 2's MET.
@@ -252,7 +252,7 @@ budget and the mail path hold — or with the numbers that say exactly which one
       - (f) the mail check composing its own alert mail without `List-Unsubscribe` → AC-11
       - (g) the shared composition adding a `Reply-To` → AC-11 (and the production mail tests)
       - (h) the mail check skipping `Email` validation → AC-12
-- [ ] **AC-21 (docs)** — ADR-0026 dated amendment (results with expired rows; `--expired` under
+- [x] **AC-21 (docs)** — ADR-0026 dated amendment (results with expired rows; `--expired` under
       decision 6); ADR-0010 dated amendment (the relay, domain authentication, DMARC policy, the
       mail check as the operator's proof, the results); ADR-0031 dated note (expired rows measured;
       S-19's trigger read through ADR-0026 d.4); `docs/infrastructure.md` (benchmark runbook updated,

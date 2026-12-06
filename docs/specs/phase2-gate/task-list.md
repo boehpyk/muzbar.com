@@ -64,28 +64,28 @@
 
 ## Verify — PR 1
 
-- [ ] **T11: `/verify`** → reviewer PASS, AC-1…AC-5 and AC-11…AC-14, AC-20 checked; PR 1 merged
+- [x] **T11: `/verify`** → reviewer PASS, AC-1…AC-5 and AC-11…AC-14, AC-20 checked; PR 1 merged
       and **deployed** (owner approves the deploy gate). Record the deployed SHA.
 
 ## The gates (owner, on the box and at the registrar)
 
-- [ ] **T12 (owner, day 0 — no dependency on PR 1):** add `muzbar.com` in Resend and publish its records
+- [x] **T12 (owner, day 0 — no dependency on PR 1):** add `muzbar.com` in Resend and publish its records
       (DKIM `resend._domainkey` TXT, `send` MX + SPF TXT) and `_dmarc` (Q5); wait for Resend to show
       *Verified*; then `messenger:failed:show` on the box and `messenger:failed:retry` the refused
       account mail; verify with `dig`; create the three fresh inboxes (AC-15, AC-16).
-- [ ] **T13 (owner):** confirm `DEFAULT_URI=https://muzbar.com` in `app` **and** `messenger-worker`;
+- [x] **T13 (owner):** confirm `DEFAULT_URI=https://muzbar.com` in `app` **and** `messenger-worker`;
       `jobs.messenger` reads `stale: false`, `due: 0`.
-- [ ] **T14 (owner): the latency gate** — runbook end to end on the deployed SHA: pre-checks,
+- [x] **T14 (owner): the latency gate** — runbook end to end on the deployed SHA: pre-checks,
       seed, `ANALYZE`, service, explain, `RESET ALL`, load, clean up (AC-6…AC-10). Fill the results
       log. A FAIL stops here → failure contract.
-- [ ] **T15 (owner): the deliverability gate** — round 1, record every row; round 2 ≥ 24 h later
+- [~] **T15 (owner): the deliverability gate** — *waived by the owner 2026-12-06 after round 1 (spec §D, AC-22)* — round 1, record every row; round 2 ≥ 24 h later
       (AC-17…AC-19). A spam placement → failure contract; do not train the inbox.
 
 ## Docs — PR 2
 
-- [ ] **T16: S-19 comment** — `PostgresSearch`'s `ponytail:` gets the
+- [x] **T16: S-19 comment** — `PostgresSearch`'s `ponytail:` gets the
       measured expiry share (T14) and "a failing scenario (ADR-0026 d.4)" as the trigger. Comment only.
-- [ ] **T17: Record the gates** — ADR-0026, ADR-0010 amendments and ADR-0031 note (plan D7); results
+- [x] **T17: Record the gates** — ADR-0026, ADR-0010 amendments and ADR-0031 note (plan D7); results
       and deliverability logs filled; roadmap: item 15 ticked, *Gate — Search Latency Benchmark* and
       *Gate — Spam-Filter Clearance* marked **MET** with dates (only if AC-9 and AC-18 hold);
       CLAUDE.md status; FORboehpyk.md chapter (AC-21). PR 2 → merge.
