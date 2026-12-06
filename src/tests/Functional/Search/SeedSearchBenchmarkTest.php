@@ -106,8 +106,125 @@ final class SeedSearchBenchmarkTest extends WebTestCase
     {
         $run = $this->seed($this->client->getKernel());
         self::assertSame(0, $run['exit'], $run['stderr']);
+
+        $this->assertEveryScenarioUrlIsReal($run['stdout']);
+    }
+
+    /**
+     * phase2-gate AC-1 and AC-5. Only the success path proves the restore (mutation (c)): the "not
+     * empty" refusal returns before the clock moves, so its check guards nothing a `finally` does.
+     */
+    public function testExpiredListingsAreLawfullyPublishedInThePastAndTheClockComesBack(): void
+    {
+        $started = new \DateTimeImmutable();
+        $run = $this->seed($this->client->getKernel(), options: ['--expired' => '12']);
+        self::assertSame(0, $run['exit'], $run['stderr']);
+
+        self::assertStringContainsString('60 live, 12 expired, 6 drafts, 3 withdrawn', $run['stderr']);
+        self::assertSame(72, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'published'"));
+        self::assertSame(6, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'draft'"));
+        self::assertSame(3, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'withdrawn'"));
+
+        $now = $this->db->quote($started->format('Y-m-d H:i:sP'));
+        self::assertSame(12, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'published' AND expires_at < $now::timestamptz"));
+        self::assertSame(60, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'published' AND expires_at >= $now::timestamptz"));
+
+        // Lawful: published 31..366 days before the seed started, expiry exactly 30 days later (L-29).
+        self::assertSame(12, $this->int(
+            "SELECT COUNT(*) FROM listing_listing WHERE status = 'published' AND expires_at < $now::timestamptz
+               AND published_at <= $now::timestamptz - interval '31 days'
+               AND published_at >= $now::timestamptz - interval '366 days'
+               AND expires_at = published_at + interval '30 days'",
+        ));
+        self::assertSame(0, $this->int(
+            "SELECT COUNT(*) FROM listing_listing l WHERE status = 'published' AND expires_at < $now::timestamptz
+               AND (NOT EXISTS (SELECT 1 FROM listing_attribute_value v WHERE v.listing_id = l.id)
+                 OR NOT EXISTS (SELECT 1 FROM search_listing_text t WHERE t.listing_id = l.id))",
+        ), 'An expired listing lacks values or a text row.');
+
+        $this->assertTheClockIsReal('after a successful seed');
+
+        $second = $this->seed($this->client->getKernel(), options: ['--expired' => '12']);
+        self::assertSame(1, $second['exit']);
+        self::assertStringContainsString('not empty', $second['stderr']);
+        $this->assertTheClockIsReal('after the "not empty" refusal');
+    }
+
+    /**
+     * phase2-gate AC-2: the live, draft and withdrawn rows do not depend on how many expired follow.
+     */
+    public function testTheLiveSeedIsUnchangedByExpiredRows(): void
+    {
+        $this->db->executeStatement('SAVEPOINT before_plain_seed');
+        self::assertSame(0, $this->seed($this->client->getKernel())['exit']);
+        $plain = $this->countMaps(true);
+        $this->db->executeStatement('ROLLBACK TO SAVEPOINT before_plain_seed');
+        $entityManager = self::getContainer()->get('doctrine.orm.entity_manager');
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+        $entityManager->clear();
+
+        self::assertSame(0, array_sum($this->rowCounts()), 'The savepoint rollback did not empty the database.');
+        self::assertSame(0, $this->seed($this->client->getKernel(), options: ['--expired' => '12'])['exit']);
+
+        self::assertNotSame([], $plain['category']);
+        self::assertSame($plain, $this->countMaps(true));
+        self::assertSame(12, $this->int("SELECT COUNT(*) FROM listing_listing WHERE status = 'published' AND expires_at < now()"));
+    }
+
+    /**
+     * phase2-gate AC-3: as many expired as live, yet /browse reports only the live ones and every scenario hits.
+     */
+    public function testExpiredListingsAreInvisibleAndNeverInAScenario(): void
+    {
+        $run = $this->seed($this->client->getKernel(), options: ['--expired' => '60']);
+        self::assertSame(0, $run['exit'], $run['stderr']);
+
+        $crawler = $this->client->request('GET', '/browse');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('60 listings', trim($crawler->filter('p.search-total')->text()));
+
+        $this->assertEveryScenarioUrlIsReal($run['stdout']);
+    }
+
+    /**
+     * phase2-gate AC-4.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function badExpiredValues(): iterable
+    {
+        yield 'not a number' => ['lots'];
+        yield 'negative' => ['-1'];
+        yield 'above the cap' => ['1000001'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badExpiredValues')]
+    public function testABadExpiredOptionIsRefusedBeforeAnyWrite(string $expired): void
+    {
+        $run = $this->seed($this->client->getKernel(), options: ['--expired' => $expired]);
+
+        self::assertSame(1, $run['exit']);
+        self::assertStringContainsString('--expired', $run['stderr']);
+        self::assertSame(0, array_sum($this->rowCounts()));
+    }
+
+    /**
+     * Both the framework clock and the domain's `Clock` port must read real time again (AC-5).
+     */
+    private function assertTheClockIsReal(string $when): void
+    {
+        $frameworkNow = \Symfony\Component\Clock\Clock::get()->now();
+        self::assertLessThan(5, abs($frameworkNow->getTimestamp() - time()), "The global clock is still moved $when.");
+
+        $port = self::getContainer()->get(\App\Domain\Shared\Port\Clock::class);
+        self::assertInstanceOf(\App\Domain\Shared\Port\Clock::class, $port);
+        self::assertLessThan(5, abs($port->now()->getTimestamp() - time()), "The Clock port is still moved $when.");
+    }
+
+    private function assertEveryScenarioUrlIsReal(string $stdout): void
+    {
         /** @var array<string, list<string>> $scenarios */
-        $scenarios = json_decode($run['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        $scenarios = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
 
         foreach (['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'] as $name) {
             self::assertNotEmpty($scenarios[$name] ?? [], "$name has no URL");
@@ -211,12 +328,14 @@ final class SeedSearchBenchmarkTest extends WebTestCase
     /**
      * @return array<string, array<string, int>>
      */
-    private function countMaps(): array
+    private function countMaps(bool $withoutExpired = false): array
     {
+        $keep = $withoutExpired ? "(l.status <> 'published' OR l.expires_at >= now())" : 'true';
+
         return [
-            'category' => $this->map('SELECT c.name, COUNT(*) FROM listing_listing l JOIN catalog_category c ON c.id = l.category_id GROUP BY c.name ORDER BY c.name'),
-            'option' => $this->map('SELECT o.label, COUNT(*) FROM listing_attribute_value v JOIN catalog_attribute_option o ON o.id = v.option_id GROUP BY o.label ORDER BY o.label'),
-            'currency' => $this->map('SELECT price_currency, COUNT(*) FROM listing_listing GROUP BY price_currency ORDER BY 1'),
+            'category' => $this->map("SELECT c.name, COUNT(*) FROM listing_listing l JOIN catalog_category c ON c.id = l.category_id WHERE $keep GROUP BY c.name ORDER BY c.name"),
+            'option' => $this->map("SELECT o.label, COUNT(*) FROM listing_listing l JOIN listing_attribute_value v ON v.listing_id = l.id JOIN catalog_attribute_option o ON o.id = v.option_id WHERE $keep GROUP BY o.label ORDER BY o.label"),
+            'currency' => $this->map("SELECT l.price_currency, COUNT(*) FROM listing_listing l WHERE $keep GROUP BY l.price_currency ORDER BY 1"),
         ];
     }
 }

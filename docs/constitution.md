@@ -53,7 +53,7 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
 | Scheduling | Symfony Scheduler (30-day ad lifecycle) | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Auth | Symfony Security — email/password (verified) + OAuth2 (Google) + API-key authenticator | [0005](./adr/0005-auth-oauth2-google-plus-api-keys.md) |
 | Payments | Stripe (webhooks) behind a `PaymentPort` | — |
-| Transactional email | Symfony Mailer + Postmark/SendGrid transport; Mailpit in dev | — |
+| Transactional email | Symfony Mailer → Resend over SMTP; Mailpit in dev | [0035](./adr/0035-transactional-mail-through-resend-over-smtp.md) |
 | Maps | Leaflet + OpenStreetMap (Google Maps optional) behind a `MapPort` | — |
 | Reverse proxy / TLS | Traefik (shared, external network) → Nginx per app | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Hosting | Single VDS, Docker Compose | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
