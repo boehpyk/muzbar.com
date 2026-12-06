@@ -544,7 +544,9 @@ launch is not a Phase 2 item.
       plans PostgreSQL *chooses* recorded as evidence — a seq scan is recorded with its reason, not
       "fixed" (ADR-0026 d.3; this replaces "every facet hits an index"). **Gate —
       Spam-Filter Clearance** (validation #3): renewal/alert emails clear major inbox filters via the
-      external SMTP relay.
+      external SMTP relay. **WAIVED by the owner 2026-12-06, not met:** Gmail inbox, a fresh Yahoo
+      inbox Spam with every check passing (reputation of a day-old sending domain); judged on real
+      mail instead (phase2-gate AC-22, docs/infrastructure.md §*real-mail monitoring*).
 
 ## Phase 3 — Directory, monetization & API sync *(PRD Phase 3)*
 

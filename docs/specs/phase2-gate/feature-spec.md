@@ -203,9 +203,18 @@ budget and the mail path hold — or with the numbers that say exactly which one
 
 ### D. The deliverability gate (owner)
 
-- [ ] **AC-15 (the sending side, recorded)** — In the new runbook: the relay (Q3), `MAILER_FROM`,
+> **Waived by the owner, 2026-12-06 — not met.** After one counted round (Gmail: both mails in the
+> inbox; a fresh Yahoo inbox: both in Spam, with SPF/DKIM/DMARC passing and aligned, links correct,
+> mail-tester 9.5/10 — i.e. reputation, not configuration), the owner chose to judge deliverability on
+> **real mail** rather than fresh test inboxes per round. AC-15 is met; AC-16–AC-18 stay unticked on
+> purpose (the evidence is in the log); AC-19's log holds what was run. AC-22 replaces the verdict.
+> **What this gives up:** real mail shows authentication and reputation, never placement — a Yahoo
+> member whose verification mail lands in Spam looks like one who never verified. AC-22's
+> per-provider verification rate is the proxy.
+
+- [x] **AC-15 (the sending side, recorded)** — In the new runbook: the relay (Q3), `MAILER_FROM`,
       `DEFAULT_URI` as seen by **both** `app` and `messenger-worker` (`https://muzbar.com`), and the
-      `dig +short` output for `TXT send.muzbar.com` (SPF naming the relay — Resend's Return-Path, not the apex; amended at `/verify`), `MX send.muzbar.com`, the DKIM selector record, and
+      `dig +short` output for the Resend records of the sending subdomain `notifications.muzbar.com` (DKIM `resend._domainkey.notifications`, Return-Path CNAME `rsend.notifications`; amended at `/verify` and 2026-12-06), and
       `_dmarc.muzbar.com` (`v=DMARC1; p=<Q5>; rua=…`).
 - [ ] **AC-16 (fresh inboxes)** — One fresh inbox each at **Gmail** and **Yahoo**, recorded by
       provider only (never the address, in git). *Amended 2026-12-06 (owner): Outlook.com is not
@@ -221,9 +230,13 @@ budget and the mail path hold — or with the numbers that say exactly which one
       mails (Gmail, Yahoo — AC-16) are placed in the **inbox**, with `dmarc=pass`, DKIM **aligned** (`header.d` =
       `muzbar.com` or a subdomain) and SPF **aligned** (Q4). No inbox was trained before its row was
       recorded.
-- [ ] **AC-19 (logged)** — A dated *Deliverability log* table under the runbook holds every row of
+- [x] **AC-19 (logged)** — A dated *Deliverability log* table under the runbook holds every row of
       AC-17, the verdict, and — for an alert mail at Gmail — whether Gmail showed its own
       "Unsubscribe" link (reported, never gating: Gmail decides that by reputation).
+- [ ] **AC-22 (real-mail monitoring — replaces AC-18, owner 2026-12-06)** — The runbook's
+      §*Mail deliverability: real-mail monitoring* names the signals, where to read them and their
+      thresholds; the owner reads them weekly for the first month after launch. Not a gate: it closes
+      nothing and is not required for Phase 2's MET.
 
 ### E. Proof and docs
 
