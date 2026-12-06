@@ -1098,6 +1098,35 @@ decision for the owner, not code. `dmarc=fail` / DKIM not aligned is DNS: fix th
 
 | Date | Round | Provider | Kind | Placement | spf / smtp.mailfrom | dkim / header.d | dmarc | Links ok | `failed` before/after | Gmail unsubscribe shown |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-06 17:43 UTC | **void** — box `.env` lacked `DEFAULT_URI`; owner's long-used inbox | Yahoo | alert | **spam** | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | **no** — `http://localhost:8080/…` | — | — |
+| 2026-12-06 17:54 UTC | **void** — same `DEFAULT_URI` | Gmail (fresh) | renewal | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass | no (pre-fix) | — | — |
+| 2026-12-06 18:09 UTC | diagnostic — after `DEFAULT_URI=https://muzbar.com`; owner's long-used inbox (not AC-16) | Yahoo | renewal | inbox | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass | yes | — | — |
+| 2026-12-06 18:09 UTC | diagnostic — as above | Yahoo | alert | inbox | (not recorded) | (not recorded) | (not recorded) | yes | — | — |
+| 2026-12-06 18:42 UTC | **1** — **NOT MET** (Yahoo 0/2) | Gmail (fresh) | renewal | inbox | (not pasted) | (not pasted) | (not pasted) | yes | 0 / 0 | — |
+| | 1 | Gmail (fresh) | alert | inbox | (not pasted) | (not pasted) | (not pasted) | yes | 0 / 0 | (not recorded) |
+| | 1 | Yahoo (fresh) | renewal | **spam** | (not pasted) | (not pasted) | (not pasted) | yes | 0 / 0 | — |
+| | 1 | Yahoo (fresh) | alert | **spam** | pass · `rsend.notifications.muzbar.com` | pass · `notifications.muzbar.com` | pass (`p=none`) | yes — `List-Unsubscribe: <https://muzbar.com/…>` + One-Click | 0 / 0 | — |
+
+Findings 2026-12-06 (before round 1):
+
+- **Prod had mailed through `mailpit:1025` and with `http://localhost:8080` links since launch** — the
+  box `.env` lacked `MAILER_DSN` and `DEFAULT_URI`, so the image's `src/.env` dev defaults applied.
+  Every verification and reset mail before today either sat in `failed` or carried dead links.
+  `deploy.yml` now fails on either (CLAUDE.md footgun).
+- **The Resend key is scoped to `notifications.muzbar.com`**, so `MAILER_FROM=no-reply@notifications.muzbar.com`
+  (a `muzbar.com` sender was a 550). Return-Path is `rsend.notifications.muzbar.com`. Both align with
+  the `From:` domain; DMARC falls back to `_dmarc.muzbar.com`.
+- **The same Yahoo inbox moved alert mail from Spam to Inbox once the links were `https://muzbar.com/`**
+  — one sample, an untrained-for-muzbar but personal inbox: suggestive, not proof. The counted rounds
+  use a fresh Yahoo account.
+- A Gmail address with `_` bounced (Gmail forbids it) and Resend then **suppressed** it: a typo'd
+  inbox costs a suppression-list entry, not just one mail.
+- **Round 1 (18:42) is not met: a fresh Yahoo inbox filed both mails as Spam with every check passing
+  and aligned** and the links correct — so not configuration. Candidates: reputation (a domain a few
+  hours old, Resend's shared SES IPs, a mailbox with no history) and content (`mail-check`'s alert
+  links a listing id that exists nowhere — a 404 a link-following filter may score; `no-reply@`; a
+  short body). Next: a mail-tester.com score to split content from reputation, then a fresh Yahoo
+  inbox after the fix or a warm-up. Gmail placed both in the inbox.
 
 ## Secrets & configuration
 
