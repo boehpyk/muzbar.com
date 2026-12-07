@@ -39,7 +39,7 @@
       `withdraw()`, readers; D-2 first everywhere; D-8 for all three channels before any assignment;
       `private int $version` with its docblock) + `NotTheOwner`, `ServiceProviderNotFound`,
       `ServiceProviderNotPublished`, `TooManyServiceProviders`; docblock with D-1…D-12.
-- [ ] **T6:** Port `ServiceProviderRepository` (`nextIdentity`, `find`, `save`, `countOwnedBy`).
+- [x] **T6:** Port `ServiceProviderRepository` (`nextIdentity`, `find`, `save`, `countOwnedBy`).
 
 ## Application
 - [ ] **T7:** `RegisterServiceProvider`/`ReviseServiceProvider`/`WithdrawServiceProvider` (no
