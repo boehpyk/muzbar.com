@@ -42,7 +42,7 @@
 - [x] **T6:** Port `ServiceProviderRepository` (`nextIdentity`, `find`, `save`, `countOwnedBy`).
 
 ## Application
-- [ ] **T7:** `RegisterServiceProvider`/`ReviseServiceProvider`/`WithdrawServiceProvider` (no
+- [x] **T7:** `RegisterServiceProvider`/`ReviseServiceProvider`/`WithdrawServiceProvider` (no
       defaults) + handlers (parse in form order, blank channel → null, `ponytail:` at the count,
       "no `holdSteady()`" comment, publish in the same flush; three ticks, no defaults).
 
