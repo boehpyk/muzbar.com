@@ -73,7 +73,7 @@
       `ServiceProviderTest` (AC-1…AC-9a); `UuidIdShapeTest` ring +2.
 - [x] **T15:** `DirectoryIsolationTest` (copied from `NotificationIsolationTest`; AC-25) + a
       `|raw` scan over `templates/directory/` (AC-24).
-- [ ] **T16:** `DirectoryFactory` (through `register()`/`publish()`, saved via the repository) +
+- [x] **T16:** `DirectoryFactory` (through `register()`/`publish()`, saved via the repository) +
       `MyPlacesTest` (AC-10…AC-19, AC-18a's two-EntityManager race + HTTP 409, AC-27).
 - [ ] **T17:** `PublicPlaceTest` (AC-20…AC-23, AC-20a: `CASE` in the SQL text, un-tick hides, one 404 incl. owner, `owner_id`
       never in SQL, exactly 1 statement) + `LoginOverlayMarkupTest`/intended-action case (AC-26).
