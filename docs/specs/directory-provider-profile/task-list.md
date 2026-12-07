@@ -35,7 +35,7 @@
 - [x] **T4:** Copy `PhoneNumber`, `TelegramHandle` (+ exceptions) into Directory, docblocks naming
       the twin; new `WebsiteUrl` + `InvalidWebsiteUrl` (plan D7); `ContactChannelEmpty` (copied,
       + `::website()`).
-- [ ] **T5:** `ServiceProvider` aggregate (`register()` with D-11, `revise()`, `publish()`,
+- [x] **T5:** `ServiceProvider` aggregate (`register()` with D-11, `revise()`, `publish()`,
       `withdraw()`, readers; D-2 first everywhere; D-8 for all three channels before any assignment;
       `private int $version` with its docblock) + `NotTheOwner`, `ServiceProviderNotFound`,
       `ServiceProviderNotPublished`, `TooManyServiceProviders`; docblock with D-1…D-12.
