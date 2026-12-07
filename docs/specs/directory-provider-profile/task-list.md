@@ -53,7 +53,7 @@
       `idx_directory_service_provider_owner`; migrate dev + test; a second `migration.make` is empty.
       Mapping includes the three `*_shown` booleans and `version` (`version="true"`).
       Persistence round-trip test lands here (readonly embeddable proof, ADR-0007 amendment 3).
-- [ ] **T9:** `DbalPlaces` — `findPublished()` (named columns, one `CASE WHEN *_shown` per channel,
+- [x] **T9:** `DbalPlaces` — `findPublished()` (named columns, one `CASE WHEN *_shown` per channel,
       `status = 'published'`, malformed → no statement), `ownedBy()`, `findOwned()`; one `@phpstan-type` per shape.
 - [ ] **T10:** `ServiceProviderFormType` (a "Show on my place's page" checkbox beside each channel,
       expanded kind, `TextType` coordinates rendered
