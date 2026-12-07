@@ -25,6 +25,9 @@ use App\Domain\Listing\ValueObject\TelegramHandle;
  * L-20 — one profile per seller, changed only by that seller: the profile's id **is** the `SellerId`
  * (the primary key), and the caller takes it from the session. No profile exists until the first save.
  *
+ * Twin: Directory's `ServiceProvider` copies L-18/L-19 for a business's channels (its D-8) —
+ * copied, not shared (ADR-0036 D6). A fix here is not a fix there.
+ *
  * Properties are plain `private`, not `readonly` (ADR-0007): Doctrine hydrates them.
  *
  * No events: nothing listens, and the payload would be personal data (ADR-0029 decision 7).

@@ -32,7 +32,7 @@
       lists, `\p{Cc}` rules, `MAX_LENGTH` constants).
 - [x] **T3:** `GeoPoint` + `InvalidGeoPoint` (`::latitude()`/`::longitude()`, `coordinate()`):
       decimal regex, ≤ 32 bytes, ranges inclusive, latitude first, `round(…, 6) + 0.0`.
-- [ ] **T4:** Copy `PhoneNumber`, `TelegramHandle` (+ exceptions) into Directory, docblocks naming
+- [x] **T4:** Copy `PhoneNumber`, `TelegramHandle` (+ exceptions) into Directory, docblocks naming
       the twin; new `WebsiteUrl` + `InvalidWebsiteUrl` (plan D7); `ContactChannelEmpty` (copied,
       + `::website()`).
 - [ ] **T5:** `ServiceProvider` aggregate (`register()` with D-11, `revise()`, `publish()`,
