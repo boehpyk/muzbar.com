@@ -1030,6 +1030,27 @@ final class MyPlacesTest extends WebTestCase
         self::assertStringNotContainsString('46311234567', $log, 'The place\'s own phone must not be logged either.');
     }
 
+    /**
+     * A withdraw whose load was overtaken (a concurrent double-click, or an edit save) meets the
+     * same version check as an edit. Found by `/verify`: uncaught, it was a 500 and a Sentry event.
+     */
+    public function testAnOvertakenWithdrawIsAFlashedRedirectThatWritesNothingAndReportsNothing(): void
+    {
+        $id = $this->publishedPlace($this->ann);
+        $this->signInAs($this->ann);
+        $this->client->request('GET', '/my-places');
+        $offset = $this->logSize();
+        $this->anotherWindowSavesFirst($id);
+
+        $this->client->request('POST', '/my-places/'.$id.'/withdraw', ['_token' => $this->mintCsrfToken($this->client, 'withdraw-place-'.$id)]);
+
+        self::assertResponseRedirects('/my-places', 303);
+        self::assertSame('published', $this->row($id)['status'] ?? null, 'The overtaken withdraw wrote nothing.');
+        self::assertSame([], $this->sentryEvents());
+        self::assertSame('', $this->logSince($offset));
+        self::assertStringContainsString('This place was changed at the same moment.', $this->client->followRedirect()->filter('body')->text());
+    }
+
     public function testTheConflictIsA409ThatLogsNothingAndReportsNothing(): void
     {
         $id = $this->annsPlaceWithAnUnshownPhone();

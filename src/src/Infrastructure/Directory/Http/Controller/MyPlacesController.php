@@ -67,6 +67,7 @@ final class MyPlacesController extends AbstractController
     private const string LIVE = 'Your place is live.';
     private const string WITHDRAWN = 'Your place is no longer public.';
     private const string RACED = 'This place was changed in another window. Reload the page and save again.';
+    private const string RACED_WITHDRAW = 'This place was changed at the same moment. Check it below and withdraw again if you still want to.';
 
     public function __construct(
         private readonly DbalPlaces $places,
@@ -209,11 +210,17 @@ final class MyPlacesController extends AbstractController
         $place = $this->places->findOwned($id, $user->id()) ?? throw $this->createNotFoundException();
 
         try {
-            // A withdrawn place is a no-op, so a double-submit lands on the same success (D-9).
+            // A withdrawn place is a no-op, so a *sequential* double-submit lands on the same success (D-9).
             $withdraw(new WithdrawServiceProvider($place['id'], $user->id()));
             $this->addFlash('success', self::WITHDRAWN);
         } catch (NotTheOwner|ServiceProviderNotFound) {
             throw $this->createNotFoundException();
+        } catch (OptimisticLockException) {
+            // D-13 on this path too: a concurrent double-click, or an edit save that overtook this
+            // load. `version` makes every flush of the aggregate refusable, so every write path
+            // answers it — a user error, never a 500 (AC-27). Nothing was written; the list shows
+            // the state that won.
+            $this->addFlash('error', self::RACED_WITHDRAW);
         } catch (ServiceProviderNotPublished $e) {
             // A draft: a stale tab or a tampered POST. A user error, not logged.
             $this->addFlash('error', $e->getMessage());
