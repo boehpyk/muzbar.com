@@ -30,7 +30,7 @@
       (with `label()`), `ProviderStatus` enums.
 - [x] **T2:** `ProviderName`, `ProviderDescription`, `ProviderAddress` + exceptions (explicit trim
       lists, `\p{Cc}` rules, `MAX_LENGTH` constants).
-- [ ] **T3:** `GeoPoint` + `InvalidGeoPoint` (`::latitude()`/`::longitude()`, `coordinate()`):
+- [x] **T3:** `GeoPoint` + `InvalidGeoPoint` (`::latitude()`/`::longitude()`, `coordinate()`):
       decimal regex, ≤ 32 bytes, ranges inclusive, latitude first, `round(…, 6) + 0.0`.
 - [ ] **T4:** Copy `PhoneNumber`, `TelegramHandle` (+ exceptions) into Directory, docblocks naming
       the twin; new `WebsiteUrl` + `InvalidWebsiteUrl` (plan D7); `ContactChannelEmpty` (copied,
