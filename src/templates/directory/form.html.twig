@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ place is null ? 'Add your place' : 'Edit your place' }}{% endblock %}
+
+{% block body %}
+    <h1>{{ place is null ? 'Add your place' : 'Edit your place' }}</h1>
+
+    <p>Everything except unticked contact details is public once you publish it.</p>
+
+    {{ form_start(form, {attr: {class: 'place-form'}}) }}
+        {# Root errors: CSRF, the cap (D-11) and the two-tab conflict (D-13, a 409). #}
+        {{ form_errors(form) }}
+
+        {{ form_row(form.kind) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.description) }}
+        {{ form_row(form.address) }}
+
+        <fieldset class="place-form-point">
+            <legend>Location</legend>
+            <p class="place-form-help">Right-click the spot on openstreetmap.org → Show address, and copy the two numbers.</p>
+            {{ form_row(form.latitude) }}
+            {{ form_row(form.longitude) }}
+        </fieldset>
+
+        {# Each channel's status line is what is stored, not what was typed: it changes only on a
+           successful save. A new place has nothing stored yet. #}
+        {% for channel in ['phone', 'telegram', 'website'] %}
+            <div class="place-form-channel">
+                {{ form_row(form[channel]) }}
+                {{ form_row(form['show_' ~ channel]) }}
+                {% if place is not null %}
+                    {% set shown = {phone: place.showPhone, telegram: place.showTelegram, website: place.showWebsite}[channel] %}
+                    <p class="place-form-channel-status">{{ shown ? "Shown on your place's page" : 'Not shown' }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        {{ form_row(form.save) }}
+        {% if form.publish is defined %}
+            {{ form_row(form.publish) }}
+        {% endif %}
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_places_mine') }}">Your places</a></p>
+{% endblock %}

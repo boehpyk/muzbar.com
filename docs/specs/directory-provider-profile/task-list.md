@@ -58,7 +58,7 @@
 - [x] **T10:** `ServiceProviderFormType` (a "Show on my place's page" checkbox beside each channel,
       expanded kind, `TextType` coordinates rendered
       `type=number step=any`, `trim: false`, no constraints, `allow_extra_fields`, save/publish).
-- [ ] **T11:** `MyPlacesController` (list, new, edit, withdraw; exception → field mapping; 404 for
+- [x] **T11:** `MyPlacesController` (list, new, edit, withdraw; exception → field mapping; 404 for
       not-own; withdraw CSRF 403 first; `ContactChannelEmpty` → field; `OptimisticLockException` → 409
       re-rendered from submitted data) + `directory/mine.html.twig`, `directory/form.html.twig` +
       `security.yaml` anchored `^/my-places(/|$)`.

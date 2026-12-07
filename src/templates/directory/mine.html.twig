@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Your places{% endblock %}
+
+{% block body %}
+    <h1>Your places</h1>
+
+    {# Only the signed-in owner's places reach this template (`DbalPlaces::ownedBy()` filters in SQL),
+       every status, newest first. Publishing a draft or a withdrawn place is the edit page's
+       "Save and publish". #}
+    {% if places is empty %}
+        <p>You have no places yet. <a href="{{ path('app_place_new') }}">Add your studio, rehearsal space or shop</a></p>
+    {% else %}
+        <ul class="place-list">
+            {% for place in places %}
+                <li class="place-list-item place-{{ place.status.value }}">
+                    <span class="place-list-name">{{ place.name }}</span>
+                    <span class="place-list-kind">{{ place.kind.label }}</span>
+                    <span class="place-list-status">{{ place.status.value|capitalize }}</span>
+                    <a href="{{ path('app_place_edit', {id: place.id}) }}">Edit</a>
+                    {% if place.status.value == 'published' %}
+                        <form class="place-list-withdraw" method="post" action="{{ path('app_place_withdraw', {id: place.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('withdraw-place-' ~ place.id) }}">
+                            <button type="submit">Withdraw</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        <p><a href="{{ path('app_place_new') }}">Add another place</a></p>
+    {% endif %}
+{% endblock %}
