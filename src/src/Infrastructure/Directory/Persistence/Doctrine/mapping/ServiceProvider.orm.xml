@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Doctrine mapping for `ServiceProvider`, the Directory context's first aggregate (ADR-0036).
+
+    ADR-0007 applies unchanged: XML, explicit table and column names, `<generator strategy="NONE"/>`
+    (ids minted by `ServiceProviderRepository::nextIdentity()`). `owner_id` is a plain typed column,
+    no FK to the user table (ADR-0009 d.4); the table is on the erasure list.
+
+    No CHECK for D-8 (`*_shown ⇒ handle`) and no column DEFAULT on the ticks: the aggregate is the only
+    writer (ADR-0021 d.8; `SellerProfile`'s precedent). The handles are read publicly ONLY
+    through `DbalPlaces::findPublished()`, gated in SQL by the `*_shown` columns.
+
+    `version` is Doctrine's optimistic lock (decision 10, D-13): every UPDATE says `WHERE version =
+    :loaded`, so a save whose load another save has overtaken writes nothing and throws. It is what
+    keeps D-8 whole across two columns. Never remove it, never replace the flush with a full-row UPDATE.
+
+    `idx_directory_service_provider_owner` serves "Your places" and D-11's count. No spatial index yet
+    (item 3 adds it with its query).
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Directory\Entity\ServiceProvider" table="directory_service_provider">
+
+        <indexes>
+            <index name="idx_directory_service_provider_owner" columns="owner_id"/>
+        </indexes>
+
+        <id name="id" type="directory_service_provider_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <field name="ownerId" column="owner_id" type="directory_owner_id" nullable="false"/>
+
+        <field name="kind" column="kind" type="string" length="16" nullable="false"
+               enum-type="App\Domain\Directory\ValueObject\ProviderKind"/>
+
+        <!-- Lengths mirror the VOs' `MAX_LENGTH`; the VOs own the rules (D-3…D-5). -->
+        <field name="name" column="name" type="directory_provider_name" length="100" nullable="false"/>
+        <field name="description" column="description" type="directory_provider_description" length="5000" nullable="false"/>
+        <field name="address" column="address" type="directory_provider_address" length="200" nullable="false"/>
+
+        <embedded name="point" class="App\Domain\Directory\ValueObject\GeoPoint" use-column-prefix="false"/>
+
+        <field name="phone" column="phone" type="directory_phone_number" length="16" nullable="true"/>
+        <field name="phoneShown" column="phone_shown" type="boolean" nullable="false"/>
+        <field name="telegram" column="telegram" type="directory_telegram_handle" length="32" nullable="true"/>
+        <field name="telegramShown" column="telegram_shown" type="boolean" nullable="false"/>
+        <field name="website" column="website" type="directory_website_url" length="200" nullable="true"/>
+        <field name="websiteShown" column="website_shown" type="boolean" nullable="false"/>
+
+        <field name="status" column="status" type="string" length="16" nullable="false"
+               enum-type="App\Domain\Directory\ValueObject\ProviderStatus"/>
+
+        <!-- D-9: null exactly when never published; whole seconds from `Clock` (ADR-0007). -->
+        <field name="publishedAt" column="published_at" type="datetimetz_immutable" nullable="true"/>
+
+        <field name="version" column="version" type="integer" version="true" nullable="false"/>
+
+    </entity>
+
+</doctrine-mapping>

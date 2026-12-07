@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    `GeoPoint` as a Doctrine embeddable (ADR-0036 decision 5) — the second multi-part value object,
+    ADR-0007's 2026-11-17 amendment applied (the first is Listing's `Price`). Two plain
+    `double precision` columns, no PostGIS. The VO rounds to 6 decimals, so the stored double reloads
+    as the same float.
+
+    Sibling of `mapping/`, its own block (`DirectoryValueObjects` in `doctrine.yaml`): a block scans
+    its dir recursively and reads a subdirectory as a namespace segment.
+
+    NEVER NULLABLE: Doctrine hydrates a null embeddable as an object of nulls — a `TypeError` on the
+    VO's typed readonly properties.
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <embeddable name="App\Domain\Directory\ValueObject\GeoPoint">
+        <field name="latitude" column="latitude" type="float" nullable="false"/>
+        <field name="longitude" column="longitude" type="float" nullable="false"/>
+    </embeddable>
+
+</doctrine-mapping>

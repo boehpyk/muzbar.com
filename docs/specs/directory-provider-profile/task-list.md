@@ -47,7 +47,7 @@
       "no `holdSteady()`" comment, publish in the same flush; three ticks, no defaults).
 
 ## Infrastructure
-- [ ] **T8:** Eight DBAL types + `GeoPoint.orm.xml` embeddable + `ServiceProvider.orm.xml` +
+- [x] **T8:** Eight DBAL types + `GeoPoint.orm.xml` embeddable + `ServiceProvider.orm.xml` +
       `doctrine.yaml` (two mapping blocks, types) + `DoctrineServiceProviderRepository` +
       `services.yaml` alias; `make migration.make` → `directory_service_provider` with
       `idx_directory_service_provider_owner`; migrate dev + test; a second `migration.make` is empty.
