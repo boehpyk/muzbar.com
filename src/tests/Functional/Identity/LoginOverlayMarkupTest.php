@@ -144,7 +144,7 @@ final class LoginOverlayMarkupTest extends WebTestCase
 
         $trigger = $crawler->filter('a[data-auth-overlay]')->reduce(static fn (Crawler $a): bool => 'Sell Gear' === trim($a->text()));
         self::assertCount(1, $trigger);
-        self::assertCount(2, $crawler->filter('a[data-auth-overlay]'), 'Sell Gear and Profile, nothing else.');
+        self::assertCount(3, $crawler->filter('a[data-auth-overlay]'), 'Sell Gear, Add Studio (directory-provider-profile) and Profile, nothing else.');
 
         $href = $trigger->attr('href');
         self::assertIsString($href);

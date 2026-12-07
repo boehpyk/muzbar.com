@@ -39,14 +39,16 @@
                    works without JS, which assets/app.js upgrades to a dialog when it can. The target comes
                    from `path()`, so it cannot drift from the route. A signed-in visitor has nothing to sign
                    in for, so they get a plain link. Pages that are themselves the sign-in flow override this
-                   block to empty. "Sell Gear" (ADR-0019) is the first copy of the "Profile" shape; the next
-                   action link copies either. #}
+                   block to empty. "Sell Gear" (ADR-0019) is the first copy of the "Profile" shape, "Add Studio"
+                   (ADR-0036) the second; the next action link copies either. #}
                 {% block auth_nav %}
                     {% if is_granted('IS_AUTHENTICATED') %}
                         <a href="{{ path('app_sell') }}">Sell Gear</a>
+                        <a href="{{ path('app_place_new') }}">Add Studio</a>
                         <a href="{{ path('app_profile') }}">Profile</a>
                     {% else %}
                         <a href="{{ path('app_login', {_target_path: path('app_sell')}) }}" data-auth-overlay>Sell Gear</a>
+                        <a href="{{ path('app_login', {_target_path: path('app_place_new')}) }}" data-auth-overlay>Add Studio</a>
                         <a href="{{ path('app_login', {_target_path: path('app_profile')}) }}" data-auth-overlay>Profile</a>
                     {% endif %}
                 {% endblock %}

@@ -64,7 +64,7 @@
       `security.yaml` anchored `^/my-places(/|$)`.
 - [x] **T12:** `PlaceController` + `directory/show.html.twig` (contacts, not-verified note, OSM link,
       coordinates, escaped `nl2br`) + `_directory.scss`.
-- [ ] **T13:** "Add Studio" in `base.html.twig`'s `auth_nav` (overlay trigger for guests, plain link
+- [x] **T13:** "Add Studio" in `base.html.twig`'s `auth_nav` (overlay trigger for guests, plain link
       signed in).
 
 ## Tests (qa)
