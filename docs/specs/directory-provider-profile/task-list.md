@@ -26,7 +26,7 @@
       `UPDATE`, D10). No code.
 
 ## Domain — `Directory`
-- [ ] **T1:** `ServiceProviderId`, `OwnerId` (`UuidIdShape` + own exceptions); `ProviderKind`
+- [x] **T1:** `ServiceProviderId`, `OwnerId` (`UuidIdShape` + own exceptions); `ProviderKind`
       (with `label()`), `ProviderStatus` enums.
 - [ ] **T2:** `ProviderName`, `ProviderDescription`, `ProviderAddress` + exceptions (explicit trim
       lists, `\p{Cc}` rules, `MAX_LENGTH` constants).
