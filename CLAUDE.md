@@ -384,7 +384,8 @@ Docker Compose · Traefik · Nginx.
 > deploy. ADR-0010/0026/0031 amendments.
 > **Phase 2 is complete.** **Phase 3 sliced 2026-12-07** into 11 slices ([roadmap](./docs/roadmap.md) §Phase 3):
 > Directory → listing location + `search-near` → Billing (Stripe) → API; no `ROLE_BUSINESS` (ownership is the permission).
-> `directory-provider-profile` (2026-12-07) — Phase 3 item 1 of 11, the **first code in `Directory`**,
+> `directory-provider-profile` (2026-12-07, **passed `/verify` 2026-12-07 in two iterations** — the MAJOR was
+> an overtaken withdraw: `OptimisticLockException` uncaught there, a 500 + Sentry) — Phase 3 item 1 of 11, the **first code in `Directory`**,
 > and the first context since Identity with **no cross-context port**: one aggregate,
 > `ServiceProvider` (code) / "place" (UI), in `directory_service_provider`. `Listing`'s lifecycle
 > (`Draft → Published ⇄ Withdrawn`) **copied, not shared — and publish has no gate**: every required
@@ -1415,6 +1416,10 @@ runbook docs/infrastructure.md §*Notification: search-alert mail*):
 - **The `version` column is the D-8 guard — never remove it to "simplify"**, and never switch the
   save to a full-row `UPDATE`: the row also holds `status`, so a stale revise would republish a
   withdrawn place. `OptimisticLockException` closes the EM: the 409 re-renders from the submitted data.
+  **`version` makes every flush of the aggregate refusable, so every write path catches it** — edit is
+  a 409, withdraw a 303 + flash. A new write path (an admin action, a publish button) needs its own
+  answer, or a double-click is a 500 (found by `/verify`). It catches overlapping saves only, not a
+  tab left stale for minutes (no version in the form, by design).
 - **`GeoPoint` is decimal-only** (`is_numeric()` accepts `1e1`, `0x1A`), rounded to 6 dp, `+ 0.0`
   against `-0`, and **never nullable** (a null embeddable hydrates as an object of nulls → `TypeError`).
   Coordinates are `TextType`, not `NumberType` — the VO is the only parser.

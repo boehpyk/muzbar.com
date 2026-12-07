@@ -141,6 +141,9 @@ context yet. Forces:
     a fix in the other — on purpose; each docblock names its twin.
   - The `version` column is the only thing that keeps D-8 whole under two tabs. Never drop it to
     "simplify"; never replace the flush with a full-row `UPDATE` (republishes).
+  - **Every write path must answer `OptimisticLockException`**, not only the edit this decision was
+    written for: the version makes every flush refusable. `/verify` found withdraw uncaught — a
+    concurrent double-click was a 500 and a Sentry event; it is now a 303 with a flash (2026-12-07).
   - The cap can overshoot by one under a self-race (`ponytail:`).
   - Coordinates are typed by hand: a swapped pair inside both ranges cannot be caught (item 3's pin
     picker is the fix; the public page's OpenStreetMap link lets the owner check). Null Island
