@@ -55,7 +55,7 @@
       Persistence round-trip test lands here (readonly embeddable proof, ADR-0007 amendment 3).
 - [x] **T9:** `DbalPlaces` — `findPublished()` (named columns, one `CASE WHEN *_shown` per channel,
       `status = 'published'`, malformed → no statement), `ownedBy()`, `findOwned()`; one `@phpstan-type` per shape.
-- [ ] **T10:** `ServiceProviderFormType` (a "Show on my place's page" checkbox beside each channel,
+- [x] **T10:** `ServiceProviderFormType` (a "Show on my place's page" checkbox beside each channel,
       expanded kind, `TextType` coordinates rendered
       `type=number step=any`, `trim: false`, no constraints, `allow_extra_fields`, save/publish).
 - [ ] **T11:** `MyPlacesController` (list, new, edit, withdraw; exception → field mapping; 404 for
