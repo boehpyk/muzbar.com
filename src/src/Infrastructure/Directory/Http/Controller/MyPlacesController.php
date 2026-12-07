@@ -110,7 +110,7 @@ final class MyPlacesController extends AbstractController
                 if ($publish) {
                     $this->addFlash('success', self::LIVE);
 
-                    return $this->redirectToRoute('app_places_mine', [], Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('app_place_show', ['id' => $id], Response::HTTP_SEE_OTHER);
                 }
 
                 $this->addFlash('success', self::SAVED_DRAFT);
@@ -175,7 +175,7 @@ final class MyPlacesController extends AbstractController
                 if ($publish) {
                     $this->addFlash('success', self::LIVE);
 
-                    return $this->redirectToRoute('app_places_mine', [], Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('app_place_show', ['id' => $place['id']], Response::HTTP_SEE_OTHER);
                 }
 
                 $this->addFlash('success', self::SAVED);

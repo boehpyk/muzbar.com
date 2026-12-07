@@ -19,6 +19,7 @@
                     <span class="place-list-status">{{ place.status.value|capitalize }}</span>
                     <a href="{{ path('app_place_edit', {id: place.id}) }}">Edit</a>
                     {% if place.status.value == 'published' %}
+                        <a class="place-list-view" href="{{ path('app_place_show', {id: place.id}) }}">View</a>
                         <form class="place-list-withdraw" method="post" action="{{ path('app_place_withdraw', {id: place.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('withdraw-place-' ~ place.id) }}">
                             <button type="submit">Withdraw</button>

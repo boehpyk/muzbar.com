@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ place.name }}{% endblock %}
+
+{% block body %}
+    {# No owner reaches this template (D-12): `findPublished()` never selects `owner_id`. The only
+       contact data here are the handles the owner chose to show — each gated by its tick in SQL, so
+       an unshown handle is null before PHP ever sees it (D-8). Autoescaping only — no raw filter in `directory/` (AC-24). #}
+    <article class="place">
+        <h1>{{ place.name }}</h1>
+        <p class="place-kind">{{ place.kind.label }}</p>
+        <p class="place-address">{{ place.address }}</p>
+        <p class="place-point">
+            {{ place.latitude }}, {{ place.longitude }}
+            <a href="https://www.openstreetmap.org/?mlat={{ place.latitude }}&mlon={{ place.longitude }}#map=17/{{ place.latitude }}/{{ place.longitude }}" rel="nofollow noopener">Open in OpenStreetMap</a>
+        </p>
+
+        {% if place.description is not empty %}
+            {# `nl2br` escapes first, then inserts `<br>`: a `<script>` renders as text. #}
+            <div class="place-description">{{ place.description|nl2br }}</div>
+        {% endif %}
+
+        <section class="place-contact">
+            <h2>Contact</h2>
+            {% if place.phone is null and place.telegram is null and place.website is null %}
+                <p>This place hasn't shared a way to contact it yet.</p>
+            {% else %}
+                <ul class="place-contact-channels">
+                    {# Every value is the VO's canonical string, and Twig escapes anyway (AC-24). #}
+                    {% if place.phone is not null %}
+                        <li><a href="tel:{{ place.phone }}">{{ place.phone }}</a></li>
+                    {% endif %}
+                    {% if place.telegram is not null %}
+                        <li><a href="https://t.me/{{ place.telegram }}" rel="nofollow noopener">@{{ place.telegram }}</a></li>
+                    {% endif %}
+                    {% if place.website is not null %}
+                        <li><a href="{{ place.website }}" rel="nofollow ugc noopener">{{ place.website }}</a></li>
+                    {% endif %}
+                </ul>
+            {% endif %}
+            <p class="place-contact-note">Contact details are provided by the business; muzbar does not verify them.</p>
+        </section>
+    </article>
+{% endblock %}
