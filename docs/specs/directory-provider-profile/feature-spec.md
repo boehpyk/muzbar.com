@@ -86,7 +86,9 @@ where it is and how to reach it** (`tel:`, `t.me`, website).
   place's page"** checkbox, off by default; buttons **Save draft** and
   **Save and publish**.
 - **`/my-places`** — "Your places": every place of the owner (name, kind, status, links to edit and
-  to the public page when published), newest first, with Withdraw / Publish buttons.
+  to the public page when published), newest first, with a Withdraw button on published places. *(Amended 2026-12-07 at implement: no
+  Publish button on the list — publishing is the edit page's **Save and publish**; a list button would
+  need a publish route and command of its own. The code won, on purpose.)*
 - **`/my-places/{id}/edit`** (GET prefilled, POST revise) — the same form; **Save** and, when not
   published, **Save and publish**. Editing a published place changes the public page at once.
 - **`POST /my-places/{id}/withdraw`** — takes a published place down.
@@ -261,10 +263,14 @@ address `Första Långgatan 12, Göteborg`, latitude `57.699124`, longitude `11.
       `notification_` tables; every scan asserts it read > 0 files. `ListingIsolationTest`,
       `CatalogIsolationTest`, `NotificationIsolationTest`, `SearchIsolationTest` stay green.
 - [ ] **AC-26 (overlay trigger)** — anonymous layout has exactly one `a[data-auth-overlay]` with
-      text *"Add Studio"* whose `href` is `/login?_target_path=%2Fmy-places%2Fnew`; signed in, a plain
+      text *"Add Studio"* whose `href` resolves to `/login` with `_target_path=/my-places/new` (rendered unencoded, like
+      "Sell Gear"; compared by `parse_url`/`parse_str` — *amended 2026-12-07 at implement*); signed in, a plain
       link to `/my-places/new` without `data-auth-overlay`. Signing in through it lands on
       `/my-places/new` (`IntendedActionRedirectTest`-style). The existing triggers' tests stay green.
-- [ ] **AC-27 (silence)** — every refusal above is a 4xx, never logged at `error`;
+- [ ] **AC-27 (silence)** — every refusal above is a 4xx, never logged at `error` — **except the
+      bad-CSRF withdraw 403** *(amended 2026-12-07 at implement: Symfony's `ErrorListener` logs every
+      uncaught `AccessDeniedHttpException` at `request.ERROR`, app-wide; Sentry's `before_send` drops it
+      as a 4xx and the record carries no handle, which is what the AC protects. The framework won)*;
       `RecordingSentryTransport` stays empty; no log record of a refused request contains the
       submitted phone, Telegram or website.
 - [ ] **AC-28 (tests bite)** — each mutation fails a named test (recorded in the commit message):

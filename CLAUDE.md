@@ -384,6 +384,21 @@ Docker Compose · Traefik · Nginx.
 > deploy. ADR-0010/0026/0031 amendments.
 > **Phase 2 is complete.** **Phase 3 sliced 2026-12-07** into 11 slices ([roadmap](./docs/roadmap.md) §Phase 3):
 > Directory → listing location + `search-near` → Billing (Stripe) → API; no `ROLE_BUSINESS` (ownership is the permission).
+> `directory-provider-profile` (2026-12-07) — Phase 3 item 1 of 11, the **first code in `Directory`**,
+> and the first context since Identity with **no cross-context port**: one aggregate,
+> `ServiceProvider` (code) / "place" (UI), in `directory_service_provider`. `Listing`'s lifecycle
+> (`Draft → Published ⇄ Withdrawn`) **copied, not shared — and publish has no gate**: every required
+> field is required at birth. `GeoPoint` is two `double precision` columns behind a readonly
+> embeddable (decimal-only regex, rounded to 6 dp, never `-0`, never nullable; no PostGIS). Phone and
+> Telegram VOs and ADR-0029's **consent tick are copied** (D-8 shown ⇒ a handle; display by `CASE WHEN
+> *_shown` in SQL), plus `WebsiteUrl` (http(s), ASCII, punycode). The tick spans two columns, so
+> concurrent saves are guarded by a Doctrine **`version`** (D-13 → 409), not `SellerProfile`'s
+> full-row `UPDATE` (which would write `status` back and silently republish). Cap of **10 places**
+> per owner on a count, no lock (`ponytail:`). Owner pages under `/my-places` (anchored rule, 404 for
+> someone else's), public `/places/{id}` (one 404, 1 statement, never `owner_id`). "Add Studio"
+> overlay trigger. No event, no limiter, no `ROLE_BUSINESS`. All 27 AC-28 mutations bit; 3624 tests.
+> [ADR-0036](./docs/adr/0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md)
+> + ADR-0005/0009/0015/0029 amendments. **Migrate before or with the code** (`Version20261207183531`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1389,6 +1404,30 @@ runbook docs/infrastructure.md §*Notification: search-alert mail*):
   `requirements`, no CSRF, no route under `^/alerts`.
 - **The mailer's message log resets on every request**, even with `disableReboot()` — harvest mails
   right after the request that sends them (`AlertMatchTest`).
+
+**Directory** ([ADR-0036](./docs/adr/0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md)):
+
+- **Directory imports nothing from another context** — no port, no foreign VO; the owner id comes
+  from the session. `DirectoryIsolationTest` proves it. `PhoneNumber`/`TelegramHandle` and the
+  consent tick are **copies** of Listing's (each docblock names its twin); never "deduplicate" them
+  into a shared type or trait — two owners, free to diverge. Same for the lifecycle: no base class
+  with `Listing` (its publish has a gate, this one has none on purpose).
+- **The `version` column is the D-8 guard — never remove it to "simplify"**, and never switch the
+  save to a full-row `UPDATE`: the row also holds `status`, so a stale revise would republish a
+  withdrawn place. `OptimisticLockException` closes the EM: the 409 re-renders from the submitted data.
+- **`GeoPoint` is decimal-only** (`is_numeric()` accepts `1e1`, `0x1A`), rounded to 6 dp, `+ 0.0`
+  against `-0`, and **never nullable** (a null embeddable hydrates as an object of nulls → `TypeError`).
+  Coordinates are `TextType`, not `NumberType` — the VO is the only parser.
+- **Owner routes live under `/my-places`; someone else's place is 404, never 403** (the entry point
+  would overwrite the stashed target). The edit POST calls `DbalPlaces::findOwned()` **before** the
+  handler, or Bob's invalid input on Ann's place is a 422 that leaks existence. Withdraw: CSRF (403) first.
+- **The public read names its columns, filters `status = 'published'` in SQL, never selects
+  `owner_id`, and reaches a handle only through `CASE WHEN <ch>_shown`.** One statement.
+- **`QueryRecordingStatement` sees prepared statements only** — a parameterless `executeStatement()`
+  goes through `PDO::exec` and is invisible to "GETs write nothing" scans (found by mutation (r)).
+- **A bad-CSRF 403 is logged at `request.ERROR`** (Symfony's `ErrorListener`, app-wide); Sentry drops
+  it as a 4xx. A "refusals are silent" test must exclude it.
+- **`directory_service_provider` is on the erasure list**; no FK, orphans possible.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

@@ -80,7 +80,7 @@
 - [x] **T18:** Mutations (a)–(aa) from AC-28, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T19:** `CLAUDE.md` status entry + a short "Directory" footgun block (*no cross-context port;
+- [x] **T19:** `CLAUDE.md` status entry + a short "Directory" footgun block (*no cross-context port;
       copied VOs and the copied tick; the `version` guard instead of a full-row `UPDATE` (D10); `GeoPoint` decimal-only, rounded, never
       nullable; owner routes under `/my-places`, 404 not 403; `owner_id` never selected publicly;
       erasure list*); `docs/roadmap.md` item 1 ticked with a one-line summary; `FORboehpyk.md`

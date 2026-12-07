@@ -576,7 +576,9 @@ only if something inside calls it.
 
 **Directory** (US-3, FR-4):
 
-- [ ] 1. `directory-provider-profile` — the `Directory` context's first slice: a `ServiceProvider`
+- [x] 1. `directory-provider-profile` *(2026-12-07 — `ServiceProvider`, copied lifecycle with no publish
+      gate, `GeoPoint` as two doubles, copied consent tick guarded by a `version`, cap 10, `/my-places` +
+      `/places/{id}`; ADR-0036)* — the `Directory` context's first slice: a `ServiceProvider`
       aggregate (owner `UserId` local copy, name, kind — studio / rehearsal space / shop — description,
       address text, public contact handles, a **`GeoPoint`** VO with range checks), create/edit from an
       "Add Studio" overlay trigger (ADR-0015 shape), and a public page `/places/{id}` (one 404 for
