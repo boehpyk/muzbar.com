@@ -71,7 +71,7 @@
 - [x] **T14:** Domain unit — `GeoPointTest`, the three text-VO tests, Directory `PhoneNumberTest` /
       `TelegramHandleTest` (seller-contact-handles' lists as data), `WebsiteUrlTest`,
       `ServiceProviderTest` (AC-1…AC-9a); `UuidIdShapeTest` ring +2.
-- [ ] **T15:** `DirectoryIsolationTest` (copied from `NotificationIsolationTest`; AC-25) + a
+- [x] **T15:** `DirectoryIsolationTest` (copied from `NotificationIsolationTest`; AC-25) + a
       `|raw` scan over `templates/directory/` (AC-24).
 - [ ] **T16:** `DirectoryFactory` (through `register()`/`publish()`, saved via the repository) +
       `MyPlacesTest` (AC-10…AC-19, AC-18a's two-EntityManager race + HTTP 409, AC-27).
