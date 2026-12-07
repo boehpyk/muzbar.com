@@ -68,7 +68,7 @@
       signed in).
 
 ## Tests (qa)
-- [ ] **T14:** Domain unit — `GeoPointTest`, the three text-VO tests, Directory `PhoneNumberTest` /
+- [x] **T14:** Domain unit — `GeoPointTest`, the three text-VO tests, Directory `PhoneNumberTest` /
       `TelegramHandleTest` (seller-contact-handles' lists as data), `WebsiteUrlTest`,
       `ServiceProviderTest` (AC-1…AC-9a); `UuidIdShapeTest` ring +2.
 - [ ] **T15:** `DirectoryIsolationTest` (copied from `NotificationIsolationTest`; AC-25) + a

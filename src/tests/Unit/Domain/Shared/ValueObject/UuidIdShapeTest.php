@@ -7,6 +7,8 @@ namespace App\Tests\Unit\Domain\Shared\ValueObject;
 use App\Domain\Catalog\ValueObject\AttributeId as CatalogAttributeId;
 use App\Domain\Catalog\ValueObject\AttributeOptionId as CatalogAttributeOptionId;
 use App\Domain\Catalog\ValueObject\CategoryId as CatalogCategoryId;
+use App\Domain\Directory\ValueObject\OwnerId;
+use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Domain\Identity\ValueObject\EmailVerificationRequestId;
 use App\Domain\Identity\ValueObject\PasswordResetRequestId;
 use App\Domain\Identity\ValueObject\UserId;
@@ -69,7 +71,9 @@ final class UuidIdShapeTest extends TestCase
         yield 'Notification SearchAlertId vs SubscriberId' => [SearchAlertId::class, SubscriberId::class];
         yield 'Notification SubscriberId vs Notification ListingId' => [SubscriberId::class, NotificationListingId::class];
         yield 'Notification ListingId vs Notification SellerId' => [NotificationListingId::class, NotificationSellerId::class];
-        yield 'Notification SellerId vs Identity UserId (closes the ring)' => [NotificationSellerId::class, UserId::class];
+        yield 'Notification SellerId vs Directory ServiceProviderId' => [NotificationSellerId::class, ServiceProviderId::class];
+        yield 'Directory ServiceProviderId vs OwnerId' => [ServiceProviderId::class, OwnerId::class];
+        yield 'Directory OwnerId vs Identity UserId (closes the ring)' => [OwnerId::class, UserId::class];
     }
 
     /**
