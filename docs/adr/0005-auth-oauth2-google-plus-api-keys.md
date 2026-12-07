@@ -193,3 +193,13 @@ needs an answer. It is `ROLE_ADMIN`, already in the `Role` enum, and:
 
 Rejected: an env-var allow-list of admin emails (config that knows about users, and a redeploy to
 revoke); an admin-only `grant-admin` command (the same size as the general one).
+
+### Amendment, 2026-12-07 — no `ROLE_BUSINESS` in Phase 3; ownership is the permission
+
+Recorded by the `directory-provider-profile` slice ([ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md), decision 12). Any verified
+member may register places (`/my-places`, `ROLE_USER`); who may change a place is decided by the
+`ServiceProvider` aggregate (D-2, the owner), not by a role. A role would grant exactly what
+ownership already grants, and would need its own granting flow. The `Role::Business` enum case is
+**left in place** (owner, Q8): deleting it is a data question — a stored `ROLE_BUSINESS` would stop
+that user loading. Optional follow-up: count such rows on the box; if 0, one fix PR deletes the case
+and `grant-role`'s acceptance of it.

@@ -20,7 +20,7 @@
   `trim: false` on every form text field.
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → **ADR-0036** (plan D1–D12, alternatives, consequences) + dated amendments to
+- [x] **T0:** `/adr` → **ADR-0036** (plan D1–D12, alternatives, consequences) + dated amendments to
       ADR-0005 (no `ROLE_BUSINESS`), ADR-0009 (erasure list, `OwnerId`), ADR-0015 (`/my-places`,
       "Add Studio"), ADR-0029 (cross-reference: same tick shape copied, D6; version vs full-row
       `UPDATE`, D10). No code.
