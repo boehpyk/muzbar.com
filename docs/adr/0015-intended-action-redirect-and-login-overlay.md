@@ -117,3 +117,16 @@ Recorded by the `search-alert-subscribe` slice ([ADR-0033](./0033-search-alerts-
 `_target_path` is a `/browse` URL **with a query** (`path('app_browse', search)`) — accepted by
 `IntendedActionPath` as it is, so no new writer. After sign-in the member returns to the search and
 subscribes with a POST: **the accepted-risk rule binds it** — no GET subscribes.
+
+## Amendment, 2026-12-07 — `/my-places` protected; "Add Studio" is an overlay trigger
+
+Recorded by the `directory-provider-profile` slice ([ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md), decisions 11 and 12).
+
+`/my-places` and everything under it (`/my-places/new`, `/my-places/{id}/edit`,
+`/my-places/{id}/withdraw`) carry `#[IsGranted('ROLE_USER')]` **and** an anchored
+`^/my-places(/|$)` line; `/places/{id}` stays public. The layout gains **"Add Studio"** after
+"Sell Gear" — the Profile link's shape: for a guest `path('app_login', {_target_path:
+path('app_place_new')})` with `data-auth-overlay`, signed in a plain link. **The accepted-risk rule
+binds it:** `GET /my-places/new` and the edit GET write nothing. Someone else's place on an owner
+route is a 404, never `AccessDenied` — which would run the entry point and overwrite the stashed
+target path.

@@ -85,6 +85,17 @@ doctrine:
             notification_search_alert_id: App\Infrastructure\Notification\Persistence\Doctrine\Type\SearchAlertIdType
             notification_subscriber_id: App\Infrastructure\Notification\Persistence\Doctrine\Type\SubscriberIdType
             notification_alert_criteria: App\Infrastructure\Notification\Persistence\Doctrine\Type\AlertCriteriaType
+            # Added by `directory-provider-profile` (ADR-0036): the Directory context's first aggregate.
+            # `GeoPoint` is NOT here: two columns, so an embeddable (block `DirectoryValueObjects`).
+            # Phone/Telegram are Directory's own copies of Listing's (decision 6), with their own names.
+            directory_service_provider_id: App\Infrastructure\Directory\Persistence\Doctrine\Type\ServiceProviderIdType
+            directory_owner_id: App\Infrastructure\Directory\Persistence\Doctrine\Type\OwnerIdType
+            directory_provider_name: App\Infrastructure\Directory\Persistence\Doctrine\Type\ProviderNameType
+            directory_provider_description: App\Infrastructure\Directory\Persistence\Doctrine\Type\ProviderDescriptionType
+            directory_provider_address: App\Infrastructure\Directory\Persistence\Doctrine\Type\ProviderAddressType
+            directory_phone_number: App\Infrastructure\Directory\Persistence\Doctrine\Type\PhoneNumberType
+            directory_telegram_handle: App\Infrastructure\Directory\Persistence\Doctrine\Type\TelegramHandleType
+            directory_website_url: App\Infrastructure\Directory\Persistence\Doctrine\Type\WebsiteUrlType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -137,6 +148,19 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Infrastructure/Notification/Persistence/Doctrine/mapping'
                 prefix: 'App\Domain\Notification\Entity'
                 alias: Notification
+            Directory:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Directory/Persistence/Doctrine/mapping'
+                prefix: 'App\Domain\Directory\Entity'
+                alias: Directory
+            # `GeoPoint` (an embeddable) — a sibling dir and its own block, as `ListingValueObjects`.
+            DirectoryValueObjects:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Directory/Persistence/Doctrine/embeddable'
+                prefix: 'App\Domain\Directory\ValueObject'
+                alias: DirectoryValueObjects
 
 when@test:
     doctrine:

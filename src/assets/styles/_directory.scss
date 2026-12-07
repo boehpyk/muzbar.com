@@ -1,0 +1,55 @@
+// Directory (ADR-0036): a place's public page, "Your places" and the place form. Minimal, additive.
+
+.place {
+    max-width: 48rem;
+}
+
+.place-kind {
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: var(--step--1);
+}
+
+.place-point {
+    font-variant-numeric: tabular-nums;
+}
+
+.place-contact {
+    margin-top: var(--space-5);
+}
+
+.place-contact-channels {
+    padding: 0;
+    list-style: none;
+    font-size: var(--step-1);
+}
+
+.place-contact-note,
+.place-form-help,
+.place-form-channel-status {
+    color: var(--faint);
+    font-size: var(--step--1);
+}
+
+.place-list {
+    padding: 0;
+    list-style: none;
+}
+
+.place-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.place-list-name {
+    font-weight: 700;
+}
+
+.place-form-channel {
+    margin-top: var(--space-4);
+}

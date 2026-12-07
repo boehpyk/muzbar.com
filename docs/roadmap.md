@@ -551,17 +551,130 @@ launch is not a Phase 2 item.
 
 ## Phase 3 — Directory, monetization & API sync *(PRD Phase 3)*
 
-- [ ] `Directory` context: `ServiceProvider` aggregate with coordinates, equipment lists, room specs;
-      Leaflet/OSM map with responsive, swipeable cards centering on the selected pin (US-3, FR-4).
-- [ ] `Billing` context: Stripe subscriptions + webhook processing toggling the "Featured" flag on
-      listings/profiles on verified payment (US-4, FR-5) — behind `PaymentPort`.
-- [ ] API-key issuance (hashed, revocable) — beside the endpoints that consume it *(moved from
-      Phase 1 by `phase1-gate` plan Q4, 2026-11-22: model-only with no consumer was scaffolding)*.
-- [ ] Commercial API: authenticated `/api/*` endpoints (API-key auth) for inventory sync (FR-2).
-      Consider API Platform here, behind the same ports (ADR-0001).
+**Sliced 2026-12-07.** Phase 2's rule holds: **prod is consistent after each deploy on its own** —
+no port without a consumer, no public state a later slice must repair, every new outside dependency
+(tiles, Stripe) with its signal. Owner decisions taken at slicing:
+
+- **Order: Directory → Billing → API.** Directory depends on nothing; Billing needs places to exist
+  (the provider subscription); the API is the largest new write path and goes last.
+- **Listings get a location** — "ranks first in *local* search" is read literally. That adds a
+  listing-location slice and a radius filter on `/browse`, both after the map slice, so the geo
+  machinery (point VO, pin picker, distance query) is built once, in Directory, and reused.
+- **No `ROLE_BUSINESS`.** Any verified user may add a place, buy a featured tier and mint an API
+  key; **ownership is the permission** (your place, your listing, your key), with caps and limiters
+  against abuse. ADR-0005 amendment in slice 1. `Role::Business` exists in the enum and `grant-role` accepts
+  it, so deleting it is a data question: check no `identity_user` row holds it on the box first.
+
+Cross-cutting leans, to be confirmed in each plan, not here: **no PostGIS** (the image stays
+`postgres:16-alpine`; plain `double precision` lat/lng, a bounding-box prefilter on btree + haversine
+— no expression index, the DBAL re-diff footgun); **no runtime geocoding API** (a pin, not an address
+lookup); **Stripe Checkout + Customer Portal, hosted** (no card data, no cancel UI of our own; Stripe
+sends the receipts, so Billing sends no mail); **featured is a predicate on a stored instant**
+(`featured_until >= :now`, the `Clock`'s, bound — ADR-0031's shape: no job flips it off, so none
+can be late). `MapPort` and `PaymentPort` (Constitution §3) are predictions: each slice creates one
+only if something inside calls it.
+
+**Directory** (US-3, FR-4):
+
+- [x] 1. `directory-provider-profile` *(2026-12-07 — `ServiceProvider`, copied lifecycle with no publish
+      gate, `GeoPoint` as two doubles, copied consent tick guarded by a `version`, cap 10, `/my-places` +
+      `/places/{id}`; ADR-0036)* — the `Directory` context's first slice: a `ServiceProvider`
+      aggregate (owner `UserId` local copy, name, kind — studio / rehearsal space / shop — description,
+      address text, public contact handles, a **`GeoPoint`** VO with range checks), create/edit from an
+      "Add Studio" overlay trigger (ADR-0015 shape), and a public page `/places/{id}` (one 404 for
+      unknown/malformed/unpublished). Coordinates are plain number inputs here — JS-free first, the
+      pin picker is slice 3's enhancement. Plan questions: published on save or a draft/publish step
+      (lean: L-12's lifecycle, `Draft → Published ⇄ Withdrawn`); one place per user or many (lean:
+      many, capped); public contact data is a **business's**, not a private seller's — so no relay,
+      but still opt-in per field. `directory_service_provider` on the erasure list.
+- [ ] 2. `directory-rooms-equipment` — rooms with specs (name, size m², capacity, hourly price as
+      `Price`) and an equipment list, shown on the place page. Plan question: parts of
+      `ServiceProvider` (ADR-0017's test: nothing points at a room, a place has a handful — lean:
+      parts, the `AttributeValues` shape) and whether equipment is free text or reuses Catalog's
+      schema (lean: free text per room — a studio's mic list is not a listing, and a Catalog
+      crossing for it is a big ADR for little search value; revisit if equipment ever becomes a
+      facet).
+- [ ] 3. `directory-map` — the public map: Leaflet via importmap (CSS too; own Dockerfile `ls` +
+      `deploy.yml` fetch, ADR-0027's rule), pins for published places in the viewport (a bounding-box
+      read, Directory's own adapter), **swipeable cards that centre the map on the selected pin**
+      (PRD UX §), kind filter, and a **JS-free fallback list** (paged, newest first) on the same URL —
+      ADR-0028's "the page is the component" if it fits. The **pin picker** on the place form lands
+      here too. **New ADR: the tile source** — OSM's public tiles (usage policy, attribution, every
+      visitor's IP sent to a third party: re-read ADR-0003's no-consent-banner amendment), a keyed
+      provider's free tier, or **self-hosted PMTiles** served by nginx (no third party at all;
+      a region extract sized against the box). Rate-limit the bbox read like `/browse`.
+
+**Listing location** (needed by the gate's "local search"):
+
+- [ ] 4. `listing-location` — a listing's location: Listing's own `GeoPoint` (a local copy —
+      never Directory's VO, ADR-0019 d.1), set on `/sell` and edit with slice 3's pin picker, shown on
+      the public page. **Privacy is the plan's first question:** a private seller's pin is often their
+      home, so the stored or shown point must be **coarse** (rounded to a grid, or a chosen town from
+      a bundled gazetteer such as GeoNames `cities15000` — which also gives a name to display without
+      reverse geocoding). Existing listings have no location: nullable, and **not retroactive**
+      (L-13's argument) — required at publish going forward, or never required (owner). The API
+      (slice 10) must be able to set it.
+- [ ] 5. `search-near` — "near X within N km" on `/browse`: a centre (a gazetteer town or the
+      browser's position, never stored) + radius, **in `PostgresSearch`'s one fragment** (ADR-0023
+      watch item), listings without a location excluded only while the filter is on; an alert
+      criterion too (`AlertCriteria` and `BrowseParameters` move together — ADR-0033's footgun: a
+      shape change is a change to stored alerts). **Re-run the benchmark with a radius scenario**
+      (B9+); B7 is already the watch item.
+
+**Billing** (US-4, FR-5):
+
+- [ ] 6. `billing-listing-boost` — the `Billing` context's first slice and the first money: "Feature
+      this listing for 7 days" on "Your listings" → **Stripe Checkout** (one-off) → webhook
+      `checkout.session.completed` → Billing records a `Boost` (`featured_until`) → a "Featured" badge
+      on the public page. **New ADR: Stripe** — hosted Checkout, signature verification on the raw
+      body, **idempotency by Stripe event id** (a unique row, `ON CONFLICT DO NOTHING`), out-of-order
+      and replayed events, test vs live keys (`STRIPE_*` in the box `.env`; `deploy.yml` checks the
+      webhook secret is set), refunds/disputes (lean: a refund ends the boost), and **who owns
+      "featured"** (Billing stores the instant; Listing and Search read it — Search may read any
+      table, ADR-0023; Listing's page through a port in its own words). EU VAT / Stripe Tax is an
+      owner question **before live mode**, not before test mode. A boost stacks from
+      `max(now, featured_until)`. Expiry interplay: boosting an expired listing is refused (L-30).
+- [ ] 7. `search-featured-first` — featured listings rank first on `/browse` (and within
+      `search-near`), then newest; the order key reads the boost instant **bound `:now`**. The
+      ordering is a Search policy with a predicate in it, so S-rule + mutation. **Benchmark re-run**:
+      a new `ORDER BY` can change every plan the gate recorded. Featured is never a filter that hides
+      unfeatured results, and alert matching (S-20) ignores it.
+- [ ] 8. `billing-provider-subscription` — the monthly "premium badge" for a place: Checkout in
+      subscription mode, webhooks `customer.subscription.created|updated|deleted` (+ `invoice.paid`
+      if the plan needs it), featured while the subscription's current period has not ended (the same
+      predicate shape as slice 6 — two producers of one instant, or one per product: plan question);
+      the badge and **first on the map's list**; cancel and card changes through **Stripe's Customer
+      Portal** (one link, no UI of ours). A Stripe `Customer` per user, created lazily.
+
+**Commercial API** (FR-2):
+
+- [ ] 9. `identity-api-keys` — an `ApiKey` aggregate in Identity (Constitution §4): minted on
+      `/account/api-keys`, **shown once**, stored hashed (a fast hash — the key is high-entropy, a
+      password hash would make every request slow), a visible prefix for lookup, revocable,
+      `last_used_at`, capped per user. An authenticator on `/api/*` (stateless firewall, no session,
+      no CSRF, never the login overlay — a 401 JSON body). **Consumer, so the port is not
+      scaffolding:** `GET /api/listings` — the key holder's own listings, read-only. **New ADR:** plain
+      Symfony controllers + a JSON shape of our own vs API Platform (ADR-0001 says consider it; lean:
+      plain — API Platform's state providers want to sit where the handlers already are). A limiter
+      keyed by **key id**, never IP.
+- [ ] 10. `api-listing-sync` — writes: create/update a draft **by the shop's own `external_ref`**
+      (unique per seller — an upsert, so a re-run sync is idempotent), publish, withdraw, renew;
+      attribute values by **code and option label**, resolved against `schemaOf()` under
+      `holdSteady()` through **the same handlers** the pages use (an API write is not a second rule
+      set). Plus the read the shop needs to map its inventory: `GET /api/categories` and a category's
+      effective schema. Plan questions: does a sync of an unchanged published listing renew it (lean:
+      no — renew is explicit, ADR-0031); per-request batch size; an error body that names the field.
+      `ListingPublished` from an API publish reaches alert matching unchanged — test it.
+
+- [ ] 11. `phase3-gate` — a proof slice, like `phase1-gate`/`phase2-gate`:
 - **Gate — Monetization loop end-to-end:** a business user purchases a featured tier via Stripe test
       mode, the webhook flips the flag, and the featured listing ranks first in local search. Alpha
       telemetry begins feeding the MRR-vs-cost and completion-rate baselines (PRD weak-spot #1).
+      *Slicing notes:* "local search" = `search-near` (5) with `search-featured-first` (7), on the box,
+      Stripe **test mode**, the real webhook through Traefik (not the Stripe CLI forwarder). MRR is
+      read from Stripe, not recomputed by us — a console report or the Stripe dashboard, owner's
+      call in the plan; "cost" is the box's line in docs/infrastructure.md. Completion rate needs a
+      definition first (lean: `/sell` opened → published within the session, from Umami events).
 
 ---
 

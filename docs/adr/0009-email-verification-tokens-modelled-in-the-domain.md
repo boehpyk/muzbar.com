@@ -333,3 +333,14 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    `kernel.secret`. Decision 1 stores hashed, single-use, revocable challenges because they must be;
    an unsubscribe link must work repeatedly, be printed in every mail and die only with its alert.
    Same reasoning, opposite answer.
+
+## Amendment, 2026-12-07 — erasure gains `directory_service_provider`; `OwnerId` is a fourth local name for a user id
+
+Recorded by the `directory-provider-profile` slice ([ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md)).
+
+1. **Erasure's list gains `directory_service_provider`** — what a business chose to publish, but a
+   sole trader's phone or Telegram username is personal data. Keyed by `owner_id`, no FK; the
+   GDPR-erasure design deletes the owner's rows with the account.
+2. **`OwnerId` is Directory's local name for an account id** — after Listing's `SellerId`/`BuyerId`
+   and Notification's `SubscriberId`. It and `ServiceProviderId` use `UuidIdShape` with their own
+   exceptions in `Directory`, and join `UuidIdShapeTest`'s ring.

@@ -88,3 +88,19 @@ be a cross-aggregate invariant every un-tick breaks retroactively).
   - The row is personal data: the GDPR-erasure design deletes it with the account (ADR-0009's list).
     The known residual is the prod `fingers_crossed` flush writing `doctrine` SQL parameters to the
     box's container log on a request that ends in an `error` (the existing email footgun).
+
+## Amendment, 2026-12-07 — the shape is copied into Directory, and guarded there by a version
+
+Recorded by the `directory-provider-profile` slice ([ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md), decisions 6 and 10).
+
+1. **The same tick, copied into a business context.** Directory's `ServiceProvider` holds phone,
+   Telegram and website, each with a `*_shown` tick: shown ⇒ a handle (D-8, L-18's twin), display
+   decided by one `CASE WHEN *_shown` per channel in the public read (L-19's twin). `PhoneNumber`
+   and `TelegramHandle` are **copies**, not imports (ADR-0019 d.2), with no mirror test — the two
+   contexts own their rules and may diverge. `SellerProfile`'s docblock names the twin.
+2. **Same two-column hazard, different guard.** `SellerProfile`'s fix for two tabs (found by its
+   `/verify`, recorded in CLAUDE.md) is a full-row `UPDATE` of the profile's four columns. Directory cannot copy it: its row also holds `status` and
+   `published_at`, so a full-row write of a revise loaded before a concurrent withdraw would silently
+   republish. Directory uses Doctrine's optimistic `version` instead (D-13): the overtaken save fails
+   with a 409 and writes nothing. `SellerProfile` keeps its full-row `UPDATE` — it has no status
+   to clobber, and two different answers are the point.

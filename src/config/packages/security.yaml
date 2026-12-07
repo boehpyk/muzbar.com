@@ -122,6 +122,11 @@ security:
         # would also lock a future public `/alerts-help`. Belt and braces with `#[IsGranted('ROLE_USER')]`
         # on `SearchAlertController`.
         - { path: ^/alerts(/|$), roles: ROLE_USER }
+        # An owner's places (ADR-0036 decision 12): /my-places, /my-places/new, /my-places/{id}/edit and
+        # withdraw. Anchored: `^/my-places` alone would also lock a future `/my-places-help`, and the
+        # public `/places/{id}` must stay open (hence the `my-` prefix). Belt and braces with
+        # `#[IsGranted('ROLE_USER')]` on `MyPlacesController`. No ROLE_BUSINESS: ownership is the permission.
+        - { path: ^/my-places(/|$), roles: ROLE_USER }
 
 when@test:
     security:
