@@ -77,7 +77,7 @@
       `MyPlacesTest` (AC-10…AC-19, AC-18a's two-EntityManager race + HTTP 409, AC-27).
 - [x] **T17:** `PublicPlaceTest` (AC-20…AC-23, AC-20a: `CASE` in the SQL text, un-tick hides, one 404 incl. owner, `owner_id`
       never in SQL, exactly 1 statement) + `LoginOverlayMarkupTest`/intended-action case (AC-26).
-- [ ] **T18:** Mutations (a)–(aa) from AC-28, each run and recorded in the commit message.
+- [x] **T18:** Mutations (a)–(aa) from AC-28, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T19:** `CLAUDE.md` status entry + a short "Directory" footgun block (*no cross-context port;
