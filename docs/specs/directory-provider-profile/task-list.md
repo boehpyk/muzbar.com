@@ -28,7 +28,7 @@
 ## Domain — `Directory`
 - [x] **T1:** `ServiceProviderId`, `OwnerId` (`UuidIdShape` + own exceptions); `ProviderKind`
       (with `label()`), `ProviderStatus` enums.
-- [ ] **T2:** `ProviderName`, `ProviderDescription`, `ProviderAddress` + exceptions (explicit trim
+- [x] **T2:** `ProviderName`, `ProviderDescription`, `ProviderAddress` + exceptions (explicit trim
       lists, `\p{Cc}` rules, `MAX_LENGTH` constants).
 - [ ] **T3:** `GeoPoint` + `InvalidGeoPoint` (`::latitude()`/`::longitude()`, `coordinate()`):
       decimal regex, ≤ 32 bytes, ranges inclusive, latitude first, `round(…, 6) + 0.0`.
