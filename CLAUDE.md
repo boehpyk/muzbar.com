@@ -382,7 +382,8 @@ Docker Compose · Traefik · Nginx.
 > `muzbar:ops:mail-check <address>` queues the two production mails. Prod nginx now resolves php-fpm
 > per request by the alias `muzbar-app` (a hand-recreated `app` had 502'd the site) and restarts on
 > deploy. ADR-0010/0026/0031 amendments.
-> **Phase 2 is complete.** Next: Phase 3.
+> **Phase 2 is complete.** **Phase 3 sliced 2026-12-07** into 11 slices ([roadmap](./docs/roadmap.md) §Phase 3):
+> Directory → listing location + `search-near` → Billing (Stripe) → API; no `ROLE_BUSINESS` (ownership is the permission).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
