@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace App\Tests\Factory;
 
 use App\Domain\Directory\Entity\ServiceProvider;
+use App\Domain\Directory\ValueObject\Currency;
 use App\Domain\Directory\ValueObject\GeoPoint;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\PhoneNumber;
+use App\Domain\Directory\ValueObject\Price;
 use App\Domain\Directory\ValueObject\ProviderAddress;
 use App\Domain\Directory\ValueObject\ProviderDescription;
 use App\Domain\Directory\ValueObject\ProviderKind;
 use App\Domain\Directory\ValueObject\ProviderName;
+use App\Domain\Directory\ValueObject\RoomArea;
+use App\Domain\Directory\ValueObject\RoomCapacity;
+use App\Domain\Directory\ValueObject\RoomEquipment;
+use App\Domain\Directory\ValueObject\RoomId;
+use App\Domain\Directory\ValueObject\RoomName;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Domain\Directory\ValueObject\TelegramHandle;
 use App\Domain\Directory\ValueObject\WebsiteUrl;
@@ -125,6 +132,40 @@ final class DirectoryFactory extends PersistentObjectFactory
             'website' => $website,
             'showWebsite' => $showWebsite,
         ]);
+    }
+
+    /**
+     * Rooms added through `addRoom()` as the owner, so D-15/D-16 apply (a list that breaks them
+     * throws). Each spec holds the raw strings the owner would type — `name` (required), and
+     * optionally `id`, `area`, `capacity`, `rate`, `currency` (default `EUR`), `equipment`.
+     * Foundry's persist + flush writes the `rooms` jsonb in the same INSERT.
+     *
+     * @param list<array{name: string, id?: string, area?: string, capacity?: string, rate?: string, currency?: string, equipment?: string}> $rooms
+     */
+    public function withRooms(array $rooms): static
+    {
+        return $this->afterInstantiate(static function (ServiceProvider $place) use ($rooms): void {
+            foreach ($rooms as $spec) {
+                $rate = $spec['rate'] ?? '';
+                $area = $spec['area'] ?? '';
+                $capacity = $spec['capacity'] ?? '';
+                $place->addRoom(
+                    $place->ownerId(),
+                    RoomId::fromString($spec['id'] ?? Uuid::v7()->toRfc4122()),
+                    RoomName::fromString($spec['name']),
+                    '' === $area ? null : RoomArea::fromInput($area),
+                    '' === $capacity ? null : RoomCapacity::fromInput($capacity),
+                    '' === $rate ? null : Price::fromDecimal($rate, Currency::fromCode($spec['currency'] ?? 'EUR')),
+                    RoomEquipment::fromString($spec['equipment'] ?? ''),
+                );
+            }
+        });
+    }
+
+    /** `$count` rooms named "Room 1" … "Room n" (capped at 20 by D-15 — more throws). */
+    public function withRoomCount(int $count): static
+    {
+        return $this->withRooms(array_map(static fn (int $i): array => ['name' => 'Room '.$i], range(1, $count)));
     }
 
     /** Published by its owner, at `$at` (default: an hour ago, whole seconds, UTC). */

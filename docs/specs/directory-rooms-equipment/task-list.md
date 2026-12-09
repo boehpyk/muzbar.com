@@ -62,7 +62,7 @@
       lists as data + `float` scan), `ServiceProviderRoomsTest` (AC-1…AC-12); `UuidIdShapeTest` ring.
 - [x] **T13:** Persistence — round trip on a fresh EM, stored-shape literal, `information_schema`,
       version +1 per write, no-op no `UPDATE`, loud hydration, migrated-row load (AC-13…AC-16).
-- [ ] **T14:** `PlaceRoomsTest` (AC-17…AC-25, AC-30; AC-23's two-EntityManager races + HTTP 409 and
+- [x] **T14:** `PlaceRoomsTest` (AC-17…AC-25, AC-30; AC-23's two-EntityManager races + HTTP 409 and
       race flash); `DirectoryFactory` gains a `withRooms()` that goes through `addRoom()` and saves
       through the repository.
 - [ ] **T15:** `PublicPlaceTest` additions (AC-26…AC-28: section markup and order, exactly 1
