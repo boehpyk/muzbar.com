@@ -39,7 +39,7 @@
 - [x] **T5:** `ServiceProviderRepository::nextRoomIdentity()`.
 
 ## Application
-- [ ] **T6:** `AddRoom`/`ReviseRoom`/`RemoveRoom` (no defaults) + handlers (parse in form order,
+- [x] **T6:** `AddRoom`/`ReviseRoom`/`RemoveRoom` (no defaults) + handlers (parse in form order,
       blank → null, blank amount ignores currency, malformed room id → `RoomNotFound`, D4 comment at
       the save).
 
