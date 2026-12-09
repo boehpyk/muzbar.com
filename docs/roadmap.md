@@ -587,7 +587,9 @@ only if something inside calls it.
       (lean: L-12's lifecycle, `Draft → Published ⇄ Withdrawn`); one place per user or many (lean:
       many, capped); public contact data is a **business's**, not a private seller's — so no relay,
       but still opt-in per field. `directory_service_provider` on the erasure list.
-- [ ] 2. `directory-rooms-equipment` — rooms with specs (name, size m², capacity, hourly price as
+- [x] 2. `directory-rooms-equipment` *(2026-12-09 — rooms as parts of `ServiceProvider`, an inner
+      entity with a local `RoomId`, `jsonb` so the `version` guards them, ≤ 20 per place, free-text
+      equipment, Directory's own `Price`/`Currency`; ADR-0037)* — rooms with specs (name, size m², capacity, hourly price as
       `Price`) and an equipment list, shown on the place page. Plan question: parts of
       `ServiceProvider` (ADR-0017's test: nothing points at a room, a place has a handful — lean:
       parts, the `AttributeValues` shape) and whether equipment is free text or reuses Catalog's

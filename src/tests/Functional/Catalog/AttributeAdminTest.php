@@ -560,7 +560,7 @@ final class AttributeAdminTest extends WebTestCase
         $this->submit($this->newPath($category, 'text'), ['label' => 'Serial', 'code' => 'serial']);
         self::assertResponseStatusCodeSame(303);
 
-        self::assertSame(['boolean' => true, 'text' => false], $this->db->fetchAllKeyValue('SELECT type, is_required FROM catalog_attribute'));
+        self::assertSame(['boolean' => true, 'text' => false], $this->db->fetchAllKeyValue('SELECT type, is_required FROM catalog_attribute ORDER BY type'));
     }
 
     public function testAnUnknownTypeAnUnknownCategoryAndAMalformedCategoryIdAreAll404(): void

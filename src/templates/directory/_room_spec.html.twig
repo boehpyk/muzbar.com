@@ -1,0 +1,9 @@
+{# A room's spec line — size, capacity, rate — omitting what is blank; nothing at all when every
+   part is (ADR-0037). Shared by the public page and the owner's room list. #}
+{% set spec = [] %}
+{% if room.area is not null %}{% set spec = spec|merge([room.area.toInt ~ ' m²']) %}{% endif %}
+{% if room.capacity is not null %}{% set spec = spec|merge(['up to ' ~ room.capacity.toInt ~ (room.capacity.toInt == 1 ? ' person' : ' people')]) %}{% endif %}
+{% if room.hourlyRate is not null %}{% set spec = spec|merge([room.hourlyRate.toDecimalString ~ ' ' ~ room.hourlyRate.currency.value ~ ' / hour']) %}{% endif %}
+{% if spec is not empty %}
+    <p class="place-room-spec">{{ spec|join(' · ') }}</p>
+{% endif %}

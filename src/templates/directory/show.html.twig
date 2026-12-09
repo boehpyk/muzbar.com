@@ -20,6 +20,23 @@
             <div class="place-description">{{ place.description|nl2br }}</div>
         {% endif %}
 
+        {# ADR-0037: rooms ride `findPublished()`'s one row, so they are public exactly when the place is
+           (D-10). Equipment: `nl2br` escapes first, then inserts `<br>`. #}
+        {% if place.rooms is not empty %}
+            <section class="place-rooms">
+                <h2>Rooms</h2>
+                {% for room in place.rooms %}
+                    <div class="place-room">
+                        <h3>{{ room.name.toString }}</h3>
+                        {{ include('directory/_room_spec.html.twig') }}
+                        {% if room.equipment.toString is not empty %}
+                            <div class="place-room-equipment">{{ room.equipment.toString|nl2br }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
         <section class="place-contact">
             <h2>Contact</h2>
             {% if place.phone is null and place.telegram is null and place.website is null %}

@@ -1068,6 +1068,24 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 3. Open the unsubscribe link: one button, the alert still on `/alerts`. Press it: gone.
 4. `curl -s -o /dev/null -w '%{http_code}' -X POST '<the same link>'` with no cookie → `200`.
 
+## Directory: rooms (`directory-rooms-equipment`)
+
+[ADR-0037](./adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md).
+A place's rooms are a `jsonb` column, `directory_service_provider.rooms`.
+
+**Deploy: migrate before or with the code.** Migration `Version20261209194420` adds `rooms` with
+`DEFAULT '[]'` (existing places get zero rooms) and drops the default. Code before the migration:
+every Directory page 500s. Migration before the code: an old-code create fails `NOT NULL` for the
+seconds until the container swap — accepted.
+
+**Removing a currency from Directory's `Currency`, or tightening a room rule, is a data question
+first.** Rooms hydrate through the value objects and fail loudly, so one stored room that no longer
+parses takes its place's pages down. Check first:
+
+```bash
+make console cmd="dbal:run-sql \"SELECT id FROM directory_service_provider, jsonb_array_elements(rooms) r WHERE r->'rate'->>'currency' = 'XXX'\""
+```
+
 ## Mail deliverability (runbook)
 
 The Phase 2 **Spam-Filter Clearance** gate (PRD validation #3, `phase2-gate`): a renewal mail and an

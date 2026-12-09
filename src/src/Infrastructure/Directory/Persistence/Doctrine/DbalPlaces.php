@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Directory\Persistence\Doctrine;
 
+use App\Domain\Directory\Entity\Room;
 use App\Domain\Directory\Exception\InvalidOwnerId;
 use App\Domain\Directory\Exception\InvalidServiceProviderId;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\ProviderKind;
 use App\Domain\Directory\ValueObject\ProviderStatus;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
+use App\Infrastructure\Directory\Persistence\Doctrine\Type\RoomListType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -28,9 +30,14 @@ use Doctrine\DBAL\Connection;
  * (`degrees()`): what the public page shows, what the OSM link carries, and what the edit form
  * prefills — so a prefilled form re-parses through `GeoPoint::fromInput()` unchanged.
  *
- * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string}
+ * **Rooms ride the same row** (ADR-0037 D3): `rooms` is selected in the one statement and decoded
+ * through `RoomListType` — the one decoder of the stored shape — so the public page and the owner's
+ * pages stay one statement, and a room is public exactly when its place is (D-10). Never a second
+ * read of rooms by place id: it would not carry the `status = 'published'` filter.
+ *
+ * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, rooms: list<Room>}
  * @phpstan-type OwnedPlace array{id: string, kind: ProviderKind, name: string, status: ProviderStatus}
- * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus}
+ * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus, rooms: list<Room>}
  */
 final readonly class DbalPlaces
 {
@@ -51,12 +58,13 @@ final readonly class DbalPlaces
             return null;
         }
 
-        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string}|false $row */
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, rooms: string}|false $row */
         $row = $this->connection->fetchAssociative(
             "SELECT id, kind, name, description, address, latitude, longitude,
                     CASE WHEN phone_shown THEN phone END AS phone,
                     CASE WHEN telegram_shown THEN telegram END AS telegram,
-                    CASE WHEN website_shown THEN website END AS website
+                    CASE WHEN website_shown THEN website END AS website,
+                    rooms
              FROM directory_service_provider
              WHERE id = :id AND status = 'published'",
             ['id' => $placeId->toString()],
@@ -77,6 +85,7 @@ final readonly class DbalPlaces
             'phone' => $row['phone'],
             'telegram' => $row['telegram'],
             'website' => $row['website'],
+            'rooms' => $this->rooms($row['rooms']),
         ];
     }
 
@@ -117,10 +126,10 @@ final readonly class DbalPlaces
             return null;
         }
 
-        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, phone_shown: bool, telegram: ?string, telegram_shown: bool, website: ?string, website_shown: bool, status: string}|false $row */
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, phone_shown: bool, telegram: ?string, telegram_shown: bool, website: ?string, website_shown: bool, status: string, rooms: string}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT id, kind, name, description, address, latitude, longitude, phone, phone_shown,
-                    telegram, telegram_shown, website, website_shown, status
+                    telegram, telegram_shown, website, website_shown, status, rooms
              FROM directory_service_provider
              WHERE id = :id AND owner_id = :owner',
             ['id' => $placeId->toString(), 'owner' => $owner->toString()],
@@ -145,7 +154,17 @@ final readonly class DbalPlaces
             'website' => $row['website'],
             'showWebsite' => $row['website_shown'],
             'status' => ProviderStatus::from($row['status']),
+            'rooms' => $this->rooms($row['rooms']),
         ];
+    }
+
+    /** @return list<Room> */
+    private function rooms(string $stored): array
+    {
+        /** @var list<Room> $rooms the column is NOT NULL, so never null */
+        $rooms = $this->connection->convertToPHPValue($stored, RoomListType::NAME);
+
+        return $rooms;
     }
 
     /**

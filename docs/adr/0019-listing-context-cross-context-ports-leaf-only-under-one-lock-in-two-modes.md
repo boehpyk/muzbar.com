@@ -392,3 +392,12 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    `SubscriberId` by value (two roles, two types).
 3. **Identity's Integration directory gains `SubscribersForNotification`** — the third adapter there,
    the only place a subscriber's address exists.
+
+## Amendment, 2026-12-09 — a third `Currency`, deliberately unmirrored
+
+[ADR-0037](./0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md) D6 copies
+`Price` and `Currency` into Directory (d.2: contexts copy, never import), with fixed-message
+`InvalidPrice`. **No mirror test:** Search mirrors Listing's enum because it reads Listing's column;
+nothing reads Directory's rate, so its allow-list is its own owner's rule and may diverge. Decision 7's
+"re-adding a code is never a migration" holds for it too; removing one is a data question (rooms are
+`jsonb` and hydrate through the enum).

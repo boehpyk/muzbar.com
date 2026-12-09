@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ room is null ? 'Add a room' : 'Edit room' }} · {{ place.name }}{% endblock %}
+
+{% block body %}
+    <h1>{{ room is null ? 'Add a room' : 'Edit room' }}</h1>
+    <p class="place-form-help">{{ place.name }}</p>
+
+    {{ form_start(form, {attr: {class: 'place-form room-form'}}) }}
+        {# Root errors: CSRF, the cap (D-15) and the two-tab conflict (D-13, a 409). #}
+        {{ form_errors(form) }}
+
+        {{ form_row(form.name) }}
+        {{ form_row(form.area) }}
+        {{ form_row(form.capacity) }}
+        <fieldset class="room-form-rate">
+            <legend>Hourly rate</legend>
+            <p class="place-form-help">Leave the amount blank if you quote on request.</p>
+            {{ form_row(form.rate, {label: 'Amount'}) }}
+            {{ form_row(form.currency) }}
+        </fieldset>
+        {{ form_row(form.equipment) }}
+        {{ form_row(form.save) }}
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_place_edit', {id: place.id, _fragment: 'rooms'}) }}">Back to {{ place.name }}</a></p>
+{% endblock %}

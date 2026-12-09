@@ -6,16 +6,25 @@ namespace App\Domain\Directory\Entity;
 
 use App\Domain\Directory\Exception\ContactChannelEmpty;
 use App\Domain\Directory\Exception\NotTheOwner;
+use App\Domain\Directory\Exception\RoomNameTaken;
+use App\Domain\Directory\Exception\RoomNotFound;
 use App\Domain\Directory\Exception\ServiceProviderNotPublished;
+use App\Domain\Directory\Exception\TooManyRooms;
 use App\Domain\Directory\Exception\TooManyServiceProviders;
 use App\Domain\Directory\ValueObject\GeoPoint;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\PhoneNumber;
+use App\Domain\Directory\ValueObject\Price;
 use App\Domain\Directory\ValueObject\ProviderAddress;
 use App\Domain\Directory\ValueObject\ProviderDescription;
 use App\Domain\Directory\ValueObject\ProviderKind;
 use App\Domain\Directory\ValueObject\ProviderName;
 use App\Domain\Directory\ValueObject\ProviderStatus;
+use App\Domain\Directory\ValueObject\RoomArea;
+use App\Domain\Directory\ValueObject\RoomCapacity;
+use App\Domain\Directory\ValueObject\RoomEquipment;
+use App\Domain\Directory\ValueObject\RoomId;
+use App\Domain\Directory\ValueObject\RoomName;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Domain\Directory\ValueObject\TelegramHandle;
 use App\Domain\Directory\ValueObject\WebsiteUrl;
@@ -43,7 +52,20 @@ use App\Domain\Directory\ValueObject\WebsiteUrl;
  * - D-11, an owner holds at most `MAX_PLACES` places, every status counted — decided by
  *   `register()` on a count read without a lock (a member racing themselves may overshoot by one).
  * - D-12, no public read selects the owner — kept by the read model.
- * - D-13, a save never lands on a load another save has overtaken — kept by `$version` (below).
+ * - D-13, a save never lands on a load another save has overtaken — kept by `$version` (below),
+ *   **rooms included**, because the room list is replaced, never mutated (`$rooms`, ADR-0037 D4).
+ * - D-14, rooms are parts of the place, reached only through it (`Room` is an inner entity); each
+ *   has a `RoomId` unique within the place, fixed at birth and minted by the repository.
+ * - D-15, a place holds at most `MAX_ROOMS` rooms — decided by `addRoom()` on its own state: no
+ *   fact, no lock, and no overshoot (two concurrent adds are two flushes of one row; the version
+ *   refuses the second).
+ * - D-16, room names are unique within the place by `RoomName::key()`; a revise excludes the room
+ *   itself. Own state again — no index, no lock (C-17's contrast: options were separate aggregates).
+ * - D-17, room writes are allowed in every status and never change the status, `publishedAt` or a
+ *   place field; `publish()` stays gate-free (a place with zero rooms — a shop — publishes).
+ * - D-18, removing a room not in the list is a no-op: nothing is reassigned, so nothing is written.
+ *
+ * Every room method checks D-2 **first**, then its own rules (ADR-0037 D7).
  *
  * THE LIFECYCLE IS `Listing`'S SHAPE, COPIED, NOT SHARED (decision 3). `Listing::publish()` runs a
  * completeness gate (L-2, L-9, L-13) because its category's schema can change under it.
@@ -60,6 +82,13 @@ final class ServiceProvider
     /** D-11: the free allowance per owner, every status counted (owner, Q2). */
     public const int MAX_PLACES = 10;
 
+    /**
+     * D-15 (owner, Q5). ponytail: the whole list lives in one jsonb on the row and the public page
+     * reads it whole — at 20 rooms × 2 000 characters of equipment, ~200 KB TOASTed. A bigger cap or
+     * rooms written independently (bookings) means promoting rooms to a table (ADR-0037 D1).
+     */
+    public const int MAX_ROOMS = 20;
+
     private ProviderStatus $status = ProviderStatus::Draft;
 
     private ?\DateTimeImmutable $publishedAt = null;
@@ -72,6 +101,20 @@ final class ServiceProvider
      * full-row `UPDATE` (that would write a stale `status` back and silently republish).
      */
     private int $version = 1;
+
+    /**
+     * The place's rooms, in the order added (D-14) — hydrated by Doctrine through one jsonb type.
+     *
+     * REPLACED, NEVER MUTATED (ADR-0037 D4). Every room write assigns a **new** list of immutable
+     * `Room`s. Doctrine detects a changed field by comparing its original and current value with
+     * `===`, element by element for an array of objects, so a new list is a change → one `UPDATE`
+     * that also checks and bumps `$version` (D-13 covers rooms). A no-op (D-18) assigns nothing, so
+     * no `UPDATE` follows. Mutating a `Room` in place — a mutable room class, a collection object
+     * with its own inner array — would make room writes invisible to Doctrine and to the version.
+     *
+     * @var list<Room>
+     */
+    private array $rooms = [];
 
     private function __construct(
         private ServiceProviderId $id,
@@ -199,6 +242,102 @@ final class ServiceProvider
         $this->status = ProviderStatus::Withdrawn;
     }
 
+    /**
+     * Appends a room (D-14). In every status; changes nothing else (D-17).
+     * Order: D-2 → D-15 → D-16 → assign.
+     *
+     * @throws NotTheOwner   D-2
+     * @throws TooManyRooms  D-15
+     * @throws RoomNameTaken D-16
+     */
+    public function addRoom(
+        OwnerId $by,
+        RoomId $id,
+        RoomName $name,
+        ?RoomArea $area,
+        ?RoomCapacity $capacity,
+        ?Price $hourlyRate,
+        RoomEquipment $equipment,
+    ): void {
+        $this->assertOwnedBy($by);
+
+        if (\count($this->rooms) >= self::MAX_ROOMS) {
+            throw TooManyRooms::atMost(self::MAX_ROOMS);
+        }
+
+        $this->assertRoomNameFree($name, null);
+
+        // A new list, never `$this->rooms[] = …` in spirit or letter — see `$rooms` (D4).
+        $this->rooms = [...$this->rooms, Room::reconstitute($id, $name, $area, $capacity, $hourlyRate, $equipment)];
+    }
+
+    /**
+     * Replaces every field of one room at once — a null size, capacity or rate clears it — keeping
+     * its id and its position; the other rooms are untouched. In every status (D-17).
+     * Order: D-2 → `RoomNotFound` → D-16 (excluding the room itself) → replace.
+     *
+     * @throws NotTheOwner   D-2 (before `RoomNotFound`: someone else's place says nothing about its rooms)
+     * @throws RoomNotFound  an id not in this place (incl. one another tab removed)
+     * @throws RoomNameTaken D-16
+     */
+    public function reviseRoom(
+        OwnerId $by,
+        RoomId $id,
+        RoomName $name,
+        ?RoomArea $area,
+        ?RoomCapacity $capacity,
+        ?Price $hourlyRate,
+        RoomEquipment $equipment,
+    ): void {
+        $this->assertOwnedBy($by);
+
+        if (!$this->holdsRoom($id)) {
+            throw RoomNotFound::create();
+        }
+
+        $this->assertRoomNameFree($name, $id);
+
+        $revised = Room::reconstitute($id, $name, $area, $capacity, $hourlyRate, $equipment);
+
+        // A new list with the room replaced in place (D4).
+        $this->rooms = array_map(
+            static fn (Room $room): Room => $room->id()->equals($id) ? $revised : $room,
+            $this->rooms,
+        );
+    }
+
+    /**
+     * Removes a room; the others keep their order. An id not in the list is a no-op (D-18) — it
+     * returns **before** assigning, so Doctrine sees no change and writes nothing (a second,
+     * sequential remove of the same room is harmless). Order: D-2 → absent ⇒ return → remove.
+     *
+     * @throws NotTheOwner D-2
+     */
+    public function removeRoom(OwnerId $by, RoomId $id): void
+    {
+        $this->assertOwnedBy($by);
+
+        if (!$this->holdsRoom($id)) {
+            return;
+        }
+
+        // A new list without the room (D4).
+        $this->rooms = array_values(array_filter(
+            $this->rooms,
+            static fn (Room $room): bool => !$room->id()->equals($id),
+        ));
+    }
+
+    /**
+     * In the order added.
+     *
+     * @return list<Room>
+     */
+    public function rooms(): array
+    {
+        return $this->rooms;
+    }
+
     public function isOwnedBy(OwnerId $owner): bool
     {
         return $this->ownerId->equals($owner);
@@ -293,6 +432,37 @@ final class ServiceProvider
     {
         if (!$this->isOwnedBy($by)) {
             throw NotTheOwner::create();
+        }
+    }
+
+    private function holdsRoom(RoomId $id): bool
+    {
+        foreach ($this->rooms as $room) {
+            if ($room->id()->equals($id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * D-16, one definition for `addRoom()` and `reviseRoom()`: compared by `RoomName::key()`, never
+     * by the text as typed. `$except` is the room being revised — renaming a room to itself (or
+     * re-casing it) is not a clash.
+     *
+     * @throws RoomNameTaken
+     */
+    private function assertRoomNameFree(RoomName $name, ?RoomId $except): void
+    {
+        foreach ($this->rooms as $room) {
+            if (null !== $except && $room->id()->equals($except)) {
+                continue;
+            }
+
+            if ($room->name()->key() === $name->key()) {
+                throw RoomNameTaken::create();
+            }
         }
     }
 

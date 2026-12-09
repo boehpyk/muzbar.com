@@ -57,6 +57,14 @@
         <!-- D-9: null exactly when never published; whole seconds from `Clock` (ADR-0007). -->
         <field name="publishedAt" column="published_at" type="datetimetz_immutable" nullable="true"/>
 
+        <!--
+            ADR-0037 D3/D4: the rooms, a jsonb list through `RoomListType` (the one encoder). The
+            aggregate REPLACES the list on every room write, so this field changes and the same flush
+            checks and bumps `version` — rooms are under D-13. Never a separate table or a DBAL write
+            beside the flush. No column default: the migration adds one and drops it (D12).
+        -->
+        <field name="rooms" column="rooms" type="directory_room_list" nullable="false"/>
+
         <field name="version" column="version" type="integer" version="true" nullable="false"/>
 
     </entity>

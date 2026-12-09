@@ -42,5 +42,37 @@
         {% endif %}
     {{ form_end(form) }}
 
+    {# ADR-0037 D8: the rooms, read from the same `findOwned()` row (one statement). Outside the place
+       form — forms cannot nest, and each remove is its own POST. A new place has no id yet. #}
+    <section id="rooms" class="place-rooms-admin">
+        <h2>Rooms</h2>
+        {% if place is null %}
+            <p>Save the place first, then add its rooms.</p>
+        {% else %}
+            {% if place.rooms is empty %}
+                <p>No rooms yet.</p>
+            {% else %}
+                <ul class="place-list">
+                    {% for room in place.rooms %}
+                        <li class="place-list-item place-room-item">
+                            <span class="place-list-name">{{ room.name.toString }}</span>
+                            {{ include('directory/_room_spec.html.twig') }}
+                            {% set firstLine = (room.equipment.toString|split("\n")|first)|trim %}
+                            {% if firstLine is not empty %}
+                                <span class="place-room-equipment-first">{{ firstLine }}</span>
+                            {% endif %}
+                            <a href="{{ path('app_place_room_edit', {id: place.id, roomId: room.id.toString}) }}">Edit</a>
+                            <form method="post" action="{{ path('app_place_room_remove', {id: place.id, roomId: room.id.toString}) }}" class="place-room-remove">
+                                <input type="hidden" name="_token" value="{{ csrf_token('remove-room-' ~ room.id.toString) }}">
+                                <button type="submit">Remove</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <p><a href="{{ path('app_place_room_new', {id: place.id}) }}">Add a room</a></p>
+        {% endif %}
+    </section>
+
     <p><a href="{{ path('app_places_mine') }}">Your places</a></p>
 {% endblock %}

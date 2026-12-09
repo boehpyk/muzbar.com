@@ -96,6 +96,8 @@ doctrine:
             directory_phone_number: App\Infrastructure\Directory\Persistence\Doctrine\Type\PhoneNumberType
             directory_telegram_handle: App\Infrastructure\Directory\Persistence\Doctrine\Type\TelegramHandleType
             directory_website_url: App\Infrastructure\Directory\Persistence\Doctrine\Type\WebsiteUrlType
+            # Added by `directory-rooms-equipment` (ADR-0037 D3): a place's rooms, jsonb, one encoder.
+            directory_room_list: App\Infrastructure\Directory\Persistence\Doctrine\Type\RoomListType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
