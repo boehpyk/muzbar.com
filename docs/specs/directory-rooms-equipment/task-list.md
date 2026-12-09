@@ -58,7 +58,7 @@
       `nl2br` equipment) + `_directory.scss`.
 
 ## Tests (qa)
-- [ ] **T12:** Domain unit — the four room VO tests, Directory `PriceTest`/`CurrencyTest` (Listing's
+- [x] **T12:** Domain unit — the four room VO tests, Directory `PriceTest`/`CurrencyTest` (Listing's
       lists as data + `float` scan), `ServiceProviderRoomsTest` (AC-1…AC-12); `UuidIdShapeTest` ring.
 - [ ] **T13:** Persistence — round trip on a fresh EM, stored-shape literal, `information_schema`,
       version +1 per write, no-op no `UPDATE`, loud hydration, migrated-row load (AC-13…AC-16).
