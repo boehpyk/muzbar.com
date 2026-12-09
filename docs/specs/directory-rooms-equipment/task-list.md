@@ -51,7 +51,7 @@
       decoded through the type; `@phpstan-type`s updated.
 - [x] **T9:** `RoomFormType` (`TextType` size/capacity/amount, `ChoiceType` currency default `EUR`,
       textarea equipment, `trim: false`, `allow_extra_fields`, no constraints).
-- [ ] **T10:** `PlaceRoomsController` (new / edit / remove — refusal mapping, 404s, CSRF-first remove,
+- [x] **T10:** `PlaceRoomsController` (new / edit / remove — refusal mapping, 404s, CSRF-first remove,
       409 and race flash) + `directory/room_form.html.twig` + the `#rooms` section on
       `directory/form.html.twig` (edit page only).
 - [ ] **T11:** `place-rooms` section in `directory/show.html.twig` (spec line omitting blanks, escaped
