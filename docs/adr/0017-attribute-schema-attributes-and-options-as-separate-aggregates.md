@@ -189,3 +189,11 @@ Recorded by the `listing-schema-drift` slice
 3. **Options gain a lifecycle — `archive(now)` / `restore()` (C-28) — but still no `delete()`.**
    Hard delete stays a handler and a port (ADR-0012); `Attribute::newOption()` is still the only
    factory. Attributes gain the same two methods.
+
+## Amendment, 2026-12-09 — the parts test's third run (cross-reference)
+
+[ADR-0037](./0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md) runs this
+ADR's test on a place's rooms: nothing references a room from outside and a place has ≤ 20, so rooms
+stay **parts** of `ServiceProvider` — and D-16 (names unique per place) needs neither the lock nor the
+index C-17 needs, because the consistency boundary is the guarantee. Options remain the case that
+fails the test.

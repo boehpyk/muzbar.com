@@ -286,3 +286,12 @@ Recorded by the `listing-wizard` slice ([ADR-0027](./0027-symfony-ux-under-asset
    precedent: an omission must not silently mean "no details" or "don't publish".
 3. *Rejected:* `draft()` then `revise()` in the handler — zero Domain lines, but it models "create" as
    "create empty, then edit" and keeps a docblock whose reason is false.
+
+## Amendment, 2026-12-09 — same model, different storage (cross-reference)
+
+[ADR-0037](./0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md) models a
+place's rooms exactly as this ADR models values — parts held immutably, written whole — but stores
+them as `jsonb` on the owner's row, not in an unmapped table. **The model decides "part or aggregate";
+who else reads the data decides the storage:** values live in a table because Search queries them by
+option id; nothing reads a room outside its place, and a table beside the flush would be invisible to
+`ServiceProvider`'s `version`.

@@ -152,3 +152,17 @@ context yet. Forces:
     moderation is an admin slice.
   - `directory_service_provider` is on the erasure list (ADR-0009 amendment); no FK, orphans possible.
   - Deploy: migrate before or with the code — both route groups 500 without the table.
+
+## Amendment, 2026-12-09 — D-13 covers rooms; D-14…D-18; three more write paths
+
+[ADR-0037](./0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md)
+(`directory-rooms-equipment`) gives `ServiceProvider` parts: a `list<Room>` in a `jsonb` column.
+
+1. **D-13 now covers rooms** — the list is replaced, never mutated, so a room write is a changed
+   mapped field and the same flush checks and bumps `version` (ADR-0037 D4).
+2. **D-14…D-18** (parts with a local `RoomId`; ≤ 20 rooms; names unique per place; allowed in every
+   status, never gating `publish()`; an absent remove is a no-op) join D-1…D-13.
+3. **Decision 10's consequence ("every write path answers `OptimisticLockException`") gains three
+   paths:** add room and edit room → 409 re-rendered from the submitted form; remove room → 303 +
+   flash.
+4. **Decision 9 holds:** room writes record no event.
