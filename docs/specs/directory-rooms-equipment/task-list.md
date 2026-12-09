@@ -44,7 +44,7 @@
       the save).
 
 ## Infrastructure
-- [ ] **T7:** `RoomListType` (`directory_room_list`) + `doctrine.yaml` type + mapping field +
+- [x] **T7:** `RoomListType` (`directory_room_list`) + `doctrine.yaml` type + mapping field +
       `nextRoomIdentity()` in the adapter; `make migration.make`, then hand-edit to D12 (add with
       `DEFAULT '[]'`, drop the default); migrate dev + test; a second `migration.make` is empty.
 - [ ] **T8:** `DbalPlaces`: `rooms` in `findPublished()` and `findOwned()`'s existing statement,
