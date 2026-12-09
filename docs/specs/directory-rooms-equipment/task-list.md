@@ -67,7 +67,7 @@
       through the repository.
 - [x] **T15:** `PublicPlaceTest` additions (AC-26…AC-28: section markup and order, exactly 1
       statement, no `owner_id`, one 404 unchanged); AC-29's isolation and `|raw` scans still green.
-- [ ] **T16:** Mutations (a)–(w) from AC-31, each run and recorded in the commit message.
+- [x] **T16:** Mutations (a)–(w) from AC-31, each run and recorded in the commit message.
 
 ## Docs
 - [ ] **T17:** `CLAUDE.md` status entry + Directory footgun lines (*rooms are replaced, never
