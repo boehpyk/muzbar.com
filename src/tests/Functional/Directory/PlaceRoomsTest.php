@@ -405,6 +405,7 @@ final class PlaceRoomsTest extends WebTestCase
         yield 'a rate that is not a number' => [['rate' => 'abc'], 'rate', $malformed];
         yield 'a rate of zero' => [['rate' => '0'], 'rate', $range];
         yield 'a rate of 0.00' => [['rate' => '0.00'], 'rate', $range];
+        yield 'a rate with no currency' => [['currency' => '', 'rate' => '250'], 'currency', 'Choose USD, EUR or SEK.'];
         yield 'a currency not on the list' => [['currency' => 'GBP', 'rate' => '250'], 'currency', 'Choose USD, EUR or SEK.'];
         yield 'equipment over 2 000 characters' => [['equipment' => str_repeat('x', 2001)], 'equipment', 'Keep the equipment list under 2,000 characters.'];
         yield 'equipment with a NUL' => [['equipment' => "Kit\0"], 'equipment', 'The equipment list contains characters that aren\'t allowed.'];
@@ -437,8 +438,8 @@ final class PlaceRoomsTest extends WebTestCase
                 }
             }
             foreach ($typed as $name => $value) {
-                // 'GBP' is not an offered option, so the select cannot hold it; a NUL cannot ride in an attribute.
-                if (str_contains($value, "\0") || 'currency' === $name && 'GBP' === $value) {
+                // 'GBP' is not an offered option and '' selects none, so the select holds neither; a NUL cannot ride in an attribute.
+                if (str_contains($value, "\0") || 'currency' === $name && \in_array($value, ['GBP', ''], true)) {
                     continue;
                 }
                 self::assertSame($value, $this->fieldValue($page, $name), $label.': '.$name.' was not re-rendered as typed');

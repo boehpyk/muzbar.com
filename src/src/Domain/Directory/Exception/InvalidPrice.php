@@ -9,7 +9,7 @@ namespace App\Domain\Directory\Exception;
  * place the copy diverges on purpose: these messages are fixed and never echo the input (Listing's
  * do), shown to the owner as they are.
  */
-final class InvalidPrice extends \DomainException
+class InvalidPrice extends \DomainException
 {
     public static function malformed(): self
     {
@@ -21,8 +21,8 @@ final class InvalidPrice extends \DomainException
         return new self('Enter an hourly rate between 0.01 and 9,999,999.99.');
     }
 
-    public static function unsupportedCurrency(): self
+    public static function unsupportedCurrency(): UnsupportedCurrency
     {
-        return new self('Choose USD, EUR or SEK.');
+        return new UnsupportedCurrency('Choose USD, EUR or SEK.');
     }
 }

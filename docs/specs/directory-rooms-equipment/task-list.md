@@ -79,4 +79,4 @@
       storage; a local id for a form, not for a reference; a set rule with no lock*).
 
 ## Verify
-- [ ] **T18:** `/verify` → reviewer PASS, AC-1…AC-32 checked, `make test` twice, CI-mode run green.
+- [x] **T18:** `/verify` → reviewer PASS, AC-1…AC-32 checked, `make test` twice, CI-mode run green.

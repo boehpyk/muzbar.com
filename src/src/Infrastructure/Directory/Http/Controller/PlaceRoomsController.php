@@ -22,6 +22,7 @@ use App\Domain\Directory\Exception\RoomNameTaken;
 use App\Domain\Directory\Exception\RoomNotFound;
 use App\Domain\Directory\Exception\ServiceProviderNotFound;
 use App\Domain\Directory\Exception\TooManyRooms;
+use App\Domain\Directory\Exception\UnsupportedCurrency;
 use App\Domain\Directory\ValueObject\Currency;
 use App\Domain\Directory\ValueObject\RoomId;
 use App\Infrastructure\Directory\Form\RoomFormType;
@@ -201,8 +202,8 @@ final class PlaceRoomsController extends AbstractController
             $e instanceof InvalidRoomName, $e instanceof RoomNameTaken => 'name',
             $e instanceof InvalidRoomArea => 'area',
             $e instanceof InvalidRoomCapacity => 'capacity',
-            // InvalidPrice has no discriminator; its currency refusal is the one fixed message.
-            $e instanceof InvalidPrice => InvalidPrice::unsupportedCurrency()->getMessage() === $e->getMessage() ? 'currency' : 'rate',
+            $e instanceof UnsupportedCurrency => 'currency',
+            $e instanceof InvalidPrice => 'rate',
             $e instanceof InvalidRoomEquipment => 'equipment',
             default => throw $e,
         };
