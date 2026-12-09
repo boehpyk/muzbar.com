@@ -49,7 +49,7 @@
       `DEFAULT '[]'`, drop the default); migrate dev + test; a second `migration.make` is empty.
 - [x] **T8:** `DbalPlaces`: `rooms` in `findPublished()` and `findOwned()`'s existing statement,
       decoded through the type; `@phpstan-type`s updated.
-- [ ] **T9:** `RoomFormType` (`TextType` size/capacity/amount, `ChoiceType` currency default `EUR`,
+- [x] **T9:** `RoomFormType` (`TextType` size/capacity/amount, `ChoiceType` currency default `EUR`,
       textarea equipment, `trim: false`, `allow_extra_fields`, no constraints).
 - [ ] **T10:** `PlaceRoomsController` (new / edit / remove — refusal mapping, 404s, CSRF-first remove,
       409 and race flash) + `directory/room_form.html.twig` + the `#rooms` section on
