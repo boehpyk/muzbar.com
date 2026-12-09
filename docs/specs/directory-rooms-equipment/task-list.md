@@ -36,7 +36,7 @@
       gains `$rooms`, `MAX_ROOMS`, `addRoom()`/`reviseRoom()`/`removeRoom()`/`rooms()` in D7's order,
       docblock D-14…D-18 + the replace-never-mutate note; `TooManyRooms`, `RoomNameTaken`,
       `RoomNotFound`.
-- [ ] **T5:** `ServiceProviderRepository::nextRoomIdentity()`.
+- [x] **T5:** `ServiceProviderRepository::nextRoomIdentity()`.
 
 ## Application
 - [ ] **T6:** `AddRoom`/`ReviseRoom`/`RemoveRoom` (no defaults) + handlers (parse in form order,

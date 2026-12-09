@@ -6,6 +6,7 @@ namespace App\Domain\Directory\Port;
 
 use App\Domain\Directory\Entity\ServiceProvider;
 use App\Domain\Directory\ValueObject\OwnerId;
+use App\Domain\Directory\ValueObject\RoomId;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 
 /**
@@ -16,6 +17,12 @@ interface ServiceProviderRepository
 {
     /** Mints the identity for a place that does not exist yet (UUIDv7 in the adapter). */
     public function nextIdentity(): ServiceProviderId;
+
+    /**
+     * Mints the identity for a room that does not exist yet (UUIDv7 in the adapter) — D-14. The
+     * Domain cannot mint a UUID itself; a room's id is local to its place but unique by construction.
+     */
+    public function nextRoomIdentity(): RoomId;
 
     /** Null for an unknown id. */
     public function find(ServiceProviderId $id): ?ServiceProvider;

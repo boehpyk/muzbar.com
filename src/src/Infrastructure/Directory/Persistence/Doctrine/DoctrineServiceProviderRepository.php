@@ -7,6 +7,7 @@ namespace App\Infrastructure\Directory\Persistence\Doctrine;
 use App\Domain\Directory\Entity\ServiceProvider;
 use App\Domain\Directory\Port\ServiceProviderRepository;
 use App\Domain\Directory\ValueObject\OwnerId;
+use App\Domain\Directory\ValueObject\RoomId;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Infrastructure\Directory\Persistence\Doctrine\Type\OwnerIdType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,6 +30,11 @@ final readonly class DoctrineServiceProviderRepository implements ServiceProvide
     public function nextIdentity(): ServiceProviderId
     {
         return ServiceProviderId::fromString(Uuid::v7()->toRfc4122());
+    }
+
+    public function nextRoomIdentity(): RoomId
+    {
+        return RoomId::fromString(Uuid::v7()->toRfc4122());
     }
 
     public function find(ServiceProviderId $id): ?ServiceProvider
