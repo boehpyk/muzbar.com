@@ -60,7 +60,7 @@
 ## Tests (qa)
 - [x] **T12:** Domain unit — the four room VO tests, Directory `PriceTest`/`CurrencyTest` (Listing's
       lists as data + `float` scan), `ServiceProviderRoomsTest` (AC-1…AC-12); `UuidIdShapeTest` ring.
-- [ ] **T13:** Persistence — round trip on a fresh EM, stored-shape literal, `information_schema`,
+- [x] **T13:** Persistence — round trip on a fresh EM, stored-shape literal, `information_schema`,
       version +1 per write, no-op no `UPDATE`, loud hydration, migrated-row load (AC-13…AC-16).
 - [ ] **T14:** `PlaceRoomsTest` (AC-17…AC-25, AC-30; AC-23's two-EntityManager races + HTTP 409 and
       race flash); `DirectoryFactory` gains a `withRooms()` that goes through `addRoom()` and saves
