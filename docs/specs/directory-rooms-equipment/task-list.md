@@ -54,7 +54,7 @@
 - [x] **T10:** `PlaceRoomsController` (new / edit / remove — refusal mapping, 404s, CSRF-first remove,
       409 and race flash) + `directory/room_form.html.twig` + the `#rooms` section on
       `directory/form.html.twig` (edit page only).
-- [ ] **T11:** `place-rooms` section in `directory/show.html.twig` (spec line omitting blanks, escaped
+- [x] **T11:** `place-rooms` section in `directory/show.html.twig` (spec line omitting blanks, escaped
       `nl2br` equipment) + `_directory.scss`.
 
 ## Tests (qa)

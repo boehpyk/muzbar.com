@@ -53,3 +53,24 @@
 .place-form-channel {
     margin-top: var(--space-4);
 }
+
+// Rooms (ADR-0037): the public section and the owner's list on the edit page.
+.place-rooms,
+.place-rooms-admin {
+    margin-top: var(--space-5);
+}
+
+.place-room {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+}
+
+.place-room-spec,
+.place-room-equipment-first {
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.place-room-remove {
+    display: inline;
+}
