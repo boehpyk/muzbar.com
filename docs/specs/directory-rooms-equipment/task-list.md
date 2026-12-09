@@ -32,7 +32,7 @@
       `RoomEquipment` + their exceptions (fixed messages, explicit trims, `MAX_*` constants).
 - [x] **T3:** Copy `Price`, `Currency`, `InvalidPrice` into `Domain/Directory` (docblocks name the
       twin; fixed messages — the one divergence).
-- [ ] **T4:** `Room` inner entity (`final readonly`, `@internal reconstitute()`); `ServiceProvider`
+- [x] **T4:** `Room` inner entity (`final readonly`, `@internal reconstitute()`); `ServiceProvider`
       gains `$rooms`, `MAX_ROOMS`, `addRoom()`/`reviseRoom()`/`removeRoom()`/`rooms()` in D7's order,
       docblock D-14…D-18 + the replace-never-mutate note; `TooManyRooms`, `RoomNameTaken`,
       `RoomNotFound`.
