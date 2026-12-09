@@ -65,7 +65,7 @@
 - [x] **T14:** `PlaceRoomsTest` (AC-17…AC-25, AC-30; AC-23's two-EntityManager races + HTTP 409 and
       race flash); `DirectoryFactory` gains a `withRooms()` that goes through `addRoom()` and saves
       through the repository.
-- [ ] **T15:** `PublicPlaceTest` additions (AC-26…AC-28: section markup and order, exactly 1
+- [x] **T15:** `PublicPlaceTest` additions (AC-26…AC-28: section markup and order, exactly 1
       statement, no `owner_id`, one 404 unchanged); AC-29's isolation and `|raw` scans still green.
 - [ ] **T16:** Mutations (a)–(w) from AC-31, each run and recorded in the commit message.
 

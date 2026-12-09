@@ -153,4 +153,20 @@ final class DirectoryIsolationTest extends TestCase
         self::assertGreaterThanOrEqual(3, $scanned, 'Expected show, mine and form templates.');
         self::assertSame([], $offences, 'Every value in directory/ is Twig-autoescaped (AC-24).');
     }
+
+    /** directory-rooms-equipment AC-29: the scans above reach the room files and Directory's own Price and Currency. */
+    public function testTheScansReachTheRoomFilesAndDirectorysOwnPriceAndCurrency(): void
+    {
+        $domain = array_keys($this->sourcesUnder('src/Domain/Directory', ['php']));
+        $application = array_keys($this->sourcesUnder('src/Application/Directory', ['php']));
+        $templates = array_keys($this->sourcesUnder('templates/directory', ['twig']));
+
+        foreach (['Entity/Room.php', 'ValueObject/Price.php', 'ValueObject/Currency.php', 'ValueObject/RoomName.php', 'Exception/InvalidPrice.php'] as $file) {
+            self::assertContains('src/Domain/Directory/'.$file, $domain);
+        }
+        self::assertContains('src/Application/Directory/Handler/AddRoomHandler.php', $application);
+        self::assertContains('templates/directory/room_form.html.twig', $templates);
+        self::assertContains('templates/directory/_room_spec.html.twig', $templates);
+        self::assertContains('templates/directory/show.html.twig', $templates);
+    }
 }

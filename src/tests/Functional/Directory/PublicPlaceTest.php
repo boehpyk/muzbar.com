@@ -13,6 +13,7 @@ use App\Domain\Identity\Entity\User;
 use App\Tests\Factory\DirectoryFactory;
 use App\Tests\Fixture\QueryRecordingStatement;
 use App\Tests\Support\ClearsRateLimiters;
+use App\Tests\Support\MintsCsrfTokens;
 use App\Tests\Support\ReadsListingPages;
 use App\Tests\Support\RegistersAUserWithKnownCredentials;
 use App\Tests\Support\SignsInThroughTheLoginForm;
@@ -30,6 +31,7 @@ use Symfony\Component\Routing\RouterInterface;
 final class PublicPlaceTest extends WebTestCase
 {
     use ClearsRateLimiters;
+    use MintsCsrfTokens;
     use ReadsListingPages;
     use RegistersAUserWithKnownCredentials;
     use SignsInThroughTheLoginForm;
@@ -393,5 +395,154 @@ final class PublicPlaceTest extends WebTestCase
         self::assertStringContainsString('&lt;img src=x onerror=alert(2)&gt;', $html);
         self::assertSame('https://x.se/?a=1&b=2', $page->filter('a[rel="nofollow ugc noopener"]')->attr('href'));
         self::assertStringContainsString('https://x.se/?a=1&amp;b=2', $html);
+    }
+
+    // ---------------------------------------------------------------- directory-rooms-equipment AC-26 … AC-28
+
+    private const string LIVE = '0193a000-0000-7000-8000-0000000000b1';
+    private const string BOOTH = '0193a000-0000-7000-8000-0000000000b2';
+
+    /** @return list<array{name: string, id?: string, area?: string, capacity?: string, rate?: string, currency?: string, equipment?: string}> */
+    private function twoRooms(): array
+    {
+        return [
+            ['id' => self::LIVE, 'name' => 'Live room', 'area' => '25', 'capacity' => '5', 'rate' => '250', 'currency' => 'SEK', 'equipment' => "Yamaha Stage Custom kit\nAmpeg SVT bass rig\n2× Marshall JCM800"],
+            ['id' => self::BOOTH, 'name' => 'Booth'],
+        ];
+    }
+
+    private function publishedWithRooms(): string
+    {
+        return $this->annsFactory()->withRooms($this->twoRooms())->published()->create()->id()->toString();
+    }
+
+    public function testTheRoomsSectionListsEachRoomInOrderWithItsSpecLineAndEquipmentLines(): void
+    {
+        $id = $this->publishedWithRooms();
+
+        $page = $this->client->request('GET', '/places/'.$id);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(1, $page->filter('article.place section.place-rooms'));
+        self::assertSame('Rooms', trim($page->filter('section.place-rooms > h2')->text()));
+        $rooms = $page->filter('section.place-rooms div.place-room');
+        self::assertCount(2, $rooms);
+        self::assertSame(['Live room', 'Booth'], $rooms->filter('h3')->each(static fn (Crawler $n): string => trim($n->text())));
+
+        $live = $rooms->eq(0);
+        self::assertSame('25 m² · up to 5 people · 250.00 SEK / hour', trim($live->filter('p.place-room-spec')->text()));
+        self::assertMatchesRegularExpression(
+            '~Yamaha Stage Custom kit<br\s*/?>\s*Ampeg SVT bass rig<br\s*/?>\s*2× Marshall JCM800~',
+            $live->filter('div.place-room-equipment')->html(),
+        );
+
+        $booth = $rooms->eq(1);
+        self::assertCount(0, $booth->filter('p.place-room-spec'), 'A name-only room has no spec line.');
+        self::assertCount(0, $booth->filter('div.place-room-equipment'), 'No empty equipment block.');
+        self::assertSame('Booth', trim($booth->text()), 'No empty labels around the name.');
+    }
+
+    public function testASpecLineOmitsWhatIsBlankAndSaysOnePersonInTheSingular(): void
+    {
+        $id = $this->annsFactory()->withRooms([
+            ['name' => 'Solo', 'capacity' => '1'],
+            ['name' => 'Rate only', 'rate' => '12.5', 'currency' => 'USD'],
+            ['name' => 'Size only', 'area' => '9'],
+        ])->published()->create()->id()->toString();
+
+        $page = $this->client->request('GET', '/places/'.$id);
+
+        self::assertSame(
+            ['up to 1 person', '12.50 USD / hour', '9 m²'],
+            $page->filter('div.place-room p.place-room-spec')->each(static fn (Crawler $n): string => trim($n->text())),
+        );
+    }
+
+    public function testAPlaceWithNoRoomsRendersNoRoomsSection(): void
+    {
+        $id = $this->published();
+
+        $page = $this->client->request('GET', '/places/'.$id);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(0, $page->filter('section.place-rooms'));
+        self::assertStringNotContainsString('Rooms', $page->filter('article.place')->text());
+    }
+
+    public function testEquipmentAndRoomNamesAreEscaped(): void
+    {
+        $id = $this->annsFactory()->withRooms([
+            ['name' => '<b>Loud</b> room', 'equipment' => "<script>alert(1)</script>\n<img src=x onerror=alert(2)>"],
+        ])->published()->create()->id()->toString();
+
+        $page = $this->client->request('GET', '/places/'.$id);
+        $html = (string) $this->client->getResponse()->getContent();
+
+        self::assertStringNotContainsString('<script>alert(1)', $html);
+        self::assertStringNotContainsString('<img src=x', $html);
+        self::assertStringNotContainsString('<b>Loud', $html);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
+        self::assertSame('<b>Loud</b> room', trim($page->filter('div.place-room h3')->text()));
+        self::assertStringContainsString('&lt;img src=x onerror=alert(2)&gt;', $html);
+        self::assertMatchesRegularExpression('~alert\(1\)&lt;/script&gt;<br\s*/?>\s*&lt;img~', $html, 'Line breaks are kept and the text stays escaped.');
+    }
+
+    public function testThePageWithRoomsIsStillExactlyOneStatementWithNoOwnerIdAndNoSelectStar(): void
+    {
+        $id = $this->publishedWithRooms();
+
+        foreach ([null, $this->ann] as $viewer) {
+            if (null !== $viewer) {
+                $this->signInAs($viewer);
+            }
+            $sql = $this->recordedGet('/places/'.$id);
+
+            self::assertResponseStatusCodeSame(200);
+            self::assertCount(1, $sql, 'Rooms ride the same row: '.implode(' | ', $sql));
+            self::assertStringContainsString('rooms', $sql[0]);
+            self::assertStringNotContainsString('owner_id', $sql[0]);
+            self::assertDoesNotMatchRegularExpression('/SELECT\s+(?:DISTINCT\s+)?(?:\w+\.)?\*/i', $sql[0]);
+            self::assertStringContainsString("status = 'published'", $sql[0], 'The status filter is in the one statement that reads the rooms.');
+        }
+    }
+
+    public function testDraftAndWithdrawnPlacesWithRoomsGiveTheSame404AsAnUnknownOne(): void
+    {
+        $draft = $this->annsFactory()->withRooms($this->twoRooms())->create()->id()->toString();
+        $withdrawn = $this->annsFactory()->withRooms($this->twoRooms())->withdrawn()->create()->id()->toString();
+        $ids = [$draft, $withdrawn, self::UNKNOWN_ID, 'not-a-uuid'];
+        $bodies = [];
+
+        foreach ($ids as $id) {
+            $page = $this->client->request('GET', '/places/'.$id);
+            self::assertResponseStatusCodeSame(404, $id);
+            // Not a scan of the raw body: the test-env debug 404 embeds the test's own call trace.
+            self::assertCount(0, $page->filter('section.place-rooms, div.place-room'), $id);
+            $bodies[$id] = $this->normalised((string) $this->client->getResponse()->getContent(), $ids);
+        }
+
+        self::assertCount(1, array_unique($bodies), 'A place with rooms is not a different 404.');
+    }
+
+    public function testAnOwnersRevisionAndRemovalOfARoomShowOnTheNextPublicView(): void
+    {
+        $id = $this->publishedWithRooms();
+        $this->signInAs($this->ann);
+
+        $edit = $this->client->request('GET', '/my-places/'.$id.'/rooms/'.self::LIVE.'/edit');
+        $token = $edit->filter('input[name="room_form[_token]"]')->attr('value');
+        $this->client->request('POST', '/my-places/'.$id.'/rooms/'.self::LIVE.'/edit', ['room_form' => ['name' => 'Big live room', 'area' => '40', 'capacity' => '8', 'rate' => '300', 'currency' => 'EUR', 'equipment' => 'Just a kit', 'save' => '', '_token' => $token]]);
+        self::assertResponseRedirects('/my-places/'.$id.'/edit#rooms', 303);
+
+        $page = $this->client->request('GET', '/places/'.$id);
+        self::assertSame(['Big live room', 'Booth'], $page->filter('div.place-room h3')->each(static fn (Crawler $n): string => trim($n->text())));
+        self::assertSame('40 m² · up to 8 people · 300.00 EUR / hour', trim($page->filter('p.place-room-spec')->text()));
+        self::assertStringNotContainsString('Ampeg', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('POST', '/my-places/'.$id.'/rooms/'.self::LIVE.'/remove', ['_token' => $this->mintCsrfToken($this->client, 'remove-room-'.self::LIVE)]);
+        self::assertResponseRedirects('/my-places/'.$id.'/edit#rooms', 303);
+
+        $page = $this->client->request('GET', '/places/'.$id);
+        self::assertSame(['Booth'], $page->filter('div.place-room h3')->each(static fn (Crawler $n): string => trim($n->text())));
     }
 }
