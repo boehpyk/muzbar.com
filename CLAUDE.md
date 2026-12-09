@@ -400,6 +400,20 @@ Docker Compose · Traefik · Nginx.
 > overlay trigger. No event, no limiter, no `ROLE_BUSINESS`. All 27 AC-28 mutations bit; 3624 tests.
 > [ADR-0036](./docs/adr/0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md)
 > + ADR-0005/0009/0015/0029 amendments. **Migrate before or with the code** (`Version20261207183531`).
+> `directory-rooms-equipment` (2026-12-09) — Phase 3 item 2 of 11: **ADR-0017's test a third time,
+> and a third storage.** Rooms are **parts** of `ServiceProvider` (nothing points at a room, ≤ 20 per
+> place) — the repo's **first inner entity with a local identity**: `Room` (`final readonly`) with a
+> `RoomId`, because a JS-free edit form must name *which* room across requests and a position would
+> silently mean another room after a second tab's remove. Stored as **`jsonb` on the place row**
+> through `RoomListType`, the one encoder/decoder — not ADR-0020's table, which would be invisible to
+> the `version`: the list is **replaced, never mutated**, so the same flush writes `rooms` and checks
+> and bumps `version` (D-13 now covers rooms). D-15 (cap 20) and D-16 (names unique by `key()`) are
+> decided on the aggregate's own state — **no lock, no index, no overshoot**. Equipment is free text
+> (escaped `nl2br`). `Price`/`Currency` **copied** into Directory, unmirrored. Per-room pages under
+> `/my-places/{id}/rooms` (`PlaceRoomsController`); the edit page and `/places/{id}` stay one
+> statement. All 23 AC-31 mutations bit; 3815 tests. Migration `Version20261209194420` — **migrate before or with the code**.
+> [ADR-0037](./docs/adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md)
+> + ADR-0017/0019/0020/0036 amendments.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1433,6 +1447,20 @@ runbook docs/infrastructure.md §*Notification: search-alert mail*):
 - **A bad-CSRF 403 is logged at `request.ERROR`** (Symfony's `ErrorListener`, app-wide); Sentry drops
   it as a 4xx. A "refusals are silent" test must exclude it.
 - **`directory_service_provider` is on the erasure list**; no FK, orphans possible.
+- **Rooms are replaced, never mutated** — every room write assigns a new `list<Room>`, which is the
+  only way Doctrine's `===` change detection (and so the `version`) sees it. A `Rooms` collection with
+  a mutable inner array, or rooms moved to a table written beside the flush, makes two tabs silently
+  overwrite each other's rooms (ADR-0037 D4; AC-14, mutation (i)). A no-op remove assigns nothing.
+- **`RoomListType` is the one encoder and decoder of `rooms`; its JSON keys are frozen** (renaming one
+  strands every stored row). Hydration goes through the VOs and **fails loudly** — removing a currency
+  from Directory's `Currency` or tightening a room rule is a data question first (row check in
+  docs/infrastructure.md §*Directory: rooms*).
+- **Three `Currency` enums, two mirrored.** Listing ↔ Search are pinned by `CurrencyMirrorTest`;
+  Directory's copy is deliberately not (nothing reads its rate). Directory's `Price` keeps Listing's
+  default `trim()` so the two accept the same inputs (AC-4).
+- **The edit POST checks the room in the `findOwned()` row before the handler** (an unknown room is a
+  404 even with invalid input); a removed-by-another-tab room is the handler's `RoomNotFound`, the same
+  404. Remove: CSRF (403) first; an unknown well-formed room id is a no-op success.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

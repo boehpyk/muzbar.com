@@ -70,7 +70,7 @@
 - [x] **T16:** Mutations (a)–(w) from AC-31, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T17:** `CLAUDE.md` status entry + Directory footgun lines (*rooms are replaced, never
+- [x] **T17:** `CLAUDE.md` status entry + Directory footgun lines (*rooms are replaced, never
       mutated — the version sees them only that way; `RoomListType` is the one encoder, its keys are
       frozen; hydration is loud — a currency removal or room-rule tightening is a data question;
       three `Currency` enums, two mirrored, Directory's deliberately not*); `docs/roadmap.md` item 2
