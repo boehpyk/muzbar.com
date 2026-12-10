@@ -34,6 +34,8 @@
             <nav class="site-nav" aria-label="Main">
                 {# Public: guests browse without signing up (PRD §6), so this is a plain link, never an overlay trigger. #}
                 <a href="{{ path('app_browse') }}">Browse</a>
+                {# The public directory (directory-map, ADR-0038): public like Browse, for everyone. #}
+                <a href="{{ path('app_places') }}">Places</a>
 
                 {# Overlay triggers (ADR-0015): an ordinary link to `/login?_target_path=<intended action>` that
                    works without JS, which assets/app.js upgrades to a dialog when it can. The target comes

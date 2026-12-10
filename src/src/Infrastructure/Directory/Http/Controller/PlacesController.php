@@ -75,7 +75,9 @@ final class PlacesController extends AbstractController
             'kinds' => ProviderKind::cases(),
             'bbox' => $surviving['bbox'] ?? null,
             'surviving' => $surviving,
-            'placesUrl' => $this->generateUrl('app_places', $surviving + ($page > 1 ? ['page' => $page] : [])),
+            // `http_build_query`, not the router's query string: it encodes the bbox commas (`%2C`)
+            // exactly as the controller's `URLSearchParams` does, so both spell one URL one way (AC-12).
+            'placesUrl' => $this->generateUrl('app_places').('' === ($q = http_build_query($surviving + ($page > 1 ? ['page' => $page] : []))) ? '' : '?'.$q),
         ]);
     }
 }

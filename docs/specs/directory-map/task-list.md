@@ -38,7 +38,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       `PLACES_RATE_LIMIT` in `src/.env` (60), `.env.test` (1 000 000) and `.env.example`.
 - [x] **T4:** `PlacesController` (`GET /places`, `app_places`): limiter first, then the shape
       normalisation (D5.2), the read, and the surviving URL.
-- [ ] **T5:** `templates/directory/places.html.twig` (D6 structure: status and map outside `<main>`,
+- [x] **T5:** `templates/directory/places.html.twig` (D6 structure: status and map outside `<main>`,
       kind form with the conditional hidden `bbox`, count and empty-state lines, cards with
       `data-lat`/`data-lng` and the hidden *Show on map* button, pager keeping `kind`/`bbox`), plus
       the **Places** nav link in `base.html.twig`.

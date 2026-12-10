@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Places{% endblock %}
+
+{% block body %}
+    {# The places page (directory-map D6, ADR-0038). The JS-free list is the whole feature; the
+       `places-map` controller only enhances it: it re-requests this same URL and swaps `<main>`
+       (ADR-0028 d.6). **The status line and the map live outside `<main>`** so they survive every
+       swap — Leaflet's instance would be destroyed with it. No owner, handle, room or description
+       reaches this template (`DbalPlaces::published()` never selects them, D-12). Autoescaping only —
+       no raw filter in `directory/` (AC-24). Never bind a keystroke event here (AC-18). #}
+    <div class="places"
+         data-controller="places-map"
+         data-places-map-default-value="{{ {lat: 59.3293, lng: 18.0686, zoom: 11}|json_encode }}"
+         data-action="click->places-map#follow change->places-map#change submit->places-map#submit popstate@window->places-map#restore">
+    <p class="visually-hidden" role="status" aria-live="polite" data-places-map-target="status"></p>
+    <div class="places-map" data-places-map-target="map" hidden></div>
+    <main class="places-index" data-places-url="{{ placesUrl }}">
+        <h1 id="places-heading" tabindex="-1">Places</h1>
+
+        <form class="places-filter" method="get" action="{{ path('app_places') }}">
+            <label>
+                Kind
+                <select name="kind" id="places-kind">
+                    <option value="">All kinds</option>
+                    {% for option in kinds %}
+                        <option value="{{ option.value }}"{% if option == kind %} selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% if bbox is not null %}
+                <input type="hidden" name="bbox" value="{{ bbox }}">
+            {% endif %}
+            <button type="submit">Show</button>
+        </form>
+
+        {% set allPlaces = path('app_places', surviving|filter((v, k) => k != 'bbox')) %}
+        {% if places is empty %}
+            <p class="places-empty">
+                {% if page > 1 %}
+                    No places on this page. <a href="{{ path('app_places', surviving) }}">Go to the first page</a>
+                {% elseif bbox is not null %}
+                    No places in this area. Zoom out or <a href="{{ allPlaces }}">show all places</a>.
+                {% elseif kind is not null %}
+                    No places of this kind yet.
+                {% else %}
+                    No places yet.
+                {% endif %}
+            </p>
+        {% else %}
+            <p class="places-count">
+                {{ total }} {{ total == 1 ? 'place' : 'places' }}{% if bbox is not null %} in the map area
+                    <a href="{{ allPlaces }}">Show all places</a>{% endif %}
+            </p>
+
+            {# Ids are built from meaning (`place-card-<id>`), so selection survives a swap (ADR-0028).
+               The coordinates are the pins: the map draws one per card, nothing else. #}
+            <ol class="places-cards">
+                {% for place in places %}
+                    <li class="place-card" id="place-card-{{ place.id }}" data-place-id="{{ place.id }}" data-lat="{{ place.latitude }}" data-lng="{{ place.longitude }}">
+                        <h2><a href="{{ path('app_place_show', {id: place.id}) }}">{{ place.name }}</a></h2>
+                        <p class="place-card-kind">{{ place.kind.label }}</p>
+                        <p class="place-card-address">{{ place.address }}</p>
+                        <button type="button" data-action="places-map#select" hidden>Show on map</button>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+
+        {% if (page > 1 and places is not empty) or hasNext %}
+            <nav class="places-pager" aria-label="Pages">
+                {% if page > 1 %}
+                    <a href="{{ path('app_places', surviving|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>
+                {% endif %}
+                {% if hasNext %}
+                    <a href="{{ path('app_places', surviving|merge({page: page + 1})) }}" rel="next">Older</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </main>
+    </div>
+{% endblock %}
