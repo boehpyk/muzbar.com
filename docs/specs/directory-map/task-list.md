@@ -61,7 +61,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
 
 ## Tests (qa)
 - [x] **T12:** `BoundingBoxTest` (AC-1…AC-4, every listed input as data).
-- [ ] **T13:** Measurement (plan D9): 10 000 seeded published places, then `EXPLAIN (ANALYZE, BUFFERS)`
+- [x] **T13:** Measurement (plan D9): 10 000 seeded published places, then `EXPLAIN (ANALYZE, BUFFERS)`
       of the three cases, numbers recorded in the commit message and ADR-0038. Add the partial
       `latitude` index (mapping + migration, normalised `WHERE`) **only** if a case is > 20 ms.
       After that `migration.make` is empty.

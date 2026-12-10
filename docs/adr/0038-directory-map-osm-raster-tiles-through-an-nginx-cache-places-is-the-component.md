@@ -170,7 +170,18 @@ dynamically on their selected pin"*). `ServiceProvider` already stores a `GeoPoi
 
 ### Measured (T13)
 
-> **Placeholder — to be filled by task T13.** `EXPLAIN (ANALYZE, BUFFERS)` of the `published()`
-> statement on 10 000 seeded published places for (i) the unboxed list, (ii) a Gothenburg viewport
-> with `kind`, (iii) a world viewport, and whether the partial `latitude` index was added (plan D9:
-> only if a case exceeds 20 ms).
+`EXPLAIN (ANALYZE, BUFFERS)` of `DbalPlaces::published()`'s exact statement on the dev box
+(2026-12-11, PostgreSQL 16, `muzbar_test`, inside a rolled-back transaction): 10 000 rows, 9 500
+published (5 % drafts), points uniform over Sweden's bounding box, with 10 % clustered in the
+Gothenburg viewport. Threshold 20 ms (plan D9).
+
+| Case | Plan | Execution |
+|---|---|---|
+| (i) unboxed, page 1 | Seq Scan, WindowAgg, top-N heapsort, 196 buffers | 7.8 ms |
+| (ii) Gothenburg viewport + `kind=studio` (167 rows in view) | Seq Scan, same shape | 1.4 ms |
+| (iii) world viewport | Seq Scan, same shape | 7.6 ms |
+
+No case exceeds 20 ms (the worst is the unboxed page, which must count and sort every published
+row for `COUNT(*) OVER ()`). **No index and no migration** were added: a partial `latitude` btree
+would not help (i) or (iii), which select nearly every row. Revisit when a place count in the tens of
+thousands makes (i) approach the threshold.
