@@ -40,6 +40,29 @@ final class RegistrationControllerTest extends WebTestCase
     }
 
     /**
+     * Kill switch: with REGISTRATION_OPEN=0 a full POST creates no account and sends no mail.
+     */
+    public function testClosedRegistrationCreatesNoAccountAndSendsNoMail(): void
+    {
+        $before = $this->countUsers();
+        $_SERVER['REGISTRATION_OPEN'] = $_ENV['REGISTRATION_OPEN'] = '0';
+
+        try {
+            $this->client->request('POST', '/register', ['registration_form' => [
+                'email' => 'spam@example.com',
+                'plainPassword' => ['first' => 'a-strong-password-1', 'second' => 'a-strong-password-1'],
+            ]]);
+        } finally {
+            $_SERVER['REGISTRATION_OPEN'] = $_ENV['REGISTRATION_OPEN'] = '1';
+        }
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SERVICE_UNAVAILABLE);
+        self::assertSelectorTextContains('h1', 'Registration is temporarily closed');
+        self::assertSame($before, $this->countUsers());
+        self::assertEmailCount(0);
+    }
+
+    /**
      * AC-1: the form renders the three fields plus a CSRF token.
      */
     public function testGetRegisterRendersTheFormWithAllFieldsAndACsrfToken(): void

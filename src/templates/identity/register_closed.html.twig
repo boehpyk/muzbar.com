@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Registration is closed{% endblock %}
+
+{% block auth_nav %}{% endblock %}
+
+{% block body %}
+    <h1>Registration is temporarily closed</h1>
+
+    <p>We are not accepting new accounts right now. Please check back soon.</p>
+
+    <p><a href="{{ path('app_oauth_google_start') }}">Continue with Google</a></p>
+
+    <p><a href="{{ path('app_login') }}">Already have an account? Sign in</a></p>
+{% endblock %}
