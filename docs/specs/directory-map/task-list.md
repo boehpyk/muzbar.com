@@ -65,7 +65,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       of the three cases, numbers recorded in the commit message and ADR-0038. Add the partial
       `latitude` index (mapping + migration, normalised `WHERE`) **only** if a case is > 20 ms.
       After that `migration.make` is empty.
-- [ ] **T14:** `PlacesIndexTest` (AC-5…AC-17, AC-19, AC-25): who is listed, order + republish, edges
+- [x] **T14:** `PlacesIndexTest` (AC-5…AC-17, AC-19, AC-25): who is listed, order + republish, edges
       ± 0.000001°, swapped axes, kind, hostile-input byte equality, paging at 45, surviving URL,
       exactly 1 statement, column/bind/`now()` scans, 429 with zero statements, `browse`
       independence, nav link, structure outside `<main>`.
