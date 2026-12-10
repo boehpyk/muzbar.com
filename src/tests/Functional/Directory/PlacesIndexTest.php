@@ -330,7 +330,7 @@ final class PlacesIndexTest extends WebTestCase
     /** @return iterable<string, array{string}> a query that must render exactly what `/places` renders */
     public static function hostileQueries(): iterable
     {
-        foreach (['kind=pub', 'kind[]=studio', 'bbox[]=1', 'bbox=x', 'bbox=170,10,-170,20', 'page=0', 'page=-1', 'page=abc', 'page[]=2', 'page=51', 'page=1e1', 'kind[a][b]=1', 'bbox[a]=1', 'page=007', 'page='] as $query) {
+        foreach (['kind=pub', 'kind[]=studio', 'bbox[]=1', 'bbox=x', 'bbox=170,10,-170,20', 'bbox=0,20,10,10', 'page=0', 'page=-1', 'page=abc', 'page[]=2', 'page=51', 'page=1e1', 'kind[a][b]=1', 'bbox[a]=1', 'page=007', 'page='] as $query) {
             yield $query => [$query];
         }
     }
@@ -691,7 +691,7 @@ final class PlacesIndexTest extends WebTestCase
         $this->fixture();
         $offset = $this->logSize();
 
-        foreach (['kind=pub', 'kind[]=a', 'bbox[]=1', 'bbox=170,10,-170,20', 'page=0', 'page[]=2', 'page=51', 'page=1e1'] as $query) {
+        foreach (['kind=pub', 'kind[]=a', 'bbox[]=1', 'bbox=170,10,-170,20', 'bbox=0,20,10,10', 'page=0', 'page[]=2', 'page=51', 'page=1e1'] as $query) {
             $this->get('/places?'.$query);
             self::assertResponseStatusCodeSame(200);
         }

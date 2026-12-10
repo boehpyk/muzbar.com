@@ -107,6 +107,21 @@ final class BoundingBoxTest extends TestCase
         self::assertSame('180,10,180,20', $box->toQuery());
     }
 
+    /**
+     * Clamping runs BEFORE D-20's comparison (mutation (g)): these are inverted until clamped, and
+     * valid after — a compare-then-clamp would drop them.
+     */
+    #[TestWith(['200,10,190,20', '180,10,180,20'])]
+    #[TestWith(['0,100,10,95', '0,90,10,90'])]
+    #[TestWith(['-190,-95,-200,-100', '-180,-90,-180,-90'])]
+    public function testAnInvertedBoxThatClampsToAValidOneIsAcceptedAfterTheClamp(string $raw, string $canonical): void
+    {
+        $box = BoundingBox::fromQuery($raw);
+
+        self::assertNotNull($box);
+        self::assertSame($canonical, $box->toQuery());
+    }
+
     // ---------------------------------------------------------------- AC-3
 
     #[TestWith(['170,10,-170,20'])]

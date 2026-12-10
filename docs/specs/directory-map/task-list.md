@@ -71,7 +71,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       independence, nav link, structure outside `<main>`.
 - [x] **T15:** `PlacesMapScanTest` (AC-18) + `TileCacheConfigTest` (AC-21); `DirectoryIsolationTest`
       and the `|raw` scan still green (AC-24).
-- [ ] **T16:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message. (x) and
+- [x] **T16:** Mutations (a)–(w) from AC-26, each run and recorded in the commit message. (x) and
       AC-20's nine hand-checks run in Chromium against dev with the real nginx proxy.
 
 ## Docs
