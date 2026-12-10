@@ -30,7 +30,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       naming the twin; clamp, then round, then D-20), accessors, `toQuery()`.
 
 ## Infrastructure
-- [ ] **T2:** `DbalPlaces::published(?ProviderKind, ?BoundingBox, int $page)`. The one statement
+- [x] **T2:** `DbalPlaces::published(?ProviderKind, ?BoundingBox, int $page)`. The one statement
       (D4: `COUNT(*) OVER ()`, named columns, `BETWEEN` on bound strings,
       `ORDER BY published_at DESC, id DESC`, `LIMIT 20 OFFSET`), the `PlaceCard` type, and
       `PER_PAGE`/`MAX_PAGE` constants.
