@@ -12,6 +12,7 @@ use App\Domain\Identity\Exception\WeakPassword;
 use App\Infrastructure\Identity\Form\RegistrationFormData;
 use App\Infrastructure\Identity\Form\RegistrationFormType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,8 +34,20 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RegistrationController extends AbstractController
 {
     #[Route('/register', name: 'app_register', methods: ['GET', 'POST'])]
-    public function __invoke(Request $request, RegisterUserHandler $registerUser): Response
-    {
+    public function __invoke(
+        Request $request,
+        RegisterUserHandler $registerUser,
+        #[Autowire(env: 'bool:REGISTRATION_OPEN')]
+        bool $registrationOpen,
+    ): Response {
+        // Kill switch (2026-12-10): bots registered all day and every registration sends a
+        // verification mail, exhausting the relay quota. Closed = no form handled, no handler run,
+        // no mail. Re-open by setting REGISTRATION_OPEN=1 in the box .env and recreating `app`.
+        // Google sign-in still provisions accounts: it sends no verification mail.
+        if (!$registrationOpen) {
+            return $this->render('identity/register_closed.html.twig', [], new Response(null, Response::HTTP_SERVICE_UNAVAILABLE));
+        }
+
         $data = new RegistrationFormData();
         $form = $this->createForm(RegistrationFormType::class, $data);
         $form->handleRequest($request);
