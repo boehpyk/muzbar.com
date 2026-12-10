@@ -36,7 +36,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       `PER_PAGE`/`MAX_PAGE` constants.
 - [x] **T3:** The `places` limiter in `rate_limiter.yaml` (+ the pool-count note), with
       `PLACES_RATE_LIMIT` in `src/.env` (60), `.env.test` (1 000 000) and `.env.example`.
-- [ ] **T4:** `PlacesController` (`GET /places`, `app_places`): limiter first, then the shape
+- [x] **T4:** `PlacesController` (`GET /places`, `app_places`): limiter first, then the shape
       normalisation (D5.2), the read, and the surviving URL.
 - [ ] **T5:** `templates/directory/places.html.twig` (D6 structure: status and map outside `<main>`,
       kind form with the conditional hidden `bbox`, count and empty-state lines, cards with
