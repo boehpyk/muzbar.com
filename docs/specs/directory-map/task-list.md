@@ -34,7 +34,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       (D4: `COUNT(*) OVER ()`, named columns, `BETWEEN` on bound strings,
       `ORDER BY published_at DESC, id DESC`, `LIMIT 20 OFFSET`), the `PlaceCard` type, and
       `PER_PAGE`/`MAX_PAGE` constants.
-- [ ] **T3:** The `places` limiter in `rate_limiter.yaml` (+ the pool-count note), with
+- [x] **T3:** The `places` limiter in `rate_limiter.yaml` (+ the pool-count note), with
       `PLACES_RATE_LIMIT` in `src/.env` (60), `.env.test` (1 000 000) and `.env.example`.
 - [ ] **T4:** `PlacesController` (`GET /places`, `app_places`): limiter first, then the shape
       normalisation (D5.2), the read, and the surviving URL.
