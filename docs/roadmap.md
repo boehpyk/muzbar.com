@@ -596,7 +596,9 @@ only if something inside calls it.
       schema (lean: free text per room — a studio's mic list is not a listing, and a Catalog
       crossing for it is a big ADR for little search value; revisit if equipment ever becomes a
       facet).
-- [ ] 3. `directory-map` — the public map: Leaflet via importmap (CSS too; own Dockerfile `ls` +
+- [x] 3. `directory-map` *(2026-12-10 — `/places`: a paged list that becomes a Leaflet map, one
+      statement, `BoundingBox` clamps, OSM raster tiles through an nginx cache that forwards no client
+      header, no `MapPort`; ADR-0038)* — the public map: Leaflet via importmap (CSS too; own Dockerfile `ls` +
       `deploy.yml` fetch, ADR-0027's rule), pins for published places in the viewport (a bounding-box
       read, Directory's own adapter), **swipeable cards that centre the map on the selected pin**
       (PRD UX §), kind filter, and a **JS-free fallback list** (paged, newest first) on the same URL —

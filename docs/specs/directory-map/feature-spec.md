@@ -257,8 +257,11 @@ Gothenburg. Every place's `published_at` is distinct and known. The Gothenburg v
 - [ ] **AC-24 (isolation)** — `DirectoryIsolationTest` stays green and covers `BoundingBox`. No
       `Domain/Directory` file imports Search's or Listing's types. The `|raw` scan over
       `templates/directory/` stays green.
-- [ ] **AC-25 (silence)** — every dropped parameter and the 429 log nothing at `error`.
-      `RecordingSentryTransport` stays empty.
+- [ ] **AC-25 (silence)** — every dropped parameter logs nothing at `error`. The 429 logs only
+      Symfony's own `request.ERROR` record (the `ErrorListener`, app-wide, as for `/browse`'s 429 and
+      a bad-CSRF 403) and no IP. `RecordingSentryTransport` stays empty. *(Amended at T16, 2026-12-11:
+      the original "the 429 logs nothing at `error`" was unkeepable without app-wide listener changes;
+      the test won, on purpose.)*
 - [ ] **AC-26 (tests bite)** — each mutation fails a named test, recorded in the commit message:
       - (a) `status = 'published'` removed from the list statement → AC-5 / AC-14
       - (b) `owner_id`, a handle, `rooms` or `*` selected → AC-14

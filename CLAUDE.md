@@ -414,6 +414,22 @@ Docker Compose · Traefik · Nginx.
 > statement. All 23 AC-31 mutations bit; 3815 tests. Migration `Version20261209194420` — **migrate before or with the code**.
 > [ADR-0037](./docs/adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md)
 > + ADR-0017/0019/0020/0036 amendments.
+> `directory-map` (2026-12-10) — Phase 3 item 3 of 11: **`/places`, the public directory, a list
+> that becomes a map.** One route, one response, **one statement** (`DbalPlaces::published()`, named
+> columns, `COUNT(*) OVER ()`, `status = 'published'` in SQL, never `owner_id`), one `places` limiter
+> token (60/min per IP, before any statement). **The page is the component, a second time** (ADR-0028
+> d.6): the lazy `places-map` controller re-requests `/places?kind=…&bbox=…` and swaps `<main>`; the
+> **map lives outside `<main>`** so Leaflet survives every swap. The cards are the JS-free list; the
+> pins are the cards' own `data-lat`/`data-lng`. **A read clamps, a write refuses:** `BoundingBox`
+> (D-19/D-20) clamps a viewport to the planet — safe, because every stored `GeoPoint` lies inside it
+> and the planet cannot narrow (S-12's rule, "a read must never hide a stored row", opposite mechanics).
+> Bad `kind`/`bbox`/`page` are **dropped**, never refused. **No `MapPort`** — nothing inside calls a map
+> vendor; the browser asks nginx. **Tiles: an nginx cache of OSM raster tiles that forwards no client
+> header** (`proxy_pass_request_headers off`) — ADR-0003 d.4 stays true by construction. Pin picker
+> split out as 3b. **Measured, not guessed:** 10 000 places, every case a seq scan in ≤ 7.8 ms — **no index, no migration**. All 23 AC-26 mutations bit; 3932 tests.
+> [ADR-0038](./docs/adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md)
+> + ADR-0003/0026/0027/0028/0036 amendments. **Owner, before deploy:** set `TILE_PROXY_CONTACT` in
+> the box `.env` (deploy refuses it empty; docs/infrastructure.md §*Directory: map tiles*).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1461,6 +1477,45 @@ runbook docs/infrastructure.md §*Notification: search-alert mail*):
 - **The edit POST checks the room in the `findOwned()` row before the handler** (an unknown room is a
   404 even with invalid input); a removed-by-another-tab room is the handler's `RoomNotFound`, the same
   404. Remove: CSRF (403) first; an unknown well-formed room id is a no-op success.
+
+**The directory map** ([ADR-0038](./docs/adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md);
+runbook docs/infrastructure.md §*Directory: map tiles*):
+
+- **`/places` is one route, one statement, one limiter token.** Never a fragment/JSON endpoint, a
+  header branch (`isXmlHttpRequest()`) or a second statement for the total or for "more pins" —
+  `PlacesIndexTest` counts statements. More than 20 in view is a `ponytail:` (zoom in or page).
+- **Drop, never refuse.** `kind`, `bbox`, `page` are read once from `$request->query->all()`; a bad
+  one renders the page without it (200). Never `InputBag`'s typed getters (a 400 on `kind[]=x`).
+- **`BoundingBox` clamps; `GeoPoint` refuses — never "align" them.** Clamp **before** D-20's
+  `west ≤ east`; no antimeridian crossing (a crossing box is dropped). No `contains()` in PHP — the
+  SQL `BETWEEN` is D-21's one definition (edges inclusive; mutation (c)).
+- **The map container and status line live outside `<main>`** — inside, every swap destroys Leaflet.
+- **Programmatic map moves never fetch** (the `quiet` flag): a `panTo` from a card swipe that
+  re-requested would change the list under the visitor's thumb. Only a user `moveend` fetches.
+- **Pins are `L.divIcon`, never `L.Icon.Default`** — its image URLs resolve against the CSS's
+  location and 404 under AssetMapper. `PlacesMapScanTest` scans for it.
+- **No `tile.openstreetmap.org` in JS or Twig** — the browser talks only to muzbar.com; tiles come
+  from `/tiles/{z}/{x}/{y}.png`.
+- **The tile proxy forwards no client header** (`proxy_pass_request_headers off`). nginx's default
+  forwards every request header, so OSM would get the **session cookie** and Traefik's
+  `X-Forwarded-For` (every visitor's IP). Only `Host`, `User-Agent` and `Referer` are set.
+  `TileCacheConfigTest` reads both confs (skipped inside the dev container; CI reads them).
+- **The nginx confs are envsubst templates now** (mounted at `/etc/nginx/templates/default.conf.template`):
+  `${TILE_PROXY_CONTACT}` is filled at container start, from the box `.env` (deploy refuses it empty).
+  A new `${VAR}` in the conf must be in nginx's `environment:` in **every** compose file (prod, dev,
+  bench), or nginx serves the literal. The tile regex is **double-quoted** — `{1,6}` unquoted opens a
+  block and nginx fails to start. After editing a bind-mounted conf, `up -d --force-recreate nginx`.
+- **OSMF can block the box's IP**, and then every map goes grey at once; stale cache keeps serving,
+  the list still works, PMTiles is the exit (ADR-0038). `/tiles` has no per-visitor rate limit
+  (`ponytail:` — Traefik `rateLimit` on `/tiles`). The cache lives in the container: lost on recreate.
+- **The `places` limiter shares the `cache.rate_limiter` pool** (`ClearsRateLimiters`); 1 000 000 in
+  the test env. A test wanting the 429 exhausts `limiter.places`.
+- **Leaflet's JS, CSS and `places_map_controller` each have a Dockerfile `ls` and a `deploy.yml`
+  fetch** (from `/places`' importmap — the CSS is a `data:` shim there, not a `<link>`; `/login`'s
+  importmap lacks them), plus `/tiles/0/0/0.png`. Re-add `declare(strict_types=1)` after
+  `importmap:require`.
+- **A 429 (like a bad-CSRF 403) still writes Symfony's own `request.ERROR` line** — Sentry drops it as
+  a 4xx. A "refusals are silent" test allows exactly that one framework record (`PlacesIndexTest`).
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

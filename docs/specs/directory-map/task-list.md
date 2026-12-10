@@ -75,7 +75,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
       AC-20's nine hand-checks run in Chromium against dev with the real nginx proxy.
 
 ## Docs
-- [ ] **T17:** `CLAUDE.md`: a status entry and a Directory-map footgun block: one route, one
+- [x] **T17:** `CLAUDE.md`: a status entry and a Directory-map footgun block: one route, one
       statement; drop never refuse; the map outside `<main>`; programmatic moves never fetch;
       `divIcon`, never `Icon.Default`; no `tile.openstreetmap.org` in the page; the proxy forwards no
       client header (and why the default would leak the session cookie and `X-Forwarded-For`); OSMF
