@@ -54,7 +54,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
 - [x] **T10:** nginx tile cache in `docker/nginx/default.conf` and `dev.conf` (D1: `proxy_cache_path`,
       the anchored z 0–19 location, `proxy_pass_request_headers off`, UA with `${TILE_PROXY_CONTACT}` from the box `.env` via nginx `templates/` envsubst, `deploy.yml` refuses it empty (Q10),
       Referer, cache validity and stale rules, resolver, `X-Cache-Status`).
-- [ ] **T11:** Dockerfile `ls` for `vendor/leaflet/leaflet.index-*.js`,
+- [x] **T11:** Dockerfile `ls` for `vendor/leaflet/leaflet.index-*.js`,
       `vendor/leaflet/dist/leaflet.min-*.css` and `controllers/places_map_controller-*.js`. In
       `deploy.yml`, fetch the three from `/places`' HTML (confirm where the CSS URL appears) and
       `/tiles/0/0/0.png` (200, `image/png`), each with its own `::error::`.

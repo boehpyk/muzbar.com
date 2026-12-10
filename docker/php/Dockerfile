@@ -46,7 +46,10 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progre
     && ls public/assets/styles/public-*.css \
           public/assets/vendor/@hotwired/stimulus/stimulus.index-*.js \
           public/assets/@symfony/ux-live-component/live_controller-*.js \
-          public/assets/controllers/search_controller-*.js >/dev/null \
+          public/assets/controllers/search_controller-*.js \
+          public/assets/vendor/leaflet/leaflet.index-*.js \
+          public/assets/vendor/leaflet/dist/leaflet.min-*.css \
+          public/assets/controllers/places_map_controller-*.js >/dev/null \
     && mkdir -p var && chown -R www-data:www-data var \
     && mkdir -p /mnt/public && chown www-data:www-data /mnt/public
 COPY docker/php/docker-entrypoint.prod.sh /usr/local/bin/docker-entrypoint
