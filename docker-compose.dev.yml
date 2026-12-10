@@ -61,11 +61,13 @@ services:
       TRUSTED_PROXIES: ""
 
   nginx:
+    environment:
+      TILE_PROXY_CONTACT: ${TILE_PROXY_CONTACT:-dev@localhost.invalid}
     ports:
       - "127.0.0.1:8080:80"          # http://localhost:8080
     volumes:
       - ./src/public:/var/www/html/public
-      - ./docker/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/dev.conf:/etc/nginx/templates/default.conf.template:ro
 
   postgres:
     ports:

@@ -51,7 +51,7 @@ picker split out to 3b; tiles via the nginx cache (option D).
 - [x] **T9:** Same controller: user-`moveend` → debounced fetch, swap, `replaceState`. Kind and
       pager → `pushState`. 429 status line, the other-failure navigate, `popstate`, the `quiet`
       flag on programmatic moves, card/pin selection and the narrow-screen observer.
-- [ ] **T10:** nginx tile cache in `docker/nginx/default.conf` and `dev.conf` (D1: `proxy_cache_path`,
+- [x] **T10:** nginx tile cache in `docker/nginx/default.conf` and `dev.conf` (D1: `proxy_cache_path`,
       the anchored z 0–19 location, `proxy_pass_request_headers off`, UA with `${TILE_PROXY_CONTACT}` from the box `.env` via nginx `templates/` envsubst, `deploy.yml` refuses it empty (Q10),
       Referer, cache validity and stale rules, resolver, `X-Cache-Status`).
 - [ ] **T11:** Dockerfile `ls` for `vendor/leaflet/leaflet.index-*.js`,

@@ -137,6 +137,12 @@ jobs:
             # simulated request, and the box .env is hand-made (TRUSTED_PROXIES drifted the same way).
             # Both containers: the worker renders the mail, so its view is the one that matters.
             # Values are compared, never echoed — MAILER_DSN holds the relay's API key.
+            # The tile cache's User-Agent needs a contact (directory-map Q10, OSMF tile policy); nginx
+            # reads it from the box .env at start. Empty = tiles would ship with a blank contact.
+            if [ -z "$(docker compose exec -T nginx printenv TILE_PROXY_CONTACT || true)" ]; then
+              echo "::error::TILE_PROXY_CONTACT is not set in the box .env (seen by nginx); the tile cache needs a contact for OSM's User-Agent. Add it (see .env.example) and redeploy."
+              exit 1
+            fi
             for svc in app messenger-worker; do
               for var in DEFAULT_URI MAILER_DSN MAILER_FROM; do
                 if [ -z "$(docker compose exec -T "$svc" printenv "$var" || true)" ]; then
