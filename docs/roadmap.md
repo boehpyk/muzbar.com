@@ -600,16 +600,22 @@ only if something inside calls it.
       `deploy.yml` fetch, ADR-0027's rule), pins for published places in the viewport (a bounding-box
       read, Directory's own adapter), **swipeable cards that centre the map on the selected pin**
       (PRD UX §), kind filter, and a **JS-free fallback list** (paged, newest first) on the same URL —
-      ADR-0028's "the page is the component" if it fits. The **pin picker** on the place form lands
-      here too. **New ADR: the tile source** — OSM's public tiles (usage policy, attribution, every
+      ADR-0028's "the page is the component" if it fits. The **pin picker** on the place form moved
+      to 3b (2026-12-10). **New ADR: the tile source** — OSM's public tiles (usage policy, attribution, every
       visitor's IP sent to a third party: re-read ADR-0003's no-consent-banner amendment), a keyed
       provider's free tier, or **self-hosted PMTiles** served by nginx (no third party at all;
       a region extract sized against the box). Rate-limit the bbox read like `/browse`.
 
+- [ ] 3b. `directory-pin-picker` — a pin picker on the place form (`/my-places` create and edit):
+      click or drag a pin on a Leaflet map to fill the two coordinate inputs, which stay the JS-free
+      path. Reuses slice 3's Leaflet package and `/tiles` cache (ADR-0038); its own lazy controller
+      with its own Dockerfile `ls` + `deploy.yml` fetch (ADR-0027). Split out of slice 3 at its
+      plan (2026-12-10, Q1); lands before `listing-location`, which needs the picker on two forms.
+
 **Listing location** (needed by the gate's "local search"):
 
 - [ ] 4. `listing-location` — a listing's location: Listing's own `GeoPoint` (a local copy —
-      never Directory's VO, ADR-0019 d.1), set on `/sell` and edit with slice 3's pin picker, shown on
+      never Directory's VO, ADR-0019 d.1), set on `/sell` and edit with slice 3b's pin picker, shown on
       the public page. **Privacy is the plan's first question:** a private seller's pin is often their
       home, so the stored or shown point must be **coarse** (rounded to a grid, or a chosen town from
       a bundled gazetteer such as GeoNames `cities15000` — which also gives a name to display without

@@ -166,3 +166,24 @@ context yet. Forces:
    paths:** add room and edit room → 409 re-rendered from the submitted form; remove room → 303 +
    flash.
 4. **Decision 9 holds:** room writes record no event.
+
+## Amendment, 2026-12-10 — D-19…D-22; `/places` is the second public reader
+
+[ADR-0038](./0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md) (`directory-map`) adds the public list and map at `GET /places`.
+
+1. **D-19…D-22** join D-1…D-18:
+   - **D-19 (viewport grammar, then clamp):** `bbox` = four parts `west,south,east,north`, each
+     matching `GeoPoint`'s grammar (copied into `BoundingBox`, not reused), then **clamped** to the
+     planet, rounded to 6 dp, `+ 0.0`. Anything malformed is dropped, never refused.
+   - **D-20 (no crossing):** after clamping, `west ≤ east` and `south ≤ north`, else no viewport.
+     The antimeridian is never crossed.
+   - **D-21 (in view):** published (D-10) ∧ `south ≤ latitude ≤ north` ∧ `west ≤ longitude ≤
+     east` — **edges inclusive** (`BETWEEN`). One fragment; item 5's radius starts from it.
+   - **D-22 (order):** `published_at DESC, id DESC`. A republish (D-9) moves a place to the top.
+2. **`/places` is the second public reader, under decision 11's column rules:** the one statement
+   (`DbalPlaces::published()`) names its columns, filters `status = 'published'` in SQL and never
+   selects `owner_id`, a handle, `rooms` or `description`. Bounds and `kind` are bound.
+3. **Decision 5's consequence is realised:** the viewport is `latitude BETWEEN … AND longitude
+   BETWEEN …` on the two doubles. Whether a btree is needed is measured (ADR-0038, *Measured*).
+4. **The header's "`MapPort` waits for an inside caller" is answered:** there is still none (the
+   browser asks nginx for tiles), so ADR-0038 decision 2 amends Constitution §3 to say so.

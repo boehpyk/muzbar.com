@@ -111,3 +111,20 @@ controller follows only `/browse` links). **Per-viewer content now sits inside `
 signed-in 0-result page carries a CSRF token that differs per render. AC-1's navigation-vs-fetch
 comparison is anonymous and unaffected; a future signed-in byte-equality test must normalise
 `_token`.
+
+## Amendment, 2026-12-10 — a second page under decision 6; state outside `<main>`; replace vs push
+
+Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md), decisions 4–6).
+
+1. **`/places` is the second page under decision 6.** One route (`app_places`), one response, one
+   statement, one `places` limiter token per update; no fragment, JSON or header-dependent branch.
+   Its controller (`places-map`) copies `search`'s request policy (decision 4) and failure rule
+   (decision 5), not its code.
+2. **What must survive the swap lives outside `<main>`.** `/browse` put only the status line there
+   (so it keeps announcing). `/places` also puts the **map container** there, so Leaflet's instance
+   and the loaded tiles persist; the controller swaps `main.places-index` only and redraws pins from
+   the new cards.
+3. **`replaceState` for viewport moves, `pushState` for filters.** A pan or zoom is not a step the
+   visitor would go Back to, so it replaces the current entry's URL (Back leaves `/places`); a kind
+   change or a pager click pushes, as `/browse` does. **Programmatic map moves never fetch** — only a
+   user's `moveend` does.
