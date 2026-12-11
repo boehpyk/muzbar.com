@@ -84,6 +84,7 @@ final readonly class ReviseListingHandler
                 ListingDescription::fromString($command->description),
                 Price::fromDecimal($command->price, Currency::fromCode($command->currency)),
                 AttributeInput::fromArray($command->attributes),
+                null,
             );
 
             if ($command->publish) {

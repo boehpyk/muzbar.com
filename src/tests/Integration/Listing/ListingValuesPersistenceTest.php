@@ -119,6 +119,7 @@ final class ListingValuesPersistenceTest extends KernelTestCase
             $listing->description(),
             $listing->price(),
             AttributeInput::fromArray([$this->serial->id()->toString() => 'SN-1']),
+            null,
         );
 
         $this->em->flush();

@@ -9,7 +9,7 @@
       `MAX_INPUT_LENGTH`, `fromInput()`, `optional()`, `fromStored()` (`@internal`), accessors,
       `equals()`. Docblock names its twin `Directory\ValueObject\GeoPoint` (and vice versa — one
       docblock line in `GeoPoint.php`). With `LocationTest` (AC-1…AC-4) in the same commit.
-- [ ] T2: `Listing` — two private `?float` fields, `?Location $location` as the last, required
+- [x] T2: `Listing` — two private `?float` fields, `?Location $location` as the last, required
       parameter of `draft()` and `revise()` (assigned after every check), `location()`, the
       LOCATION CONTRACT docblock (L-34, L-35). Update every call site in the same commit
       (`ListingFactory` gains `->locatedAt(string, string)`, default none; ~44 `draft(`/`revise(`

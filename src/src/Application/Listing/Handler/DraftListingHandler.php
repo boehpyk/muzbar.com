@@ -71,6 +71,7 @@ final readonly class DraftListingHandler
                 Price::fromDecimal($command->price, Currency::fromCode($command->currency)),
                 $schema,
                 AttributeInput::fromArray($command->attributes),
+                null,
             );
 
             if ($command->publish) {
