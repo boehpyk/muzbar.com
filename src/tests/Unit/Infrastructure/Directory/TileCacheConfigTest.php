@@ -74,6 +74,8 @@ final class TileCacheConfigTest extends TestCase
         self::assertStringContainsString('proxy_pass https://tile.openstreetmap.org/', $body);
         self::assertMatchesRegularExpression('/^\s*proxy_pass_request_headers\s+off;/m', $body);
         self::assertMatchesRegularExpression('/^\s*proxy_ssl_server_name\s+on;/m', $body);
+        self::assertMatchesRegularExpression('/^\s*proxy_ssl_verify\s+on;/m', $body);
+        self::assertMatchesRegularExpression('/^\s*limit_except\s+GET\s*\{\s*deny\s+all;\s*\}/m', $body);
 
         $headers = array_map('strtolower', $this->headersSet($body));
         self::assertEqualsCanonicalizing(['host', 'user-agent', 'referer'], $headers, 'Only these three leave the box.');
@@ -98,6 +100,7 @@ final class TileCacheConfigTest extends TestCase
 
         self::assertMatchesRegularExpression('/^\s*proxy_cache\s+\w+;/m', $body);
         self::assertMatchesRegularExpression('/^\s*proxy_cache_valid\s+200\s+7d;/m', $body);
+        self::assertMatchesRegularExpression('#^\s*proxy_cache_key\s+"tiles/\$1/\$2/\$3";#m', $body, 'The key must not include the query string.');
         self::assertMatchesRegularExpression('/^\s*proxy_cache_use_stale\s+[^;]*\berror\b[^;]*\btimeout\b[^;]*\bupdating\b[^;]*;/m', $body);
     }
 

@@ -68,7 +68,9 @@ export default class extends Controller {
 
     /** The first view: the URL's viewport, else the page's pins, else the default centre. */
     initialView() {
-        const bbox = new URL(location.href).searchParams.get('bbox');
+        // The server's canonical URL, not the address bar: a dropped or clamped bbox must not move
+        // the map somewhere the list is not.
+        const bbox = new URL(this.main()?.dataset.placesUrl ?? location.href, location.href).searchParams.get('bbox');
         const parts = (bbox ?? '').split(',').map(Number);
         if (4 === parts.length && parts.every(Number.isFinite)) {
             const [west, south, east, north] = parts;
@@ -196,7 +198,10 @@ export default class extends Controller {
         const data = new FormData(form);
         data.delete('page');
         if (viewport) {
-            data.set('bbox', this.map.getBounds().toBBoxString());
+            // Fixed-point, never toBBoxString(): JS prints |x| < 1e-6 as `5e-7`, which the server's
+            // grammar refuses, dropping the whole bbox.
+            const b = this.map.getBounds();
+            data.set('bbox', [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((n) => n.toFixed(6)).join(','));
         }
         url.search = new URLSearchParams(data).toString();
 
@@ -322,7 +327,7 @@ export default class extends Controller {
         this.drawPins();
         // The map follows the list only when the list was not chosen by the map: a history entry
         // with a viewport moves it there; a viewport change already is the map's position.
-        if ('history' === cause && this.map && new URL(url).searchParams.has('bbox')) {
+        if ('history' === cause && this.map && new URL(next.dataset.placesUrl, location.href).searchParams.has('bbox')) {
             this.initialView();
         }
         const refocus = ('' !== focused ? document.getElementById(focused) : null)
