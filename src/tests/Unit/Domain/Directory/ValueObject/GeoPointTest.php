@@ -20,6 +20,9 @@ final class GeoPointTest extends TestCase
     #[TestWith(['57.7', '11.9', 57.7, 11.9])]
     #[TestWith(['  57.7 ', '11.9', 57.7, 11.9])]
     #[TestWith(['57.69912449', '11.94738051', 57.699124, 11.947381])]
+    // directory-pin-picker: the controller's `toFixed(6)` shapes near zero.
+    #[TestWith(['-0.000000', '0.000004', 0.0, 0.000004])]
+    #[TestWith(['0.000004', '-0.000003', 0.000004, -0.000003])]
     public function testAcceptsDecimalDegreesAndRoundsToSixPlaces(string $lat, string $lng, float $expectedLat, float $expectedLng): void
     {
         $point = GeoPoint::fromInput($lat, $lng);

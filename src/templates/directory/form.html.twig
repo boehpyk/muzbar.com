@@ -16,11 +16,18 @@
         {{ form_row(form.description) }}
         {{ form_row(form.address) }}
 
-        <fieldset class="place-form-point">
+        {# directory-pin-picker: the map suggests, the form decides. The inputs are the write path and
+           the accessible path; the map stays hidden until Leaflet has loaded. #}
+        <fieldset class="place-form-point" data-controller="pin-picker"
+                  data-pin-picker-default-value="{{ {lat: 59.3293, lng: 18.0686, zoom: 11}|json_encode }}">
             <legend>Location</legend>
             <p class="place-form-help">Right-click the spot on openstreetmap.org → Show address, and copy the two numbers.</p>
             {{ form_row(form.latitude) }}
             {{ form_row(form.longitude) }}
+            <div class="pin-picker" data-pin-picker-target="map" hidden>
+                <p class="place-form-help">Or click the map, or drag the pin, to fill in the two numbers above.</p>
+                <div class="pin-picker-map"></div>
+            </div>
         </fieldset>
 
         {# Each channel's status line is what is stored, not what was typed: it changes only on a
