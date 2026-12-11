@@ -99,6 +99,52 @@ final class PinPickerScanTest extends TestCase
         self::assertStringContainsString('value < -bound || value > bound', $code, 'GeoPoint\'s ranges are inclusive: a typed 90 or 180 shows a pin.');
     }
 
+    /** listing-location AC-5 (mutation (g)): Listing's `Location` copies `GeoPoint`'s grammar byte for byte and imports nothing of Directory. */
+    public function testLocationCopiesGeoPointsGrammarAndLengthAndImportsNothingFromDirectory(): void
+    {
+        $geoPoint = (string) file_get_contents(self::root().'/src/Domain/Directory/ValueObject/GeoPoint.php');
+        $location = (string) file_get_contents(self::root().'/src/Domain/Listing/ValueObject/Location.php');
+        $pattern = "#preg_match\\('/(\\^[^/]+\\$)/D'#";
+
+        if (1 !== preg_match($pattern, $geoPoint, $g) || 1 !== preg_match($pattern, $location, $l)) {
+            self::fail('No decimal pattern found in GeoPoint.php or Location.php: the scan cannot pin the copy.');
+        }
+        self::assertSame($g[1], $l[1], 'Location must use GeoPoint\'s decimal pattern verbatim (the one picker judges both).');
+
+        $length = '/MAX_INPUT_LENGTH\s*=\s*(\d+)/';
+        if (1 !== preg_match($length, $geoPoint, $gl) || 1 !== preg_match($length, $location, $ll)) {
+            self::fail('No MAX_INPUT_LENGTH found in GeoPoint.php or Location.php.');
+        }
+        self::assertSame($gl[1], $ll[1]);
+
+        self::assertSame(0, preg_match('/App\\\\Domain\\\\Directory/', $location), 'ADR-0019 d.1: never import another context.');
+    }
+
+    /** listing-location AC-17, mutation (o): after both writes, a bubbling `change` goes to each input, announced under the `writing` flag. */
+    public function testSetPinAnnouncesBothWritesAsABubblingChangeUnderTheWritingFlag(): void
+    {
+        $code = $this->code();
+
+        self::assertSame(1, substr_count($code, "dispatchEvent(new Event('change', { bubbles: true }))"), 'One dispatch, a bubbling change.');
+        self::assertSame(1, preg_match('/for \(const target of \[this\.latitudeTarget, this\.longitudeTarget\]\) \{\s*target\.dispatchEvent\(/', $code), 'Both inputs are announced.');
+        self::assertSame(1, preg_match('/this\.writing = true;\s*try \{\s*for \(const target of .*?\}\s*\} finally \{\s*this\.writing = false;\s*\}/s', $code), 'The announcement sits in try/finally under the flag: a throw must not leave sync() muted.');
+
+        $setPin = strpos($code, 'setPin(latlng) {');
+        $lastWrite = strrpos($code, 'longitudeTarget.value =');
+        $dispatch = strpos($code, 'dispatchEvent(');
+        self::assertNotFalse($setPin);
+        self::assertNotFalse($lastWrite);
+        self::assertNotFalse($dispatch);
+        self::assertGreaterThan($lastWrite, $dispatch, 'Announce after both inputs hold the new values.');
+        self::assertGreaterThan($setPin, $lastWrite);
+    }
+
+    /** listing-location AC-17, mutation (p): `sync()` ignores the picker's own event before anything else, so a click never pans. */
+    public function testSyncReturnsFirstWhileTheControllerIsWriting(): void
+    {
+        self::assertSame(1, preg_match('/\bsync\(\) \{\s*if \(this\.writing\) \{\s*return;\s*\}/', $this->code()), 'The writing guard must be the first statement of sync().');
+    }
+
     public function testTheImageListsTheControllerAndTheDeployFetchesIt(): void
     {
         $repo = \dirname(self::root());

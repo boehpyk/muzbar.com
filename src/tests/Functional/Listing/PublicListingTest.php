@@ -331,6 +331,83 @@ final class PublicListingTest extends WebTestCase
         }
     }
 
+    // ---------------------------------------------------------------- listing-location AC-16
+
+    private function locatedD(string $lat, string $lng): Listing
+    {
+        return ListingFactory::new()->soldBy($this->ann)->inCategory($this->electric)->withValues($this->allFiveElectricInputs())->locatedAt($lat, $lng)->published()->create();
+    }
+
+    /** Mutations (m) and (n): the line, the exact link, no marker, zoom 12, `rel`. */
+    public function testALiveListingWithALocationShowsTheAreaAsAnOpenStreetMapLinkAtAreaZoomWithNoMarker(): void
+    {
+        $listing = $this->locatedD('59.334567', '18.071234');
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(1, $page->filter('article.listing p.listing-location'));
+        $link = $page->filter('article.listing p.listing-location a');
+        self::assertCount(1, $link);
+        self::assertSame('59.35, 18.05', trim($link->text()));
+        self::assertSame('https://www.openstreetmap.org/#map=12/59.35/18.05', $link->attr('href'));
+        self::assertSame('nofollow noopener', $link->attr('rel'));
+        self::assertStringNotContainsString('mlat', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('mlon', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('59.334567', (string) $this->client->getResponse()->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function areas(): iterable
+    {
+        yield 'whole degrees keep two decimals' => ['18.0', '59.35', '18.00, 59.35'];
+        yield 'both negative' => ['-33.868', '-70.65', '-33.85, -70.65'];
+        yield 'a pin just below zero prints zero, never -0' => ['-0.01', '-0.02', '0.00, 0.00'];
+    }
+
+    #[DataProvider('areas')]
+    public function testTheAreaPrintsTheStoredGridValueToTwoDecimals(string $lat, string $lng, string $printed): void
+    {
+        $listing = $this->locatedD($lat, $lng);
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertSame($printed, trim($page->filter('p.listing-location a')->text()));
+        self::assertSame('https://www.openstreetmap.org/#map=12/'.str_replace(', ', '/', $printed), $page->filter('p.listing-location a')->attr('href'));
+    }
+
+    public function testAListingWithoutALocationShowsNoLocationElement(): void
+    {
+        $listing = $this->publishedD();
+
+        $page = $this->client->request('GET', $this->url($listing));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount(0, $page->filter('.listing-location'));
+        self::assertStringNotContainsString('openstreetmap.org', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testTheLocationRidesTheOneListingStatementAndTheArticleIsTheSameSignedIn(): void
+    {
+        $listing = $this->locatedD('59.334567', '18.071234');
+
+        $statements = $this->budgetOf($listing);
+        self::assertCount(1, array_filter($statements, static fn (string $q): bool => str_contains($q, 'location_latitude')), 'The columns must ride the listing statement, not a statement of their own.');
+        self::assertCount(1, array_filter($statements, static fn (string $q): bool => str_contains($q, 'FROM listing_listing')), "Queries:\n".implode("\n", $statements));
+        foreach ($statements as $query) {
+            self::assertStringNotContainsString('seller_id', str_replace('p.seller_id = l.seller_id', '', $query));
+        }
+
+        $anonymous = $this->client->request('GET', $this->url($listing))->filter('article.listing')->outerHtml();
+        $this->bob();
+        $this->signInAs('bob@example.com');
+        $asBob = $this->client->request('GET', $this->url($listing))->filter('article.listing')->outerHtml();
+        self::assertSame($anonymous, $asBob);
+        self::assertStringContainsString('listing-location', $asBob);
+    }
+
     // ---------------------------------------------------------------- listing-expiry AC-11
 
     private function expiryOf(Listing $listing): \DateTimeImmutable
