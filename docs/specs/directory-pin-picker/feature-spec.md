@@ -121,8 +121,9 @@ stored at 57.7089, 11.9746.
       `data-pin-picker-target="map"` that has the `hidden` attribute. Both inputs are empty.
 - [ ] **AC-2 (inputs unchanged otherwise)** — on both pages each coordinate input still has
       `type="number"`, `step="any"`, `inputmode="decimal"` and its `min`/`max` (±90 and ±180), and
-      the same `name` and `id` as before this slice. Adding the target attribute must not replace the
-      type's `attr` (a `form_row(…, {attr: …})` override would).
+      the same `name` and `id` as before this slice. *(Amended at implement: the parenthesis "a
+      `form_row(…, {attr: …})` override would replace the type's `attr`" was wrong — `FormRenderer`
+      merges `attr` with `array_replace`. The assertion stays; mutation (m) is equivalent.)*
 - [ ] **AC-3 (edit form wiring)** — `GET /my-places/{id}/edit` for Sound Garage carries the same
       wiring as AC-1, with the inputs' `value` = `57.7089` and `11.9746`.
 - [ ] **AC-4 (a refused POST still renders the picker)** — `POST /my-places/new` with latitude

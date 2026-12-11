@@ -196,7 +196,7 @@ page views. There is no change to the erasure list (no new data), to `/places`, 
 | (j) | JS grammar replaced by `Number.isFinite(Number(v))` | AC-12 scan; AC-14(5) with `1e1` |
 | (k) | `GeoPoint`'s pattern changed (e.g. `{1,4}`) without the controller | AC-12 scan |
 | (l) | drop `data-pin-picker-target` from the latitude attr | AC-1 |
-| (m) | move the targets into `form_row(form.latitude, {attr: {...}})` | AC-2 (`step`/`min`/`max` gone) |
+| (m) | move the targets into `form_row(form.latitude, {attr: {...}})` | **Equivalent** — `FormRenderer` merges `attr` (`array_replace`), nothing is lost. Premise corrected at implement |
 | (n) | remove `hidden` from the map container | AC-1 |
 | (o) | initial view without the validity check (`setView([Number(lat), …])`) | AC-14(7) only (NaN → Leaflet throws). **Hand-check is the only catcher**, recorded as such |
 | (p) | `pin-picker` wiring also added to `places.html.twig` | AC-6 |
