@@ -32,7 +32,7 @@
 - [x] T7: Form — `ListingFormData` + `ListingFormType` fields (copied from `ServiceProviderFormType`,
       `finishView` `type = number`); `SellController` forwards them on both POSTs, pre-fills edit from
       the `find()` row, maps `InvalidLocation` to `$e->coordinate()`.
-- [ ] T8: `ListingForm.html.twig` — the location fieldset with the pin picker after Details,
+- [x] T8: `ListingForm.html.twig` — the location fieldset with the pin picker after Details,
       `data-live-ignore` on the map wrapper, help text (AC-15); SCSS only if the hand-check needs it.
 - [ ] T9: `pin_picker_controller.js` — `setPin` dispatches bubbling `change` on both inputs under a
       `writing` flag; `sync` returns first while `writing`; header contract updated (D8).

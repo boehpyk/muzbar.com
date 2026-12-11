@@ -274,7 +274,7 @@ final class ListingFormComponentTest extends WebTestCase
         $this->update($component, ['category' => '']);
         $page = $this->page($component);
 
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertSame([], $this->detailIds($page));
         self::assertSame('', $this->detailsFor($page));
     }
@@ -500,7 +500,7 @@ final class ListingFormComponentTest extends WebTestCase
         $page = $this->page($component);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertSame('', $this->detailsFor($page));
         self::assertSame(0, $this->countOn($statements, 'catalog_attribute'), 'No effectiveFor().');
         self::assertSame(0, $this->countOn($statements, 'catalog_attribute_option'), 'No optionsFor().');

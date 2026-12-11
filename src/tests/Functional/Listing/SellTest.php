@@ -785,7 +785,7 @@ final class SellTest extends WebTestCase
         $page = $this->client->request('GET', $this->detailsPath($draft));
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertStringNotContainsString('Details', $page->filter('form')->text());
     }
 
@@ -822,7 +822,7 @@ final class SellTest extends WebTestCase
         $page = $this->client->request('GET', '/sell');
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertCount(0, $page->filter('[name^="listing_form[attributes]"]'));
     }
 
