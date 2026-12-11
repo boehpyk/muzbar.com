@@ -23,8 +23,8 @@
       `grep -rln "new DraftListing(\|new ReviseListing(" src tests`.
 
 ## Infrastructure
-- [ ] T4: Mapping — two nullable `float` fields in `Listing.orm.xml` with the D5 comment.
-- [ ] T5: Migration via `make migration.make`, then hand-add `chk_listing_listing_location_pair`;
+- [x] T4: Mapping — two nullable `float` fields in `Listing.orm.xml` with the D5 comment.
+- [x] T5: Migration via `make migration.make`, then hand-add `chk_listing_listing_location_pair`;
       run `make migrate` and **`make migration.make` again → "no changes"** (the CHECK is not
       re-diffed) and `schema:validate`. Record both in the commit message.
 - [ ] T6: `DbalSellerDrafts` — `COLUMNS` and `findPublished()` select both columns; `DraftRow`/

@@ -43,6 +43,8 @@ final class ListingSchemaTest extends KernelTestCase
             'description' => ['character varying', 5000, 'NO'],
             'expires_at' => ['timestamp with time zone', null, 'YES'],
             'id' => ['uuid', null, 'NO'],
+            'location_latitude' => ['double precision', null, 'YES'],
+            'location_longitude' => ['double precision', null, 'YES'],
             'price_amount' => ['bigint', null, 'NO'],
             'price_currency' => ['character varying', 3, 'NO'],
             'published_at' => ['timestamp with time zone', null, 'YES'],
