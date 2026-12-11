@@ -414,7 +414,7 @@ Docker Compose · Traefik · Nginx.
 > statement. All 23 AC-31 mutations bit; 3815 tests. Migration `Version20261209194420` — **migrate before or with the code**.
 > [ADR-0037](./docs/adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md)
 > + ADR-0017/0019/0020/0036 amendments.
-> `directory-map` (2026-12-10) — Phase 3 item 3 of 11: **`/places`, the public directory, a list
+> `directory-map` (2026-12-10, **passed `/verify` 2026-12-11 first time** — 5 MINORs fixed anyway, chiefly a tile cache keyed on the query string, so `?r=<random>` was a pass-through to OSM; AC-20 (1)–(9) hand-checked in Chromium, Umami's real tracker included) — Phase 3 item 3 of 11: **`/places`, the public directory, a list
 > that becomes a map.** One route, one response, **one statement** (`DbalPlaces::published()`, named
 > columns, `COUNT(*) OVER ()`, `status = 'published'` in SQL, never `owner_id`), one `places` limiter
 > token (60/min per IP, before any statement). **The page is the component, a second time** (ADR-0028
@@ -1499,7 +1499,17 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **The tile proxy forwards no client header** (`proxy_pass_request_headers off`). nginx's default
   forwards every request header, so OSM would get the **session cookie** and Traefik's
   `X-Forwarded-For` (every visitor's IP). Only `Host`, `User-Agent` and `Referer` are set.
-  `TileCacheConfigTest` reads both confs (skipped inside the dev container; CI reads them).
+  `TileCacheConfigTest` reads both confs (skipped inside the dev container; CI reads them — to run
+  it locally, mount `docker/` at `/var/www/docker` in a `run --rm` of `app`).
+- **The tile cache key is `"tiles/$1/$2/$3"`, never the default** — the default includes the query
+  string, so `/tiles/0/0/0.png?r=<random>` is a MISS that reaches OSM every time and the cache stops
+  protecting the box's IP. OSM answers x/y beyond 2^z with a **400**, cached 1 h with 404s. The
+  location is `limit_except GET` (a POST would be forwarded with its body) and verifies the upstream
+  certificate (`proxy_ssl_verify on`, the image's CA bundle). `TileCacheConfigTest` pins all three.
+- **The map reads the bbox from `main[data-places-url]`, never the address bar** — the server may
+  have dropped or clamped it, and a programmatic move never refetches to correct the mismatch. It
+  sends bounds with `toFixed(6)`, never `toBBoxString()`: JS prints `|x| < 1e-6` as `5e-7`, which
+  `BoundingBox` refuses, silently unfiltering the list.
 - **The nginx confs are envsubst templates now** (mounted at `/etc/nginx/templates/default.conf.template`):
   `${TILE_PROXY_CONTACT}` is filled at container start, from the box `.env` (deploy refuses it empty).
   A new `${VAR}` in the conf must be in nginx's `environment:` in **every** compose file (prod, dev,

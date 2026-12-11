@@ -1101,7 +1101,9 @@ are envsubst templates: nginx renders `/etc/nginx/templates/default.conf.templat
 `MUZBAR_IMAGE` exported, see the deploy footguns).
 
 **Cache:** `/var/cache/nginx/tiles` **inside the nginx container**, 1 GB max, entries kept 30 days
-since last use, a 200 is fresh for 7 days, stale served on upstream error/timeout/5xx. Recreating
+since last use, a 200 is fresh for 7 days, a 400/404 (OSM's answer to x/y beyond 2^z) for 1 hour,
+stale served on upstream error/timeout/5xx. The key is the z/x/y captures only (a query string never
+varies it), the location accepts GET/HEAD only, and the upstream certificate is verified. Recreating
 the container empties it (it refills from what browsers ask for; never pre-seed — OSMF forbids bulk
 fetching).
 
@@ -1111,6 +1113,8 @@ fetching).
 curl -sI https://muzbar.com/tiles/0/0/0.png | grep -iE '^(HTTP|content-type|x-cache-status)'
 # 200, image/png, X-Cache-Status: HIT (MISS on the first fetch, STALE while upstream is failing)
 curl -sI https://muzbar.com/tiles/20/0/0.png | head -1   # 404 — zoom 20+ is not proxied
+curl -sI 'https://muzbar.com/tiles/0/0/0.png?r=1' | grep -i x-cache-status   # HIT — no cache bypass
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://muzbar.com/tiles/0/0/0.png   # 403
 ```
 
 **What a block looks like:** OSMF blocks by IP or User-Agent, answering 403/418/429 or a

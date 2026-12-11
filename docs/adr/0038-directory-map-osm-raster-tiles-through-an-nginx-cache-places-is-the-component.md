@@ -163,8 +163,9 @@ dynamically on their selected pin"*). `ServiceProvider` already stores a `GeoPoi
   - **No `tile.openstreetmap.org` in any template or asset** — that is option A by accident.
   - **20 pins per page**: a dense viewport looks sparse; the count line says how many there are.
     Trigger to revisit: a city viewport routinely holds more than 20 places.
-  - **`replaceState` and Umami**: an unchanged path should add no page view; checked by hand
-    (AC-20(9)). If it does count, pans stop updating the URL.
+  - **`replaceState` and Umami**: an unchanged path adds no page view — checked with the real
+    tracker (AC-20(9), amendment 2026-12-11). If an Umami upgrade starts counting it, pans stop
+    updating the URL.
   - Leaflet's three compiled files exist in prod only because the image builds them (ADR-0027
     amendment).
 
@@ -185,3 +186,26 @@ No case exceeds 20 ms (the worst is the unboxed page, which must count and sort 
 row for `COUNT(*) OVER ()`). **No index and no migration** were added: a partial `latitude` btree
 would not help (i) or (iii), which select nearly every row. Revisit when a place count in the tens of
 thousands makes (i) approach the threshold.
+
+## Amendment (2026-12-11, `/verify`)
+
+Four config lines in the tile `location`, from the review's MINORs, each pinned by
+`TileCacheConfigTest`:
+
+- **`proxy_cache_key "tiles/$1/$2/$3"`.** nginx's default key is `$scheme$proxy_host$request_uri`,
+  and `$request_uri` carries the query string: `/tiles/0/0/0.png?r=<random>` was a MISS forwarded to
+  OSM on every request, so anyone could turn the cache into a pass-through and spend the box's
+  standing with OSMF (the risk this ADR names). The key is now the captures only.
+- **`proxy_cache_valid 400 404 1h`.** x/y are bounded by six digits, not by 2^z; OSM answers an
+  out-of-range tile with a **400** (measured; not the 404 assumed), which is now cached too.
+- **`proxy_ssl_verify on`** with `/etc/ssl/certs/ca-certificates.crt` (in `nginx:1.27-alpine`).
+  nginx's default is not to verify, so a MITM on the box→OSM path could have served tiles to every
+  visitor and read the contact address.
+- **`limit_except GET { deny all; }`** (HEAD is implied). Request bodies were still forwarded, so a
+  client POST reached OSM as a POST.
+
+The controller also changed: the first view and `popstate` read the viewport from
+`main[data-places-url]` (the server's canonical form), not `location.href`, and pans send
+`toFixed(6)` bounds instead of `toBBoxString()` (whose `5e-7` the grammar refuses). AC-20(9) is
+answered: with the real Umami tracker and `data-exclude-search`, `replaceState` on a pan adds no page
+view (1 on load, still 1 after two pans), so pans keep updating the URL.
