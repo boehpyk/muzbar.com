@@ -39,14 +39,14 @@
 - [x] T10: `listing/show.html.twig` — the `listing-location` line (AC-16).
 
 ## Tests (qa)
-- [ ] T11: Domain — `LocationTest` completeness against mutations (a)–(g); `ListingTest` (h)–(j);
+- [x] T11: Domain — `LocationTest` completeness against mutations (a)–(g); `ListingTest` (h)–(j);
       the grammar scan (AC-5) — a case in `PinPickerScanTest` reading `Location.php`.
-- [ ] T12: Integration — handler row values + reflection no-defaults (AC-9, mutation (k));
+- [x] T12: Integration — handler row values + reflection no-defaults (AC-9, mutation (k));
       `ListingLocationSchemaTest` (AC-11, mutation (r)).
-- [ ] T13: Functional — `/sell` and edit (AC-12, AC-13 incl. "save unchanged keeps it", mutation (l));
+- [x] T13: Functional — `/sell` and edit (AC-12, AC-13 incl. "save unchanged keeps it", mutation (l));
       `ListingFormComponentTest` morph keeps the coordinates within the budgets (AC-14);
       `PublicListingTest` (AC-16, mutations (m), (n)); the privacy scan (AC-10).
-- [ ] T14: Scans — `PinPickerScanTest` for the dispatch and the guard (AC-17, mutations (o), (p));
+- [x] T14: Scans — `PinPickerScanTest` for the dispatch and the guard (AC-17, mutations (o), (p));
       a template scan for `data-live-ignore` (AC-18, mutation (q)). Run every mutation (a)–(r) by
       hand and record which test killed it (AC-22). `make test` twice in a row.
 - [ ] T15: Hand-check AC-20 (1)–(6) in Chromium; record in the PR.
@@ -60,3 +60,26 @@
 
 ## Verify
 - [ ] T17: `/verify` → reviewer PASS, all ACs checked, docs updated.
+
+## Mutation record (T14, AC-22) — each applied by hand, targeted tests run, reverted
+
+| # | Killed by |
+|---|---|
+| (a) no snap | `LocationTest::testSnapsThePinToTheGrid`; `ListingLocationHandlersTest` row values; `ListingLocationFormTest` (26 tests) |
+| (b) range after snap | `LocationTest::testChecksTheRangeBeforeSnappingNeverSnapsToTheEdge` (lat `#0,#1`, lng `#2,#3`) |
+| (c) `floor()` | `LocationTest` snap table + sweep; handler/form row tests (27 tests) |
+| (d) outer `round` dropped | `LocationTest::testEveryGridPointSnapsToItself`, snap table; `ListingTest` revise replace/clear |
+| (e) `+ 0.0` dropped | `LocationTest::testASmallNegativeSnapsToZeroNeverNegativeZero` |
+| (f) half pair to null | `LocationTest` half-pair table; `ListingLocationFormTest` 422s; `ListingLocationHandlersTest::testAHalfPairOnDraft...` |
+| (g) grammar relaxed | no `/D`: `LocationTest` trailing-newline + `PinPickerScanTest::testLocationCopiesGeoPointsGrammar...`; `is_numeric`: `LocationTest` hostile table (15); `/u`: the AC-5 scan only |
+| (h) revise keeps on null | `ListingTest` clear case; `ListingLocationFormTest::testClearingBothInputsOnEdit...`; handler clear case |
+| (i) assign before checks | `ListingTest::testARefusedReviseLeavesTheLocationUnchanged` (only catcher) |
+| (j) publish requires location | `ListingTest` AC-8 case plus 70 listing/publish tests (every fixture without one) |
+| (k) default on a command's coordinates | `ListingLocationHandlersTest::testTheCommandsCoordinateParametersHaveNoDefault` (a default on `$longitude`; a default on `$latitude` alone is not a mutation — PHP makes it required again) |
+| (l) no edit pre-fill | `ListingLocationFormTest::testTheEditPageIsPrefilled...`, `testSavingTheEditPageUnchangedKeepsTheLocation` (4 areas incl. whole degree); `find()` omitting the columns likewise |
+| (m) read/template drops the area | `PublicListingTest::testALiveListingWithALocation...`, `testTheAreaPrints...` (5) |
+| (n) `mlat`/`mlon` or zoom 17 | `PublicListingTest::testALiveListingWithALocation...`, `testTheAreaPrints...` |
+| (o) no `change` dispatch | `PinPickerScanTest::testSetPinAnnouncesBothWritesAsABubblingChange...` |
+| (p) no `writing` guard in `sync` | `PinPickerScanTest::testSyncReturnsFirstWhileTheControllerIsWriting` |
+| (q) `data-live-ignore` removed | `ListingFormLocationScanTest` (2) + `ListingLocationFormTest::testTheRenderedMapWrapperIsLiveIgnored...` |
+| (r) CHECK dropped (dropped on `muzbar_test`, restored) | `ListingLocationSchemaTest` (the `pg_constraint` test and both raw-UPDATE cases) |
