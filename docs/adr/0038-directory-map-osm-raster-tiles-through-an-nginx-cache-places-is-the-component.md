@@ -209,3 +209,19 @@ The controller also changed: the first view and `popstate` read the viewport fro
 `toFixed(6)` bounds instead of `toBBoxString()` (whose `5e-7` the grammar refuses). AC-20(9) is
 answered: with the real Umami tracker and `data-exclude-search`, `replaceState` on a pan adds no page
 view (1 on load, still 1 after two pans), so pans keep updating the URL.
+
+## Amendment (2026-12-11, directory-pin-picker)
+
+A **second Leaflet consumer**: the `pin-picker` controller on the owner's place form
+(`/my-places/new`, `/my-places/{id}/edit`). It follows this ADR unchanged — tiles only from the
+`/tiles` cache, the same attribution, `noWrap` + world `maxBounds`, pins are `L.divIcon` — and adds no
+data flow: owners' browsers talk only to muzbar.com, and the picker makes no request but tiles.
+
+- **Copied, not shared.** `TILES`, `ATTRIBUTION`, the map options and the `divIcon` are copied from
+  `places_map_controller.js`; a shared module would be a third compiled asset needing its own `ls`
+  and fetch (ADR-0027 d.7) to guard about ten lines. Extract one when a third map controller appears.
+- **Fixed-point writes, for the bbox's reason.** The picker writes `toFixed(6)` of a `wrap()`ped
+  point into the two coordinate inputs; `String(0.0000005)` is `5e-7`, which `GeoPoint` refuses.
+- **The map suggests; the form decides.** The picker never posts, fetches or submits; the form POST
+  stays the only write path and `GeoPoint::fromInput()` the only parser. Its "valid pair" test is
+  `GeoPoint`'s grammar copied for display, pinned by `PinPickerScanTest`.

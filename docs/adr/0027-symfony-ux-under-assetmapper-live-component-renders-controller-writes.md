@@ -197,3 +197,9 @@ Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raste
   each with its own `::error::`.
 - **After `importmap:require`, put `declare(strict_types=1)` back in `importmap.php`** (unchanged
   footgun).
+
+## Amendment 2026-12-11 — a fourth app controller (directory-pin-picker)
+
+Decision 7 applied a fourth time: `controllers/pin_picker_controller-*.js` (lazy) has its own
+Dockerfile `ls` line, and `deploy.yml` reads its URL from `/places`' importmap (every app controller
+is listed in every page's importmap; the place form itself is behind login) and fetches it.
