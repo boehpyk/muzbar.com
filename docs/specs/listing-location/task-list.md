@@ -29,7 +29,7 @@
       re-diffed) and `schema:validate`. Record both in the commit message.
 - [x] T6: `DbalSellerDrafts` — `COLUMNS` and `findPublished()` select both columns; `DraftRow`/
       `PublicRow` gain `latitude`/`longitude: ?float`.
-- [ ] T7: Form — `ListingFormData` + `ListingFormType` fields (copied from `ServiceProviderFormType`,
+- [x] T7: Form — `ListingFormData` + `ListingFormType` fields (copied from `ServiceProviderFormType`,
       `finishView` `type = number`); `SellController` forwards them on both POSTs, pre-fills edit from
       the `find()` row, maps `InvalidLocation` to `$e->coordinate()`.
 - [ ] T8: `ListingForm.html.twig` — the location fieldset with the pin picker after Details,
