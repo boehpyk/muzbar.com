@@ -616,7 +616,9 @@ only if something inside calls it.
 
 **Listing location** (needed by the gate's "local search"):
 
-- [ ] 4. `listing-location` — a listing's location: Listing's own `GeoPoint` (a local copy —
+- [x] 4. `listing-location` *(2026-12-12 — the pin snapped to a 0.05° grid in the Domain, optional,
+      two nullable doubles + a CHECK, an OSM link on the public page, the picker inside the Live
+      Component; ADR-0039)* — a listing's location: Listing's own `GeoPoint` (a local copy —
       never Directory's VO, ADR-0019 d.1), set on `/sell` and edit with slice 3b's pin picker, shown on
       the public page. **Privacy is the plan's first question:** a private seller's pin is often their
       home, so the stored or shown point must be **coarse** (rounded to a grid, or a chosen town from

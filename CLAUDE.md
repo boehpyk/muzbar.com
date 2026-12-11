@@ -439,6 +439,23 @@ Docker Compose · Traefik · Nginx.
 > `GeoPoint.php`). Generic contract (two input targets, a hidden map target, a `default` value) so
 > `listing-location` can mount it. Tile constants **copied** from `places_map_controller.js`
 > (`ponytail:` extract at a third map). ADR-0038/0027 amendments.
+> `listing-location` (2026-12-12) — Phase 3 item 4: **a private seller's pin is often their home, so
+> the Domain cannot hold it.** `Listing\ValueObject\Location` snaps to a **0.05° grid** (≈ 5.6 km) in
+> its only input constructor — range checked **before** the snap, `round()` never `floor()`, outer
+> `round(…, 2)` and `+ 0.0` against float noise and `-0` — so the row, logs and page see an **area**
+> (L-34). **Optional and whole** (L-35): none or both, half a pair refused, **never required** at
+> publish (one line in `assertPublishable()` later, non-retroactive). `draft()`/`revise()` take
+> `?Location` with no default and the commands' `latitude`/`longitude` have none — **revise
+> replaces, blank clears, so edit pre-fills**. Grammar **copied** from `GeoPoint` under another name
+> (`PinPickerScanTest` pins it). **Two nullable doubles + a hand-added CHECK**, not an embeddable
+> (Doctrine hydrates a null one as an object of nulls; ADR-0007 amendment); no index, no backfill.
+> Public page: `Area: 59.35, 18.05` as an **OSM link, zoom 12, no marker**, same one statement. The
+> pin picker sits **inside the `ListingForm` Live Component**: `setPin` dispatches a bubbling `change`
+> (under a `writing` flag `sync` ignores) and the map wrapper is `data-live-ignore` — no PHP change to
+> the component. Gazetteer rejected (a town label can be derived on read later). All 18 (a)–(r)
+> mutations bit; AC-20 hand-checked in Chromium.
+> [ADR-0039](./docs/adr/0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md)
+> + ADR-0007/0019/0027/0038 amendments. **Migrate before or with the code** (`Version20261211214307`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1558,9 +1575,30 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **`sync` is on `change` only** — no `input`/key listener (a pin jumping per keystroke).
 - **Its compiled file has its own Dockerfile `ls` and a `deploy.yml` fetch from `/places`' importmap**
   (the form is behind login; every app controller is in every page's importmap).
-- **Risk for `listing-location`:** inside a Live Component, a value written without an event is
-  reverted by the next morph, and the morph may reconnect the controller. That slice decides whether
-  `setPin` dispatches `change` (one line) — the picker deliberately does not today.
+- **Resolved by `listing-location`:** inside a Live Component a value written without an event is
+  reverted by the next morph, so `setPin` now dispatches a bubbling `change` on both inputs (under a
+  `writing` flag `sync` returns on) and the listing form's map wrapper is `data-live-ignore`
+  (ADR-0039 D8). The place form behaves as before.
+
+**Listing location** ([ADR-0039](./docs/adr/0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md)):
+
+- **Blank = clear covers the location.** Revise replaces it, so the edit page pre-fills the stored
+  area; a new writer (the API, an import) sends it back or clears it on purpose (AC-13, mutation (l)).
+- **Never store, log or echo the exact pin.** Only `Location::fromInput()` sees it; `InvalidLocation`
+  messages are fixed. Readers show the stored columns as they are — never re-snap or compute in PHP.
+- **Snap with `round()`, never `floor()`** — `59.35 / 0.05` is `1186.9999…`, so `floor` moves the
+  area a cell south on every save. Keep the outer `round(…, 2)` (float noise) and `+ 0.0` (`-0`).
+- **A Stimulus writer inside a Live Component dispatches `change`** after writing (`.value =` fires
+  nothing; the next morph reverts it), ignores its own event (the `writing` flag), and marks the DOM
+  it owns `data-live-ignore`. `PinPickerScanTest` and `ListingFormLocationScanTest` pin both.
+- **The `Location`/`GeoPoint` grammar is pinned byte-for-byte by `PinPickerScanTest`** — change both
+  (and the picker) in one PR.
+- **The CHECK `chk_listing_listing_location_pair` reaches PHP as a generic `DriverException`**
+  (SQLSTATE 23514 — DBAL has no subclass for it); assert `getSQLState()`. It is invisible to
+  `schema:validate`; `ListingLocationSchemaTest` is its guard.
+- **Every listing form now has a location fieldset** — select `fieldset.listing-form-details`, never a
+  bare `fieldset` (four tests silently matched the new one).
+- **Migrate before or with the code** (`Version20261211214307`); rolling it back drops every area.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

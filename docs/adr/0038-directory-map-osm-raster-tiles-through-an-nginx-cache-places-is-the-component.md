@@ -225,3 +225,19 @@ data flow: owners' browsers talk only to muzbar.com, and the picker makes no req
 - **The map suggests; the form decides.** The picker never posts, fetches or submits; the form POST
   stays the only write path and `GeoPoint::fromInput()` the only parser. Its "valid pair" test is
   `GeoPoint`'s grammar copied for display, pinned by `PinPickerScanTest`.
+
+## Amendment (2026-12-12, listing-location)
+
+The picker's **second form**: `/sell` and the listing edit page, inside the `ListingForm` Live
+Component ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md) decision 8; ADR-0027's 2026-12-12 amendment).
+
+- **A map write is now announced:** after writing both inputs, `setPin` dispatches a bubbling
+  `change` on each, under a `writing` flag that `sync()` checks first, so a click still never pans.
+  It still never posts, fetches or submits — an event is not a write; Live's model and the POST
+  still decide.
+- **The map wrapper is `data-live-ignore`** on the listing form. The place form has no Live, so
+  nothing observable changes there (hand-checked: a click still does not pan, and the place still
+  saves the exact point — Directory does not snap).
+- The listing form's start view is copied from the place form (Stockholm, zoom 11). The public listing
+  page gets **no map** — an OSM link (ADR-0039 decision 7) — so this is still two map controllers and
+  the extract trigger is not met.

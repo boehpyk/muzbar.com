@@ -59,7 +59,7 @@
       drag stays inside one 0.05° cell — snapping, not a bug.
 
 ## Docs
-- [ ] T16: `/adr` → ADR-0039; amendments to ADR-0007, ADR-0019, ADR-0027, ADR-0038 (technical plan
+- [x] T16: `/adr` → ADR-0039; amendments to ADR-0007, ADR-0019, ADR-0027, ADR-0038 (technical plan
       §ADR). CLAUDE.md: status line + a short "Listing location" footgun block (blank = clear covers
       the location; `data-live-ignore` + dispatched `change` for a Stimulus writer inside a Live
       Component; never store or log the pin; `floor` drifts). Roadmap item 4 ticked.

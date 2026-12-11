@@ -184,3 +184,20 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    (`INSERT … ON CONFLICT DO NOTHING`). Like `listing_attribute_value` it is excluded by
    `schema_filter`, so `migration.make` and `schema:validate` cannot see it: a hand-written
    migration plus `AlertNoticeSchemaTest` (AC-24) are its only shape guard.
+
+## Amendment, 2026-12-12 — a *nullable* multi-part value object is two nullable fields and a CHECK
+
+Recorded by the `listing-location` slice ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md), decision 6).
+
+1. **The 2026-11-17 embeddable rule holds for required multi-part VOs only.** Doctrine cannot hydrate
+   a null embeddable — it builds an object of nulls and the VO's constructor fails (ADR-0036 d.5). An
+   *optional* multi-part VO (`?Location`) is therefore **two private nullable fields on the
+   aggregate** (`?float $locationLatitude`, `$locationLongitude`, declared with a `null` default),
+   written by one private method that sets both together and read only through a getter that
+   composes the VO (`location(): ?Location`, via an `@internal` `fromStored()`). The fields are
+   Doctrine's; the VO is the API.
+2. **The pair is kept whole in the row by a hand-added `CHECK`** (`(a IS NULL) = (b IS NULL)`).
+   DBAL does not introspect CHECK constraints, so `make migration.make` never re-diffs it — verified
+   — but `schema:validate` cannot see it either: a schema test reading `pg_constraint` is its guard.
+3. Not a single `jsonb`/`point` column: a later query on the parts would need an expression index,
+   which DBAL re-diffs forever.
