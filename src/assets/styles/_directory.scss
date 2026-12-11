@@ -140,6 +140,17 @@
     }
 }
 
+// The pin picker on the place form (directory-pin-picker): short enough that the page still
+// scrolls beside and below it on a phone.
+.pin-picker-map {
+    height: min(18rem, 45vh);
+    background: var(--surface);
+
+    .leaflet-control-attribution a {
+        color: var(--ink);
+    }
+}
+
 [aria-busy="true"].places-index {
     opacity: 0.6;
 }

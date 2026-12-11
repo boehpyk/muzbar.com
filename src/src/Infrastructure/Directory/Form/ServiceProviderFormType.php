@@ -29,6 +29,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  *   contract's wording, before the handler's `InvalidProviderKind` could say the same.
  * - **`allow_extra_fields`**: a posted `owner_id` is ignored, not a 422 — the owner comes only from
  *   the session.
+ * - **The pin picker's targets live here, in the type's `attr`** (directory-pin-picker): a
+ *   `form_row(…, {attr: …})` override would replace `step`/`min`/`max`/`inputmode`.
  * - Each contact channel has its own "show" tick, unticked by default (D-8).
  *
  * @extends AbstractType<array<string, mixed>>
@@ -51,8 +53,8 @@ final class ServiceProviderFormType extends AbstractType
             ->add('name', TextType::class, ['label' => 'Name'] + $text)
             ->add('description', TextareaType::class, ['label' => 'Description'] + $text)
             ->add('address', TextType::class, ['label' => 'Address'] + $text)
-            ->add('latitude', TextType::class, ['label' => 'Latitude', 'attr' => ['step' => 'any', 'min' => '-90', 'max' => '90', 'inputmode' => 'decimal']] + $text)
-            ->add('longitude', TextType::class, ['label' => 'Longitude', 'attr' => ['step' => 'any', 'min' => '-180', 'max' => '180', 'inputmode' => 'decimal']] + $text)
+            ->add('latitude', TextType::class, ['label' => 'Latitude', 'attr' => ['step' => 'any', 'min' => '-90', 'max' => '90', 'inputmode' => 'decimal', 'data-pin-picker-target' => 'latitude', 'data-action' => 'change->pin-picker#sync']] + $text)
+            ->add('longitude', TextType::class, ['label' => 'Longitude', 'attr' => ['step' => 'any', 'min' => '-180', 'max' => '180', 'inputmode' => 'decimal', 'data-pin-picker-target' => 'longitude', 'data-action' => 'change->pin-picker#sync']] + $text)
             ->add('phone', TextType::class, ['label' => 'Phone'] + $text)
             ->add('show_phone', CheckboxType::class, ['label' => self::SHOW, 'required' => false])
             ->add('telegram', TextType::class, ['label' => 'Telegram username'] + $text)

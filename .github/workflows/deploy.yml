@@ -229,11 +229,13 @@ jobs:
           # The places map (directory-map T11): Leaflet's JS, its stylesheet (an importmap CSS shim,
           # not a <link>) and the lazy controller all live only in /places' importmap; a 404 on any
           # silently leaves the map blank. /places, not /login, because /login's importmap lacks them.
+          # The pin picker (directory-pin-picker) sits on the login-only place form; /places names it too.
           places="$(curl -fsS https://muzbar.com/places)"
           for pat in \
             '/assets/vendor/leaflet/leaflet\.index-[A-Za-z0-9_-]*\.js:javascript' \
             '/assets/vendor/leaflet/dist/leaflet\.min-[A-Za-z0-9_-]*\.css:text/css' \
-            '/assets/controllers/places_map_controller-[A-Za-z0-9_-]*\.js:javascript'; do
+            '/assets/controllers/places_map_controller-[A-Za-z0-9_-]*\.js:javascript' \
+            '/assets/controllers/pin_picker_controller-[A-Za-z0-9_-]*\.js:javascript'; do
             re="${pat%:*}"; want="${pat##*:}"
             url="$(printf '%s' "$places" | grep -o -m1 "$re" || true)"
             if [ -z "$url" ]; then
