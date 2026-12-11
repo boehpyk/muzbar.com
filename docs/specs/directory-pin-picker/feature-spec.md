@@ -113,59 +113,59 @@ stored at 57.7089, 11.9746.
 
 ### Rendering (functional, `PinPickerFormTest`)
 
-- [ ] **AC-1 (new form wiring)** — `GET /my-places/new` (Ann signed in) is 200. The Location
+- [x] **AC-1 (new form wiring)** — `GET /my-places/new` (Ann signed in) is 200. The Location
       `fieldset` carries `data-controller="pin-picker"` and
       `data-pin-picker-default-value` decoding to exactly `{"lat":59.3293,"lng":18.0686,"zoom":11}`.
       It contains, in document order: the latitude input with `data-pin-picker-target="latitude"`,
       the longitude input with `data-pin-picker-target="longitude"`, and **one** element with
       `data-pin-picker-target="map"` that has the `hidden` attribute. Both inputs are empty.
-- [ ] **AC-2 (inputs unchanged otherwise)** — on both pages each coordinate input still has
+- [x] **AC-2 (inputs unchanged otherwise)** — on both pages each coordinate input still has
       `type="number"`, `step="any"`, `inputmode="decimal"` and its `min`/`max` (±90 and ±180), and
       the same `name` and `id` as before this slice. *(Amended at implement: the parenthesis "a
       `form_row(…, {attr: …})` override would replace the type's `attr`" was wrong — `FormRenderer`
       merges `attr` with `array_replace`. The assertion stays; mutation (m) is equivalent.)*
-- [ ] **AC-3 (edit form wiring)** — `GET /my-places/{id}/edit` for Sound Garage carries the same
+- [x] **AC-3 (edit form wiring)** — `GET /my-places/{id}/edit` for Sound Garage carries the same
       wiring as AC-1, with the inputs' `value` = `57.7089` and `11.9746`.
-- [ ] **AC-4 (a refused POST still renders the picker)** — `POST /my-places/new` with latitude
+- [x] **AC-4 (a refused POST still renders the picker)** — `POST /my-places/new` with latitude
       `57,7` → 422 with `GeoPoint`'s latitude message (unchanged) and the AC-1 wiring present. The
       latitude input's `value` is `57,7` exactly as submitted. Nothing is written (`directory_service_provider`
       row count unchanged).
-- [ ] **AC-5 (JS-free save, unchanged)** — a POST with latitude `57.708900` and longitude `11.974600`
+- [x] **AC-5 (JS-free save, unchanged)** — a POST with latitude `57.708900` and longitude `11.974600`
       (the controller's `toFixed(6)` form) saves, and the stored point reads back as `57.7089` /
       `11.9746`. The existing `MyPlacesTest` suite passes with **no test edited**.
-- [ ] **AC-6 (nowhere else)** — `/places` has no `pin-picker` controller and the place form has no
+- [x] **AC-6 (nowhere else)** — `/places` has no `pin-picker` controller and the place form has no
       `places-map` controller.
 
 ### Controller source (unit scan, `PinPickerScanTest`; comments stripped, each scan asserts it read > 1000 bytes)
 
-- [ ] **AC-7 (lazy)** — the file begins with `/* stimulusFetch: 'lazy' */`.
-- [ ] **AC-8 (tiles and icon)** — it names `/tiles/{z}/{x}/{y}.png` and
+- [x] **AC-7 (lazy)** — the file begins with `/* stimulusFetch: 'lazy' */`.
+- [x] **AC-8 (tiles and icon)** — it names `/tiles/{z}/{x}/{y}.png` and
       `openstreetmap.org/copyright`, and never `tile.openstreetmap.org`. It contains `L.divIcon` and
       never `Icon.Default` or `marker-icon`. (The existing `PlacesMapScanTest` template/asset scan
       covers the new file automatically. AC-8 is the controller's own copy.)
-- [ ] **AC-9 (fixed-point, wrapped)** — every write to an input's `value` is a `toFixed(6)` result
+- [x] **AC-9 (fixed-point, wrapped)** — every write to an input's `value` is a `toFixed(6)` result
       (`.value = ` occurs only with `toFixed(6)` on its right-hand side), and the written point comes
       from `.wrap()`. No `toString()`/`String(`/template-literal interpolation of a coordinate.
-- [ ] **AC-10 (no request, no submit)** — zero `fetch(`, `XMLHttpRequest`, `sendBeacon`,
+- [x] **AC-10 (no request, no submit)** — zero `fetch(`, `XMLHttpRequest`, `sendBeacon`,
       `.submit(`, `requestSubmit`, `localStorage`, `sessionStorage`, `navigator.geolocation`,
       `umami`.
-- [ ] **AC-11 (no keystroke listener)** — no `'input'`/`"input"` event name, no `input->` action, no
+- [x] **AC-11 (no keystroke listener)** — no `'input'`/`"input"` event name, no `input->` action, no
       `key(up|down|press)`. Inputs are read on `change` only.
-- [ ] **AC-12 (one grammar)** — the controller contains `GeoPoint`'s pattern **literally**
+- [x] **AC-12 (one grammar)** — the controller contains `GeoPoint`'s pattern **literally**
       (`^-?[0-9]{1,3}(\.[0-9]+)?$` in JS form) and the bounds `90` and `180`. The scan reads the
       pattern from `GeoPoint.php` and asserts the same character class and quantifiers appear in the
       controller, so a change to one without the other fails.
 
 ### Build guards (`PinPickerScanTest` reads the two files; skipped inside the dev container like `TileCacheConfigTest`, CI reads them)
 
-- [ ] **AC-13** — `docker/php/Dockerfile`'s asset `ls` names
+- [x] **AC-13** — `docker/php/Dockerfile`'s asset `ls` names
       `public/assets/controllers/pin_picker_controller-*.js`. `.github/workflows/deploy.yml` greps a
       `/assets/controllers/pin_picker_controller-[A-Za-z0-9_-]*\.js` URL from a public page's
       importmap (plan D9) and fails with its own `::error::` unless it is served as javascript.
 
 ### In the browser (hand-checks in Chromium against dev with the real nginx proxy, recorded in the commit message)
 
-- [ ] **AC-14** — (1) New form: the map appears below the inputs at the default view with no pin. No
+- [x] **AC-14** — (1) New form: the map appears below the inputs at the default view with no pin. No
       console error. (2) A click puts a pin there and both inputs show six decimals
       (e.g. `57.708912`), never an exponent. Save stores that point. (3) Dragging the pin updates
       both inputs on release. (4) Typing a valid pair and pressing Tab moves the pin and pans to it.

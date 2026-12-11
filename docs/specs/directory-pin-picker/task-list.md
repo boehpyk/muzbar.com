@@ -67,5 +67,5 @@ Stockholm z11, Q3 keep the OSM hint and add a map-only hint).
       third guarded asset.
 
 ## Verify
-- [ ] **T11:** `/verify` → reviewer PASS, AC-1…AC-14 checked, `make test` twice, CI-mode run
+- [x] **T11:** `/verify` → reviewer PASS, AC-1…AC-14 checked, `make test` twice, CI-mode run
       (`php -d zend.assertions=-1 vendor/bin/phpunit`) green.

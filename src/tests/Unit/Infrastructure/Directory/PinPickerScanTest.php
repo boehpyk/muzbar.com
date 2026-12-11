@@ -59,6 +59,7 @@ final class PinPickerScanTest extends TestCase
         foreach ($m[1] as $rhs) {
             self::assertMatchesRegularExpression('/\.toFixed\(6\)\s*$/', $rhs, 'An input write that is not toFixed(6): '.$rhs);
         }
+        self::assertSame(0, preg_match('/valueAsNumber|setAttribute\(\s*[\'"]value/', $code), 'Those setters print with JS\'s own number rule — `5e-7`.');
         self::assertStringContainsString('.wrap()', $code);
         self::assertSame(0, preg_match('/toString\(|String\(|`/', $code), 'No String()/toString()/template literal: `5e-7` is refused.');
     }
@@ -95,6 +96,7 @@ final class PinPickerScanTest extends TestCase
         self::assertSame(0, preg_match('/isFinite|Number\(/', $code), 'Number() accepts 1e1 and 0x1A: the pin would show a point Save refuses.');
         self::assertSame(1, preg_match('/latitudeTarget\.value,\s*90\)/', $code));
         self::assertSame(1, preg_match('/longitudeTarget\.value,\s*180\)/', $code));
+        self::assertStringContainsString('value < -bound || value > bound', $code, 'GeoPoint\'s ranges are inclusive: a typed 90 or 180 shows a pin.');
     }
 
     public function testTheImageListsTheControllerAndTheDeployFetchesIt(): void

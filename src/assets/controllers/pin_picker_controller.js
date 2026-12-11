@@ -24,6 +24,8 @@ import { Controller } from '@hotwired/stimulus';
  * - ponytail: no gesture-handling plugin — one-finger drag pans the map; add one if owners report
  *   being trapped on mobile.
  * - If Leaflet fails to load, the map stays hidden and the form is the JS-free form.
+ * - `keyboard: false` on the map: Leaflet's keys only pan, so a focusable map is a dead tab stop —
+ *   the two inputs (before it) are the keyboard path.
  */
 const TILES = '/tiles/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -50,7 +52,7 @@ export default class extends Controller {
         this.L = L;
         this.mapTarget.hidden = false;
         const world = L.latLngBounds([-90, -180], [90, 180]);
-        this.map = L.map(this.mapTarget.querySelector('.pin-picker-map'), { maxBounds: world, maxBoundsViscosity: 1, maxZoom: 19 });
+        this.map = L.map(this.mapTarget.querySelector('.pin-picker-map'), { maxBounds: world, maxBoundsViscosity: 1, maxZoom: 19, keyboard: false });
         L.tileLayer(TILES, { noWrap: true, bounds: world, maxZoom: 19, attribution: ATTRIBUTION }).addTo(this.map);
         this.map.on('click', (event) => this.setPin(event.latlng));
 
