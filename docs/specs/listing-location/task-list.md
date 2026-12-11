@@ -5,7 +5,7 @@
 > (feature-spec) — written for the recommended defaults.
 
 ## Domain
-- [ ] T1: `Listing\ValueObject\Location` + `Listing\Exception\InvalidLocation` (D1–D3): `GRID_DEGREES`,
+- [x] T1: `Listing\ValueObject\Location` + `Listing\Exception\InvalidLocation` (D1–D3): `GRID_DEGREES`,
       `MAX_INPUT_LENGTH`, `fromInput()`, `optional()`, `fromStored()` (`@internal`), accessors,
       `equals()`. Docblock names its twin `Directory\ValueObject\GeoPoint` (and vice versa — one
       docblock line in `GeoPoint.php`). With `LocationTest` (AC-1…AC-4) in the same commit.
