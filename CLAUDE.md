@@ -430,7 +430,7 @@ Docker Compose · Traefik · Nginx.
 > [ADR-0038](./docs/adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md)
 > + ADR-0003/0026/0027/0028/0036 amendments. **Owner, before deploy:** set `TILE_PROXY_CONTACT` in
 > the box `.env` (deploy refuses it empty; docs/infrastructure.md §*Directory: map tiles*).
-> `directory-pin-picker` (2026-12-11) — Phase 3 item 3b, **zero Domain/Application/PHP logic**: a
+> `directory-pin-picker` (2026-12-11, **passed `/verify` 2026-12-11 first time** — 3 MINORs fixed anyway, chiefly the map's `keyboard: false`: a focusable map that only pans was a dead tab stop) — Phase 3 item 3b, **zero Domain/Application/PHP logic**: a
 > lazy `pin-picker` Stimulus controller on the place form. **The map suggests; the form decides** — a
 > click or a drag types `toFixed(6)` of a `wrap()`ped point into the two coordinate inputs and does
 > nothing else (no fetch, no submit, no event); the POST stays the only write path and
@@ -1543,6 +1543,10 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   its own is a second write path and a second parser.
 - **Every input write is `toFixed(6)` of `latlng.wrap()`** — `String(0.0000005)` is `5e-7`, which
   `GeoPoint` refuses, so an owner near the equator would get a refusal for a number they never typed.
+  `valueAsNumber` and `setAttribute('value', …)` print with the same JS rule, so the scan refuses
+  them too — "every `.value =`" is not "every write" (found by `/verify`).
+- **The map has `keyboard: false`** (like the pin): Leaflet's keys only pan and none places a pin, so
+  a focusable map is a dead tab stop. The two inputs, before it in the DOM, are the keyboard path.
 - **The JS "valid pair" is `GeoPoint::parse()`'s grammar verbatim — change both in one PR.** The scan
   extracts the pattern and `MAX_INPUT_LENGTH` from `GeoPoint.php`. Never `Number.isFinite(Number(v))`
   (accepts `1e1`/`0x1A`, so the pin would show a point Save refuses). It only decides whether a pin is
