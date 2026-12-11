@@ -49,7 +49,14 @@
 - [x] T14: Scans — `PinPickerScanTest` for the dispatch and the guard (AC-17, mutations (o), (p));
       a template scan for `data-live-ignore` (AC-18, mutation (q)). Run every mutation (a)–(r) by
       hand and record which test killed it (AC-22). `make test` twice in a row.
-- [ ] T15: Hand-check AC-20 (1)–(6) in Chromium; record in the PR.
+- [x] T15: Hand-check AC-20 (1)–(6) in Chromium; record in the PR. **Done 2026-12-12, all green**
+      (Playwright Chromium, dev stack, no console errors): (1) click → `59.349843, 18.215332`, map pane
+      untranslated; (2) category morph 200 → inputs, pin, map (288 px, tiles) intact; (3) saved → edit
+      shows `59.35, 18.2`, pin centred; (4) wheel out, drag → `51.399206, -8.085938`, morph keeps it,
+      saved `51.4, -8.1` (row checked); (5) Leaflet requests aborted → map hidden, typed
+      `57.699124, 11.947380` saved as `57.7, 11.95`; (6) place form click → no pan, draft saved with
+      the exact `59.319572, 17.921448` (Directory does not snap). Note: at the edit page's zoom a
+      drag stays inside one 0.05° cell — snapping, not a bug.
 
 ## Docs
 - [ ] T16: `/adr` → ADR-0039; amendments to ADR-0007, ADR-0019, ADR-0027, ADR-0038 (technical plan
