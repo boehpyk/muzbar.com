@@ -27,7 +27,7 @@
 - [x] T5: Migration via `make migration.make`, then hand-add `chk_listing_listing_location_pair`;
       run `make migrate` and **`make migration.make` again → "no changes"** (the CHECK is not
       re-diffed) and `schema:validate`. Record both in the commit message.
-- [ ] T6: `DbalSellerDrafts` — `COLUMNS` and `findPublished()` select both columns; `DraftRow`/
+- [x] T6: `DbalSellerDrafts` — `COLUMNS` and `findPublished()` select both columns; `DraftRow`/
       `PublicRow` gain `latitude`/`longitude: ?float`.
 - [ ] T7: Form — `ListingFormData` + `ListingFormType` fields (copied from `ServiceProviderFormType`,
       `finishView` `type = number`); `SellController` forwards them on both POSTs, pre-fills edit from
