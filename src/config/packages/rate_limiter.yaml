@@ -176,6 +176,18 @@ framework:
             limit: '%env(int:BROWSE_RATE_LIMIT)%'
             interval: '1 minute'
 
+        # `/places` (directory-map D10, ADR-0038, ADR-0026 amendment). The second public read with a
+        # limiter, consumed per client IP before its one statement — `browse`'s shape, a separate
+        # bucket. 60 a minute, not 30: a request here is one cheap statement, and a visitor panning
+        # the map sends more of them than one ticking facets (the controller's 400 ms debounce and
+        # abort bound it). Per client IP only while `TRUSTED_PROXIES` is set (see `browse`). An env
+        # var only so the test env (one shared IP) can raise it; production uses `.env`'s 60.
+        # Default `cache.rate_limiter` pool, so `ClearsRateLimiters` clears it.
+        places:
+            policy: 'sliding_window'
+            limit: '%env(int:PLACES_RATE_LIMIT)%'
+            interval: '1 minute'
+
         # ------------------------------------------------------------------
         # SELLER CONTACT RELAY (`seller-contact-relay`, ADR-0030 plan D7/D13). Three limiters, two
         # subjects: the SENDER (an hourly and a daily cap — the hourly one alone allows 240 a day, the

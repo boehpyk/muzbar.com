@@ -182,3 +182,18 @@ them a decision rather than an install:
   query string and the server renders any URL in full. [ADR-0028](./0028-search-page-enhanced-by-re-requesting-itself-the-url-is-the-state.md)
   records that case: a lazy Stimulus controller re-requests the page's own URL, one route, one
   response.
+
+## Amendment 2026-12-10 — Leaflet, the first third-party importmap package (directory-map)
+
+Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md)).
+
+- **Leaflet 1.9.4** is an importmap package (`leaflet` + `leaflet/dist/leaflet.min.css`), imported
+  **only** by the lazy `places-map` controller, so no other page downloads it. No CDN: it is served
+  from our domain.
+- **Decision 7's rule, three times:** the Dockerfile `ls` names
+  `vendor/leaflet/leaflet.index-*.js`, `vendor/leaflet/dist/leaflet.min-*.css` and
+  `controllers/places_map_controller-*.js`; `deploy.yml` reads the three URLs from `/places` and
+  fetches each, plus `/tiles/0/0/0.png` (200, `image/png` — the tile cache, ADR-0038 decision 1),
+  each with its own `::error::`.
+- **After `importmap:require`, put `declare(strict_types=1)` back in `importmap.php`** (unchanged
+  footgun).

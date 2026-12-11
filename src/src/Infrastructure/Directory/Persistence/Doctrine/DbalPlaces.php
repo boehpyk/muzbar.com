@@ -7,12 +7,14 @@ namespace App\Infrastructure\Directory\Persistence\Doctrine;
 use App\Domain\Directory\Entity\Room;
 use App\Domain\Directory\Exception\InvalidOwnerId;
 use App\Domain\Directory\Exception\InvalidServiceProviderId;
+use App\Domain\Directory\ValueObject\BoundingBox;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\ProviderKind;
 use App\Domain\Directory\ValueObject\ProviderStatus;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Infrastructure\Directory\Persistence\Doctrine\Type\RoomListType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 
 /**
  * Places as the pages read them (ADR-0036 decision 11). A read model with no port, the
@@ -35,12 +37,24 @@ use Doctrine\DBAL\Connection;
  * pages stay one statement, and a room is public exactly when its place is (D-10). Never a second
  * read of rooms by place id: it would not carry the `status = 'published'` filter.
  *
+ * - **`published()` is `/places`' one statement** (directory-map D4, ADR-0038). The same column rules as
+ *   `findPublished()` — status in SQL, never `owner_id`, never a handle, `rooms` or `description` —
+ *   with the total from `COUNT(*) OVER ()` so the page costs one statement. Its `WHERE` is the one
+ *   definition of "in view" (D-21, edges inclusive); `search-near` starts from it.
+ *
+ * @phpstan-type PlaceCard array{id: string, kind: ProviderKind, name: string, address: string, latitude: string, longitude: string}
  * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, rooms: list<Room>}
  * @phpstan-type OwnedPlace array{id: string, kind: ProviderKind, name: string, status: ProviderStatus}
  * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus, rooms: list<Room>}
  */
 final readonly class DbalPlaces
 {
+    /** Cards per page on `/places` (D-22). */
+    public const int PER_PAGE = 20;
+
+    /** The last page `/places` serves (OFFSET ≤ 980); a larger `page` is dropped to 1 by the controller. */
+    public const int MAX_PAGE = 50;
+
     public function __construct(
         private Connection $connection,
     ) {
@@ -86,6 +100,57 @@ final readonly class DbalPlaces
             'telegram' => $row['telegram'],
             'website' => $row['website'],
             'rooms' => $this->rooms($row['rooms']),
+        ];
+    }
+
+    /**
+     * One page of published places, newest published first (D-22), optionally of one kind and inside
+     * one viewport (D-21: `south ≤ latitude ≤ north` and `west ≤ longitude ≤ east`, edges included).
+     * Bounds are bound as the box's canonical decimal strings — PostgreSQL casts them against the
+     * `double precision` columns, so no `::` cast is written. No `now()`: places do not expire (D-10).
+     *
+     * `total` is the window count of the matching rows. A page past the last has no row to carry it,
+     * so it reads 0 there — the page then says "No places on this page." rather than a count; a
+     * second statement to learn it is not worth the budget (plan D4).
+     *
+     * @return array{total: int, places: list<PlaceCard>}
+     */
+    public function published(?ProviderKind $kind, ?BoundingBox $view, int $page): array
+    {
+        $where = ["status = 'published'"];
+        $params = ['offset' => (max(1, min(self::MAX_PAGE, $page)) - 1) * self::PER_PAGE];
+
+        if (null !== $kind) {
+            $where[] = 'kind = :kind';
+            $params['kind'] = $kind->value;
+        }
+
+        if (null !== $view) {
+            $where[] = 'latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east';
+            [$params['west'], $params['south'], $params['east'], $params['north']] = explode(',', $view->toQuery());
+        }
+
+        /** @var list<array{id: string, kind: string, name: string, address: string, latitude: float|string, longitude: float|string, total: int|string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, kind, name, address, latitude, longitude, COUNT(*) OVER () AS total
+             FROM directory_service_provider
+             WHERE '.implode(' AND ', $where).'
+             ORDER BY published_at DESC, id DESC
+             LIMIT '.self::PER_PAGE.' OFFSET :offset',
+            $params,
+            ['offset' => ParameterType::INTEGER],
+        );
+
+        return [
+            'total' => [] === $rows ? 0 : (int) $rows[0]['total'],
+            'places' => array_map(static fn (array $row): array => [
+                'id' => $row['id'],
+                'kind' => ProviderKind::from($row['kind']),
+                'name' => $row['name'],
+                'address' => $row['address'],
+                'latitude' => self::degrees($row['latitude']),
+                'longitude' => self::degrees($row['longitude']),
+            ], $rows),
         ];
     }
 

@@ -74,3 +74,128 @@
 .place-room-remove {
     display: inline;
 }
+
+// The places page (directory-map D6/D8, ADR-0038). Without JS the map stays `hidden` and the cards
+// are an ordinary vertical list. With the map: a two-column grid on wide screens (map beside the
+// list); under 40rem the map sits above a horizontal strip of cards that snaps one card to the
+// centre — CSS scroll-snap, no library. The `places-map` controller selects the snapped card.
+.places-cards {
+    padding: 0;
+    list-style: none;
+}
+
+.place-card {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+
+    h2 {
+        margin: 0 0 var(--space-1);
+        font-size: var(--step-1);
+    }
+
+    p {
+        margin: 0 0 var(--space-1);
+    }
+
+    &[aria-current="true"] {
+        border-left: 3px solid var(--accent);
+        padding-left: var(--space-2);
+    }
+}
+
+.place-card-kind {
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: var(--step--1);
+}
+
+.places-count,
+.places-empty {
+    color: var(--muted);
+}
+
+.places-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: end;
+}
+
+.places-pager {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+.places-map {
+    height: 55vh;
+    min-height: 16rem;
+    margin-bottom: var(--space-3);
+    background: var(--surface);
+
+    // Leaflet's attribution is white; keep its links readable (accent on paper is 2.9:1).
+    .leaflet-control-attribution a {
+        color: var(--ink);
+    }
+}
+
+[aria-busy="true"].places-index {
+    opacity: 0.6;
+}
+
+// The pin: a `L.divIcon` with this class — never Leaflet's default image icon (its image URLs
+// 404 under AssetMapper). Leaflet sets the box size and position; this draws the dot.
+.place-pin {
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--paper);
+
+    &[aria-current="true"] {
+        background: var(--accent);
+        z-index: 1000 !important; // above the other pins; Leaflet sets z-index inline
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 2px;
+    }
+}
+
+@media (min-width: 40.0625rem) {
+    .places:has(> .places-map:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: var(--space-4);
+        align-items: start;
+
+        > .places-map {
+            position: sticky;
+            top: var(--space-3);
+            height: calc(100vh - 2 * var(--space-3));
+        }
+    }
+}
+
+@media (max-width: 40rem) {
+    .places-map:not([hidden]) ~ .places-index .places-cards {
+        display: flex;
+        gap: var(--space-2);
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+
+        > .place-card {
+            flex: 0 0 85%;
+            scroll-snap-align: center;
+            padding: var(--space-3);
+            border: 1px solid var(--rule);
+            background: var(--surface);
+
+            &[aria-current="true"] {
+                border-color: var(--accent);
+            }
+        }
+    }
+}

@@ -76,3 +76,16 @@ Recorded by the `public-styles` slice, on the owner's answers Q2–Q4 (2026-11-2
    these re-opens the question:** custom events carrying user data, a second tracker, cookies, or
    moving Umami off the box. A privacy-policy page mentioning Umami is owed before public launch
    (roadmap, cross-cutting).
+
+## Amendment, 2026-12-10 — d.4 re-read: map tiles are a third-party request, avoided by a proxy
+
+Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md), decision 1).
+
+A map needs tiles, and a browser fetching them from a tile server sends the visitor's IP,
+User-Agent and Referer to that server — a third party receiving data, which d.4's *"no third party
+receives data"* rules out. ADR-0038 keeps d.4 true **by construction**: tiles are fetched by nginx on
+the box (`/tiles/…`, cached), with `proxy_pass_request_headers off`, so OSMF sees the box's IP and
+our User-Agent, never a visitor's. **Choosing option A** (the browser fetching
+`tile.openstreetmap.org` directly), or any keyed provider, **reopens d.4 and the privacy-policy
+item**: the policy would have to name the tile provider. Leaflet is served from our domain, so there
+is no CDN request either.

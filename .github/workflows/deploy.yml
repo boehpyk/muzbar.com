@@ -137,6 +137,12 @@ jobs:
             # simulated request, and the box .env is hand-made (TRUSTED_PROXIES drifted the same way).
             # Both containers: the worker renders the mail, so its view is the one that matters.
             # Values are compared, never echoed — MAILER_DSN holds the relay's API key.
+            # The tile cache's User-Agent needs a contact (directory-map Q10, OSMF tile policy); nginx
+            # reads it from the box .env at start. Empty = tiles would ship with a blank contact.
+            if [ -z "$(docker compose exec -T nginx printenv TILE_PROXY_CONTACT || true)" ]; then
+              echo "::error::TILE_PROXY_CONTACT is not set in the box .env (seen by nginx); the tile cache needs a contact for OSM's User-Agent. Add it (see .env.example) and redeploy."
+              exit 1
+            fi
             for svc in app messenger-worker; do
               for var in DEFAULT_URI MAILER_DSN MAILER_FROM; do
                 if [ -z "$(docker compose exec -T "$svc" printenv "$var" || true)" ]; then
@@ -219,4 +225,30 @@ jobs:
           case "$type" in
             *javascript*) ;;
             *) echo "::error::$search is served as '$type', expected javascript. Check asset-map:compile in the image and the nginx public volume."; exit 1 ;;
+          esac
+          # The places map (directory-map T11): Leaflet's JS, its stylesheet (an importmap CSS shim,
+          # not a <link>) and the lazy controller all live only in /places' importmap; a 404 on any
+          # silently leaves the map blank. /places, not /login, because /login's importmap lacks them.
+          places="$(curl -fsS https://muzbar.com/places)"
+          for pat in \
+            '/assets/vendor/leaflet/leaflet\.index-[A-Za-z0-9_-]*\.js:javascript' \
+            '/assets/vendor/leaflet/dist/leaflet\.min-[A-Za-z0-9_-]*\.css:text/css' \
+            '/assets/controllers/places_map_controller-[A-Za-z0-9_-]*\.js:javascript'; do
+            re="${pat%:*}"; want="${pat##*:}"
+            url="$(printf '%s' "$places" | grep -o -m1 "$re" || true)"
+            if [ -z "$url" ]; then
+              echo "::error::/places' importmap names nothing matching $re."
+              exit 1
+            fi
+            type="$(curl -fsS -o /dev/null -w '%{content_type}' "https://muzbar.com$url")"
+            case "$type" in
+              *"$want"*) ;;
+              *) echo "::error::$url is served as '$type', expected $want. Check asset-map:compile in the image and the nginx public volume."; exit 1 ;;
+            esac
+          done
+          # The tile cache: a 200 image/png means nginx reached OSM with a User-Agent OSMF accepts.
+          type="$(curl -fsS -o /dev/null -w '%{content_type}' https://muzbar.com/tiles/0/0/0.png)"
+          case "$type" in
+            image/png*) ;;
+            *) echo "::error::/tiles/0/0/0.png is served as '$type', expected image/png. Check the nginx tile cache, TILE_PROXY_CONTACT and whether OSM blocks the box."; exit 1 ;;
           esac

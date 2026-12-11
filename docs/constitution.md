@@ -54,7 +54,7 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
 | Auth | Symfony Security — email/password (verified) + OAuth2 (Google) + API-key authenticator | [0005](./adr/0005-auth-oauth2-google-plus-api-keys.md) |
 | Payments | Stripe (webhooks) behind a `PaymentPort` | — |
 | Transactional email | Symfony Mailer → Resend over SMTP; Mailpit in dev | [0035](./adr/0035-transactional-mail-through-resend-over-smtp.md) |
-| Maps | Leaflet + OpenStreetMap (Google Maps optional) behind a `MapPort` | — |
+| Maps | Leaflet + OSM raster tiles through an nginx cache (ADR-0038); no `MapPort` until PHP calls a map service (geocoding) | [0038](./adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md) |
 | Reverse proxy / TLS | Traefik (shared, external network) → Nginx per app | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Hosting | Single VDS, Docker Compose | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Error tracking | Sentry (hosted, EU) via sentry-symfony → Monolog at `error`, scrubbed before send | [0013](./adr/0013-error-tracking-hosted-sentry-one-capture-path.md) |
@@ -82,7 +82,8 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
    business, not the table.
 
 3. **Ports keep vendors swappable.** Every external dependency crosses a Domain-defined interface:
-   `SearchPort`, `PaymentPort`, `MailerPort`, `MapPort`, and one repository port per aggregate. The
+   `SearchPort`, `PaymentPort`, `MailerPort`, `MapPort` (only once PHP calls a map service —
+   ADR-0038), and one repository port per aggregate. The
    concrete adapter (Doctrine, Stripe, Postmark, Leaflet) lives in `Infrastructure` and is wired in
    DI config. This is *why* we could pick Postgres for search today and swap in Meilisearch later
    with one binding change — see ADR-0002.

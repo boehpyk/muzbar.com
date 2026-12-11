@@ -1086,6 +1086,48 @@ parses takes its place's pages down. Check first:
 make console cmd="dbal:run-sql \"SELECT id FROM directory_service_provider, jsonb_array_elements(rooms) r WHERE r->'rate'->>'currency' = 'XXX'\""
 ```
 
+## Directory: map tiles (`directory-map`)
+
+[ADR-0038](./adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md).
+`/places`' map loads raster tiles from **`/tiles/{z}/{x}/{y}.png` on muzbar.com**. nginx fetches them
+from `tile.openstreetmap.org`, caches them, and forwards **no** client header — OSMF sees the box's
+IP, our User-Agent and `Referer: https://muzbar.com/`, never a visitor.
+
+**Before the first deploy (owner, once):** add `TILE_PROXY_CONTACT=<a contact email>` to the box
+`.env`. It goes into the User-Agent (`muzbar.com tile cache (+https://muzbar.com/; <contact>)`), which
+OSMF's tile usage policy requires to be contactable. `deploy.yml` fails while it is empty. The confs
+are envsubst templates: nginx renders `/etc/nginx/templates/default.conf.template` into
+`conf.d/default.conf` at start, so a changed value needs `up -d --force-recreate nginx` (with
+`MUZBAR_IMAGE` exported, see the deploy footguns).
+
+**Cache:** `/var/cache/nginx/tiles` **inside the nginx container**, 1 GB max, entries kept 30 days
+since last use, a 200 is fresh for 7 days, a 400/404 (OSM's answer to x/y beyond 2^z) for 1 hour,
+stale served on upstream error/timeout/5xx. The key is the z/x/y captures only (a query string never
+varies it), the location accepts GET/HEAD only, and the upstream certificate is verified. Recreating
+the container empties it (it refills from what browsers ask for; never pre-seed — OSMF forbids bulk
+fetching).
+
+**Is it working?**
+
+```bash
+curl -sI https://muzbar.com/tiles/0/0/0.png | grep -iE '^(HTTP|content-type|x-cache-status)'
+# 200, image/png, X-Cache-Status: HIT (MISS on the first fetch, STALE while upstream is failing)
+curl -sI https://muzbar.com/tiles/20/0/0.png | head -1   # 404 — zoom 20+ is not proxied
+curl -sI 'https://muzbar.com/tiles/0/0/0.png?r=1' | grep -i x-cache-status   # HIT — no cache bypass
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://muzbar.com/tiles/0/0/0.png   # 403
+```
+
+**What a block looks like:** OSMF blocks by IP or User-Agent, answering 403/418/429 or a
+"blocked" tile image. Every map goes grey where not cached, for every visitor at once; pins, cards
+and the list keep working (the list is the feature). Check `docker compose logs nginx` for upstream
+status and read <https://operations.osmfoundation.org/policies/tiles/>. **The exit is self-hosted
+PMTiles** (ADR-0038 option C: an extract on a volume served with Range requests, plus
+`protomaps-leaflet` or MapLibre GL) — a slice, not a hotfix.
+
+**Scraping:** `/tiles` has no per-visitor rate limit (a `ponytail:` in the conf). If logs show one IP
+pulling tiles in bulk, add Traefik's `rateLimit` middleware on `PathPrefix(`/tiles`)` (nginx cannot
+key on the client IP: no realip, by design).
+
 ## Mail deliverability (runbook)
 
 The Phase 2 **Spam-Filter Clearance** gate (PRD validation #3, `phase2-gate`): a renewal mail and an

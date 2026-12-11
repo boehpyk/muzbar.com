@@ -155,3 +155,13 @@ dropped, 300–301 samples each. p95 is 10–55 ms above 2026-11-28 (expired row
 separable from one run); **B7 is the watch item** (152 ms,
 the text table holds expired rows). Full rows, the expiry share and the seq-scan record:
 docs/infrastructure.md §*Search: latency benchmark*, 2026-12-06. Nothing tuned (decision 4).
+
+## Amendment 2026-12-10 — a second public limiter, `places` (directory-map)
+
+Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md), decision 4). `GET /places` follows the `browse`
+shape: its own limiter **`places`**, `sliding_window`, **60/min per IP**
+(`%env(int:PLACES_RATE_LIMIT)%`; `.env.test` raises it to 1 000 000), in the shared
+`cache.rate_limiter` pool, consumed **before any statement**; 429 + `Retry-After`. It is separate
+from `browse` (exhausting one leaves the other untouched). Twice `browse`'s limit because a
+request is one cheap statement, not a planner-bound page, and panning a map sends more requests than
+ticking facets; the 400 ms debounce and abort bound a person well below it.
