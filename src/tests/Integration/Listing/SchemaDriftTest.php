@@ -164,7 +164,7 @@ final class SchemaDriftTest extends KernelTestCase
             new FrozenClock(self::t()),
             new SpyDomainEventDispatcher(),
         );
-        $handler(new ReviseListing($this->d->toString(), $this->ann, $this->electric->id()->toString(), $title, 'Desc', '1234.50', 'EUR', $attributes, false));
+        $handler(new ReviseListing($this->d->toString(), $this->ann, $this->electric->id()->toString(), $title, 'Desc', '1234.50', 'EUR', $attributes, false, '', ''));
     }
 
     // ------------------------------------------------------------------ read helpers

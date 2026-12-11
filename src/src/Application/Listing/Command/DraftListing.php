@@ -16,6 +16,11 @@ namespace App\Application\Listing\Command;
  *
  * `$publish`: also publish, in the same transaction — either the draft and the publish both commit,
  * or neither does, so a refused publish leaves no row. No default, for `$attributes`' reason.
+ *
+ * `$latitude`, `$longitude`: the seller's pin as raw text (`''` = blank), read by `Location::optional()`
+ * — snapped to the grid (L-34), both blank = no location, half a pair refused (L-35). No defaults:
+ * the API (item 10) sets a location through these same fields, and a forgotten one must be a
+ * compile error, not a silent clear.
  */
 final readonly class DraftListing
 {
@@ -31,6 +36,8 @@ final readonly class DraftListing
         public string $currency,
         public array $attributes,
         public bool $publish,
+        public string $latitude,
+        public string $longitude,
     ) {
     }
 }

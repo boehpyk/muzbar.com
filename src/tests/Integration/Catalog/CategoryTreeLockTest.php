@@ -552,7 +552,7 @@ final class CategoryTreeLockTest extends KernelTestCase
         $leaf = CategoryFactory::createOne();
         [$categories, $draft] = $this->observeListingHandlers();
 
-        $draft(new DraftListing(Uuid::v7()->toRfc4122(), $leaf->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], false));
+        $draft(new DraftListing(Uuid::v7()->toRfc4122(), $leaf->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], false, '', ''));
 
         self::assertSame(1, $categories->entries());
         $methods = array_column($categories->calls(), 0);
@@ -569,7 +569,7 @@ final class CategoryTreeLockTest extends KernelTestCase
         $listing = ListingFactory::new()->inCategory(CategoryFactory::createOne())->create();
         [$categories, , $revise] = $this->observeListingHandlers();
 
-        $revise(new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $bass->id()->toString(), 'Changed title', '', '10', 'EUR', [], false));
+        $revise(new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $bass->id()->toString(), 'Changed title', '', '10', 'EUR', [], false, '', ''));
 
         self::assertSame(1, $categories->entries());
         $methods = array_column($categories->calls(), 0);
@@ -589,7 +589,7 @@ final class CategoryTreeLockTest extends KernelTestCase
 
     private function publishRevision(Listing $listing, string $categoryId, bool $publish): ReviseListing
     {
-        return new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $categoryId, 'Changed title', '', '10', 'EUR', [], $publish);
+        return new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $categoryId, 'Changed title', '', '10', 'EUR', [], $publish, '', '');
     }
 
     public function testReviseAndPublishReadsAndSavesInsideHoldSteadyAndDispatchesOutsideIt(): void
@@ -619,7 +619,7 @@ final class CategoryTreeLockTest extends KernelTestCase
         $category = CategoryFactory::createOne();
         [$categories, $draft, , $events] = $this->observeListingHandlers();
 
-        $draft(new DraftListing(Uuid::v7()->toRfc4122(), $category->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], true));
+        $draft(new DraftListing(Uuid::v7()->toRfc4122(), $category->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], true, '', ''));
 
         self::assertSame(1, $categories->entries());
         foreach ($categories->calls() as [$method, $held]) {
@@ -726,7 +726,7 @@ final class CategoryTreeLockTest extends KernelTestCase
         $listing = ListingFactory::new()->inCategory($category)->create();
         [$categories, , $revise] = $this->observeListingHandlers();
 
-        $revise(new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $category->id()->toString(), 'Changed title', '', '10', 'EUR', [$serial->id()->toString() => 'SN-1'], false));
+        $revise(new ReviseListing($listing->id()->toString(), $listing->sellerId()->toString(), $category->id()->toString(), 'Changed title', '', '10', 'EUR', [$serial->id()->toString() => 'SN-1'], false, '', ''));
 
         self::assertSame(1, $categories->entries());
         self::assertSame(

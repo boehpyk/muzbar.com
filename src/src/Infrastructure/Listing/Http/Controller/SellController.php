@@ -133,6 +133,8 @@ final class SellController extends AbstractController
                     (string) $data->currency,
                     attributes: $withDetails ? self::filled($data->attributes) : [],
                     publish: $publish,
+                    latitude: '', // listing-location T7 forwards the form's fields
+                    longitude: '',
                 ));
 
                 if ($publish) {
@@ -245,6 +247,8 @@ final class SellController extends AbstractController
                     (string) $data->currency,
                     self::filled($data->attributes),
                     $publish,
+                    latitude: '', // listing-location T7 forwards the form's fields
+                    longitude: '',
                 ));
 
                 if ($publish) {

@@ -16,7 +16,7 @@
       calls pass `null`). `ListingTest` cases for AC-6…AC-8.
 
 ## Application
-- [ ] T3: `DraftListing`/`ReviseListing` gain `latitude`, `longitude` (no defaults); both handlers
+- [x] T3: `DraftListing`/`ReviseListing` gain `latitude`, `longitude` (no defaults); both handlers
       build `Location::optional()` inside the closure and pass it; `@throws InvalidLocation`.
       Update callers in the same commit: `SellController` (temporarily `''`, `''`),
       `SeedSearchBenchmarkCommand` (`''`, `''`), and the handler tests listed by
