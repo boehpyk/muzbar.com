@@ -430,6 +430,15 @@ Docker Compose · Traefik · Nginx.
 > [ADR-0038](./docs/adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md)
 > + ADR-0003/0026/0027/0028/0036 amendments. **Owner, before deploy:** set `TILE_PROXY_CONTACT` in
 > the box `.env` (deploy refuses it empty; docs/infrastructure.md §*Directory: map tiles*).
+> `directory-pin-picker` (2026-12-11) — Phase 3 item 3b, **zero Domain/Application/PHP logic**: a
+> lazy `pin-picker` Stimulus controller on the place form. **The map suggests; the form decides** — a
+> click or a drag types `toFixed(6)` of a `wrap()`ped point into the two coordinate inputs and does
+> nothing else (no fetch, no submit, no event); the POST stays the only write path and
+> `GeoPoint::fromInput()` the only parser. Typed values move the pin on `change` only, judged by
+> `GeoPoint`'s grammar **copied for display** (`PinPickerScanTest` reads the pattern from
+> `GeoPoint.php`). Generic contract (two input targets, a hidden map target, a `default` value) so
+> `listing-location` can mount it. Tile constants **copied** from `places_map_controller.js`
+> (`ponytail:` extract at a third map). ADR-0038/0027 amendments.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1526,6 +1535,28 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   `importmap:require`.
 - **A 429 (like a bad-CSRF 403) still writes Symfony's own `request.ERROR` line** — Sentry drops it as
   a 4xx. A "refusals are silent" test allows exactly that one framework record (`PlacesIndexTest`).
+
+**The pin picker** (directory-pin-picker; ADR-0038 amendment):
+
+- **The map writes into the form, never past it.** No `fetch`, `submit()`/`requestSubmit()`,
+  geolocation or storage in `pin_picker_controller.js` (`PinPickerScanTest`). A picker that saves on
+  its own is a second write path and a second parser.
+- **Every input write is `toFixed(6)` of `latlng.wrap()`** — `String(0.0000005)` is `5e-7`, which
+  `GeoPoint` refuses, so an owner near the equator would get a refusal for a number they never typed.
+- **The JS "valid pair" is `GeoPoint::parse()`'s grammar verbatim — change both in one PR.** The scan
+  extracts the pattern and `MAX_INPUT_LENGTH` from `GeoPoint.php`. Never `Number.isFinite(Number(v))`
+  (accepts `1e1`/`0x1A`, so the pin would show a point Save refuses). It only decides whether a pin is
+  drawn.
+- **Targets go in the form type's `attr`**, so they travel with the field. The plan's reason —
+  "a `form_row(…, {attr: …})` override replaces `step`/`min`/`max`" — was **wrong**: `FormRenderer`
+  merges `attr` with `array_replace` (mutation (m) was equivalent). Verify a framework claim before
+  building a guard on it.
+- **`sync` is on `change` only** — no `input`/key listener (a pin jumping per keystroke).
+- **Its compiled file has its own Dockerfile `ls` and a `deploy.yml` fetch from `/places`' importmap**
+  (the form is behind login; every app controller is in every page's importmap).
+- **Risk for `listing-location`:** inside a Live Component, a value written without an event is
+  reverted by the next morph, and the morph may reconnect the controller. That slice decides whether
+  `setPin` dispatches `change` (one line) — the picker deliberately does not today.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

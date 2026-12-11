@@ -29,8 +29,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  *   contract's wording, before the handler's `InvalidProviderKind` could say the same.
  * - **`allow_extra_fields`**: a posted `owner_id` is ignored, not a 422 — the owner comes only from
  *   the session.
- * - **The pin picker's targets live here, in the type's `attr`** (directory-pin-picker): a
- *   `form_row(…, {attr: …})` override would replace `step`/`min`/`max`/`inputmode`.
+ * - **The pin picker's targets live here, in the type's `attr`** (directory-pin-picker), so they
+ *   travel with the field wherever it is rendered. (A `form_row(…, {attr: …})` would also work:
+ *   `FormRenderer` merges `attr` with `array_replace`, it does not replace it.)
  * - Each contact channel has its own "show" tick, unticked by default (D-8).
  *
  * @extends AbstractType<array<string, mixed>>

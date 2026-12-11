@@ -608,7 +608,7 @@ only if something inside calls it.
       provider's free tier, or **self-hosted PMTiles** served by nginx (no third party at all;
       a region extract sized against the box). Rate-limit the bbox read like `/browse`.
 
-- [ ] 3b. `directory-pin-picker` — a pin picker on the place form (`/my-places` create and edit):
+- [x] 3b. `directory-pin-picker` — a pin picker on the place form (`/my-places` create and edit):
       click or drag a pin on a Leaflet map to fill the two coordinate inputs, which stay the JS-free
       path. Reuses slice 3's Leaflet package and `/tiles` cache (ADR-0038); its own lazy controller
       with its own Dockerfile `ls` + `deploy.yml` fetch (ADR-0027). Split out of slice 3 at its
