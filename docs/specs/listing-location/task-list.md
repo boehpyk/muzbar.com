@@ -34,7 +34,7 @@
       the `find()` row, maps `InvalidLocation` to `$e->coordinate()`.
 - [x] T8: `ListingForm.html.twig` — the location fieldset with the pin picker after Details,
       `data-live-ignore` on the map wrapper, help text (AC-15); SCSS only if the hand-check needs it.
-- [ ] T9: `pin_picker_controller.js` — `setPin` dispatches bubbling `change` on both inputs under a
+- [x] T9: `pin_picker_controller.js` — `setPin` dispatches bubbling `change` on both inputs under a
       `writing` flag; `sync` returns first while `writing`; header contract updated (D8).
 - [ ] T10: `listing/show.html.twig` — the `listing-location` line (AC-16).
 

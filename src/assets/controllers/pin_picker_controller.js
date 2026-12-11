@@ -4,8 +4,8 @@ import { Controller } from '@hotwired/stimulus';
 /*
  * The pin picker (directory-pin-picker, ADR-0038 amendment). **The map suggests; the form decides.**
  * A click on the map, or a drag of the pin, types two numbers into the two coordinate inputs —
- * exactly as a person would — and nothing else: no request but tiles, no submit, no event. The form
- * POST stays the only write path and the server's `GeoPoint::fromInput()` the only parser.
+ * exactly as a person would — and nothing else: no request but tiles, no submit. The form POST stays
+ * the only write path and the server's VO (`GeoPoint`, or Listing's `Location`) the only parser.
  *
  * Contract (generic — nothing here names a place, a route or a field name):
  *   <… data-controller="pin-picker" data-pin-picker-default-value='{"lat":…,"lng":…,"zoom":…}'>
@@ -16,6 +16,12 @@ import { Controller } from '@hotwired/stimulus';
  * - **Writes are `toFixed(6)` of a `wrap()`ped point**, never `String()`: JS prints |x| < 1e-6 as
  *   `5e-7`, which `GeoPoint` refuses. `wrap()` keeps the longitude in [-180, 180].
  * - **Inputs are read on `change` only** (blur, Enter, spinner) — never per keystroke.
+ * - **A map write is announced as a bubbling `change` on each input** (listing-location, ADR-0039
+ *   D8), exactly what the browser fires when a person types and tabs away — so a form framework
+ *   around the inputs (the listing form's Live Component) sees the value; a write by `.value =`
+ *   fires nothing, and the next morph would put the stale model value back over the pin. `sync`
+ *   ignores the picker's own announcement (the `writing` flag), so a click still never pans. On the
+ *   place form (no Live) nothing observable changes.
  * - **"Valid pair" is `GeoPoint::parse()`'s grammar and ranges, copied for display** — it decides
  *   only whether a pin is drawn. Change both together; `PinPickerScanTest` pins them.
  * - Tiles, attribution, map options and the `divIcon` are copied from its twin,
@@ -78,10 +84,22 @@ export default class extends Controller {
         this.placePin(point);
         this.latitudeTarget.value = point.lat.toFixed(6);
         this.longitudeTarget.value = point.lng.toFixed(6);
+
+        this.writing = true;
+        try {
+            for (const target of [this.latitudeTarget, this.longitudeTarget]) {
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        } finally {
+            this.writing = false;
+        }
     }
 
     /** An input committed a value: a valid pair moves the pin and pans (zoom kept); else no pin. */
     sync() {
+        if (this.writing) {
+            return; // Our own announcement from `setPin`: the pin is already there, and no pan.
+        }
         if (!this.map) {
             return;
         }
