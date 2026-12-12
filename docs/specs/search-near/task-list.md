@@ -47,7 +47,7 @@
 - [ ] T13: Hand-check AC-27 (1)–(5) in Chromium; record in the PR.
 
 ## Docs
-- [ ] T14: ADR-0040 (`/adr`) + amendments to ADR-0023, 0026, 0028, 0033, 0039; CLAUDE.md status block +
+- [x] T14: ADR-0040 (`/adr`) + amendments to ADR-0023, 0026, 0028, 0033, 0039; CLAUDE.md status block +
   "Search near" footguns; FORboehpyk.md chapter; roadmap item 5 annotated (ticked only after AC-24).
 
 ## Verify

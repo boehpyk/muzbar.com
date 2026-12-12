@@ -456,6 +456,20 @@ Docker Compose · Traefik · Nginx.
 > mutations bit; AC-20 hand-checked in Chromium.
 > [ADR-0039](./docs/adr/0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md)
 > + ADR-0007/0019/0027/0038 amendments. **Migrate before or with the code** (`Version20261211214307`).
+> `search-near` (2026-12-12) — Phase 3 item 5: **"within N km" on `/browse`, and the searcher's
+> position gets the seller's treatment.** `Search\ValueObject\Near` (centre + radius) **copies**
+> `Location`'s grammar, range check and snap (`NearMirrorTest`, 2 400 inputs) but **drops** where
+> `Location` refuses (S-21); radii `RADII_KM = [10, 25, 50, 100, 250]`, anything else drops the whole
+> filter. The browser snaps too, **before** writing the inputs (`locate`, `toFixed(2)`), so a precise
+> fix never reaches a URL, a log or an alert. **S-22** is haversine in the **one fragment**, after
+> price, never omitted — compared as `hav ≤ sin²(km/2R)`, **no `asin`/`acos`**, antimeridian free;
+> `hit()` and alert matching get it with no code. `AlertCriteria` gains `near` (N-12) **last, absent
+> when absent** — Q0's key literal unchanged; a forged radius is **Paused**. One Twig `carried` for every
+> filter link. Seeder: ~80 % located via `crc32b` (never `mt_rand`), **B10** gating. No index, no
+> migration (`ponytail:` latitude band). All mutations (a)–(t) bit; one survivor was dead code
+> (removed). 4 201 tests. [ADR-0040](./docs/adr/0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)
+> + ADR-0023/0026/0028/0033/0039 amendments. **Owner, after deploy: the box B10 run (AC-24)** before
+> roadmap item 5 is ticked.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1599,6 +1613,26 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **Every listing form now has a location fieldset** — select `fieldset.listing-form-details`, never a
   bare `fieldset` (four tests silently matched the new one).
 - **Migrate before or with the code** (`Version20261211214307`); rolling it back drops every area.
+
+**Search near** ([ADR-0040](./docs/adr/0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)):
+
+- **Three snaps must agree** — `Location` (write), `Near` (read; `NearMirrorTest`) and
+  `search_controller.js`'s `snapped()` (`SearchUiScanTest`). Change the grid in all three in one PR.
+- **The JS snap is the only guard between a GPS fix and the address bar.** Every coordinate write is
+  `this.snapped(position.coords.…)`; no `toFixed(6)`, no `watchPosition`, no storage (the scan).
+- **Never `acos`/`asin` in the near clause** — float noise past 1 is SQLSTATE 2201F (a 500). Compare
+  haversines; the bound is computed in PHP. Never a longitude `BETWEEN` (breaks at the antimeridian).
+- **`near` takes no default** in `FilterRequest::parse()`, `AlertCriteria::fromQuery()`,
+  `BrowseListings` and `SubscribeToSearch` — a forgotten caller must fail, not match broader.
+- **`near` is last in `toQuery()` and absent when absent** — emitting `near: []` or moving it changes
+  every stored `criteria_key` (duplicate alerts). `pausedReason()`'s `match` has no default: a new
+  `droppedFrom()` kind needs its arm, or `/alerts` 500s.
+- **A new filter-carrying link on `/browse` uses `carried`** (one Twig variable); "Clear filters"
+  carries nothing. `BrowseNearPageTest` scans every `href`.
+- **`option[selected]` on `/browse` now includes the radius select** (25 by default) — scope selectors
+  to the control you mean (`#search-price-currency`).
+- **Benchmark locations come from `crc32b`, never `mt_rand`** — drawing from the stream would change
+  B1–B9 for a seed.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):
