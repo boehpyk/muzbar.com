@@ -469,8 +469,9 @@ final readonly class AlertCriteria
 
     /**
      * N-12: absent when every part is absent or blank; otherwise exactly `lat`, `lng` and `km`, each
-     * present. `lat`/`lng` at most two decimals, printed `%.2F` (`59.3` → `59.30`, `-0.00` → `0.00`:
-     * exact, no rounding); `km` digits (an int from Search's surviving query too), shortest form.
+     * present. `lat`/`lng` at most two decimals, printed `%.2F` — exact, no rounding: `59.3` → `59.30`,
+     * and `-0.00` → `0.00` because `%.2F` never prints a negative zero. `km` digits (an int from
+     * Search's surviving query too), shortest form.
      * Anything else is refused — dropping it would mail about the whole map.
      *
      * @param array<array-key, mixed> $raw
@@ -488,7 +489,7 @@ final readonly class AlertCriteria
         }
 
         $coordinate = static fn (mixed $v): string => \is_string($v) && 1 === preg_match(self::COORDINATE, $v)
-            ? \sprintf('%.2F', (float) $v + 0.0)
+            ? \sprintf('%.2F', (float) $v)
             : throw InvalidAlertCriteria::refused();
         $km = $raw['km'] ?? null;
         $km = \is_int($km) ? (string) $km : $km;
