@@ -11,7 +11,7 @@
 - [x] T2: `FilterRequest::parse(…, array $near)` (no default) + `near()`; `FacetedQuery` carries it
   independently of the schema; `SearchPort` docblock gains S-22. Update every `parse()` caller in
   `src/` and `tests/` (mechanical). Tests in `FilterRequestTest`/`FacetedQueryTest`.
-- [ ] T3: `AlertCriteria` — `fromQuery(…, array $near)` (no default), N-12 canonical form, `near`
+- [x] T3: `AlertCriteria` — `fromQuery(…, array $near)` (no default), N-12 canonical form, `near`
   appended after `q`, `droppedFrom()` `near` kind; shape-table docblock. With `AlertCriteriaTest`
   (AC-17, AC-18 incl. Q0's literal, droppedFrom).
 

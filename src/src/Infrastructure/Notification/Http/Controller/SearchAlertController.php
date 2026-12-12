@@ -100,7 +100,7 @@ final class SearchAlertController extends AbstractController
             }
             // Parsed here once, before the limiter, so a refused search costs no token; the handler
             // parses again — parsing is pure. Refuses, never drops: see the class docblock.
-            AlertCriteria::fromQuery($params->category, $params->filters, $params->ranges, $params->price, $params->text);
+            AlertCriteria::fromQuery($params->category, $params->filters, $params->ranges, $params->price, $params->text, []);
         } catch (InvalidAlertCriteria) {
             return $this->listPage($user, Response::HTTP_UNPROCESSABLE_ENTITY, self::REFUSED);
         }
@@ -162,7 +162,7 @@ final class SearchAlertController extends AbstractController
     /**
      * One view row per alert. Every label is read once for the whole page (plan D9).
      *
-     * @param list<array{alert: SearchAlert, dropped: list<array{kind: 'category'|'attribute'|'option'|'price'|'text', id: ?string}>}> $rows
+     * @param list<array{alert: SearchAlert, dropped: list<array{kind: 'category'|'attribute'|'option'|'price'|'text'|'near', id: ?string}>}> $rows
      *
      * @return list<array{id: string, description: string, query: array<string, mixed>, createdAt: \DateTimeImmutable, paused: ?string}>
      */
@@ -272,9 +272,9 @@ final class SearchAlertController extends AbstractController
      * The Paused marker's one line, from the handler's `dropped` (N-8) — null when in force. A
      * dropped category is the only reason shown (`droppedFrom()` reports it alone).
      *
-     * @param list<array{kind: 'category'|'attribute'|'option'|'price'|'text', id: ?string}> $dropped
-     * @param array<string, array{label: string, unit: ?string}>                             $attributes
-     * @param array<string, string>                                                          $options
+     * @param list<array{kind: 'category'|'attribute'|'option'|'price'|'text'|'near', id: ?string}> $dropped
+     * @param array<string, array{label: string, unit: ?string}>                                    $attributes
+     * @param array<string, string>                                                                 $options
      */
     private static function pausedReason(array $dropped, array $attributes, array $options): ?string
     {
@@ -290,6 +290,7 @@ final class SearchAlertController extends AbstractController
             'option' => $named($options[(string) $drop['id']] ?? null).' is no longer offered',
             'price' => 'prices in '.$drop['id'].' are no longer searchable',
             'text' => 'your search text can no longer be used',
+            'near' => 'the distance filter can no longer be used',
         }, $dropped);
 
         return 'Paused — '.implode('; ', $reasons);

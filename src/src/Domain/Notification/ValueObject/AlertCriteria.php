@@ -8,7 +8,7 @@ use App\Domain\Notification\Exception\InvalidAlertCriteria;
 
 /**
  * What a member asked to be told about: the browse URL's **surviving parameters** (ADR-0033 d.2) —
- * `category`, `f`, `r`, `price`, `q`, typed and canonical. No page (an alert has no page) and no kind
+ * `category`, `f`, `r`, `price`, `q`, `near`, typed and canonical. No page (an alert has no page) and no kind
  * (which attribute is a choice is Search's fact, not Notification's).
  *
  * ```
@@ -17,7 +17,12 @@ use App\Domain\Notification\Exception\InvalidAlertCriteria;
  * r:        { <attribute uuid>: { min?: "<int>", max?: "<int>" } }     sorted keys, min ≤ max
  * price:    ?{ currency: "<AAA>", min?: "<whole units>", max?: "…" }   min ≤ max
  * q:        ?string                                                     1–100 chars, no \p{Cc}, UTF-8
+ * near:     ?{ lat: "<-?d{1,3}.dd>", lng: "…", km: "<int>" }           all three or none (N-12)
  * ```
+ *
+ * `near` is **last** and absent when absent, so every criteria without it has the `toQuery()` — and
+ * the `key()` — it had before `near` existed (no `criteria_key` backfill). Shape only: whether the
+ * centre is in range or the radius allowed is Search's fact (a forged one makes the alert dormant).
  *
  * - **N-2 — well-formed and canonical, or refused.** Ids lower-cased, keys sorted, values sorted and
  *   de-duplicated, bounds in their shortest digit form, blank bounds absent, every scalar a string.
@@ -49,10 +54,15 @@ final readonly class AlertCriteria
     private const string PRICE_BOUND = '/^[0-9]{1,7}$/D';
     private const string CURRENCY = '/^[A-Z]{3}$/D';
 
+    /** N-12: Search's surviving centre is a grid point printed with two decimals; `km` is digits. */
+    private const string COORDINATE = '/^-?[0-9]{1,3}(?:\.[0-9]{1,2})?$/D';
+    private const string RADIUS = '/^[0-9]{1,4}$/D';
+
     /**
      * @param array<string, list<string>>                              $filters each with at least one value
      * @param array<string, array{min?: string, max?: string}>         $ranges  each with at least one bound
      * @param array{currency: string, min?: string, max?: string}|null $price
+     * @param array{lat: string, lng: string, km: string}|null         $near
      */
     private function __construct(
         private ?string $category,
@@ -60,6 +70,7 @@ final readonly class AlertCriteria
         private array $ranges,
         private ?array $price,
         private ?string $text,
+        private ?array $near,
     ) {
     }
 
@@ -75,10 +86,12 @@ final readonly class AlertCriteria
      * @param array<array-key, mixed> $f     attribute id => list of values (option ids, `yes`, `no`)
      * @param array<array-key, mixed> $r     attribute id => `{min?, max?}`; a blank (`''`/null) bound is absent
      * @param array<array-key, mixed> $price `{currency?, min?, max?}`; absent with no currency and no bound
+     * @param array<array-key, mixed> $near  `{lat, lng, km}`; absent when every part is absent or blank. No
+     *                                       default: a caller that forgets it would save a broader alert
      *
      * @throws InvalidAlertCriteria on anything malformed, and on empty criteria (N-2, N-3)
      */
-    public static function fromQuery(?string $category, array $f, array $r, array $price, ?string $q): self
+    public static function fromQuery(?string $category, array $f, array $r, array $price, ?string $q, array $near): self
     {
         if (null !== $category) {
             $category = self::id($category) ?? throw InvalidAlertCriteria::refused();
@@ -129,18 +142,20 @@ final readonly class AlertCriteria
             throw InvalidAlertCriteria::refused();
         }
 
-        if (null === $category && [] === $filters && [] === $ranges && null === $priceFilter && null === $q) {
+        $nearFilter = self::near($near);
+
+        if (null === $category && [] === $filters && [] === $ranges && null === $priceFilter && null === $q && null === $nearFilter) {
             throw InvalidAlertCriteria::refused();
         }
 
-        return new self($category, $filters, $ranges, $priceFilter, $q);
+        return new self($category, $filters, $ranges, $priceFilter, $q, $nearFilter);
     }
 
     /**
      * The canonical surviving parameters — what is stored, what `path('app_browse', …)` takes for
      * "View search", and what `key()` hashes. Absent parts are absent keys.
      *
-     * @return array{category?: string, f?: array<string, list<string>>, r?: array<string, array{min?: string, max?: string}>, price?: array{currency: string, min?: string, max?: string}, q?: string}
+     * @return array{category?: string, f?: array<string, list<string>>, r?: array<string, array{min?: string, max?: string}>, price?: array{currency: string, min?: string, max?: string}, q?: string, near?: array{lat: string, lng: string, km: string}}
      */
     public function toQuery(): array
     {
@@ -160,6 +175,10 @@ final readonly class AlertCriteria
         }
         if (null !== $this->text) {
             $query['q'] = $this->text;
+        }
+        // Last, and only when present: everything before it — and so every older key() — stays put.
+        if (null !== $this->near) {
+            $query['near'] = $this->near;
         }
 
         return $query;
@@ -193,13 +212,14 @@ final readonly class AlertCriteria
      * - an option Search dropped from a kept attribute is an `option` entry, its id the option's;
      *   a dropped `yes`/`no` is reported as its attribute;
      * - a price Search dropped or changed is one `price` entry, its id the currency;
-     * - text Search reshaped or dropped is one `text` entry, id null.
+     * - text Search reshaped or dropped is one `text` entry, id null;
+     * - a near filter Search dropped or changed is one `near` entry, id null.
      *
-     * Order: category, attributes and options in canonical (sorted id) order, price, text.
+     * Order: category, attributes and options in canonical (sorted id) order, price, text, near.
      *
      * @param array<array-key, mixed> $kept
      *
-     * @return list<array{kind: 'category'|'attribute'|'option'|'price'|'text', id: ?string}>
+     * @return list<array{kind: 'category'|'attribute'|'option'|'price'|'text'|'near', id: ?string}>
      */
     public function droppedFrom(array $kept): array
     {
@@ -245,6 +265,10 @@ final readonly class AlertCriteria
 
         if (null !== $this->text && ($kept['q'] ?? null) !== $this->text) {
             $dropped[] = ['kind' => 'text', 'id' => null];
+        }
+
+        if (null !== $this->near && self::keptNear($kept['near'] ?? null) !== $this->near) {
+            $dropped[] = ['kind' => 'near', 'id' => null];
         }
 
         return $dropped;
@@ -327,6 +351,21 @@ final readonly class AlertCriteria
         $bounds = self::bounds($raw, ['currency'], self::PRICE_BOUND);
 
         return null === $bounds ? null : ['currency' => $raw['currency'], ...$bounds];
+    }
+
+    /**
+     * `droppedFrom()`'s tolerant reading of a kept `near`, in the canonical form — null when absent or
+     * unreadable. Never throws.
+     *
+     * @return array{lat: string, lng: string, km: string}|null
+     */
+    private static function keptNear(mixed $raw): ?array
+    {
+        try {
+            return \is_array($raw) ? self::near($raw) : null;
+        } catch (InvalidAlertCriteria) {
+            return null;
+        }
     }
 
     /** An option id (lower-cased) or exactly `yes`/`no` — `YES`, `true`, `" yes"` are not values. */
@@ -426,6 +465,39 @@ final readonly class AlertCriteria
         }
 
         return ['currency' => $currency, ...$bounds];
+    }
+
+    /**
+     * N-12: absent when every part is absent or blank; otherwise exactly `lat`, `lng` and `km`, each
+     * present. `lat`/`lng` at most two decimals, printed `%.2F` (`59.3` → `59.30`, `-0.00` → `0.00`:
+     * exact, no rounding); `km` digits (an int from Search's surviving query too), shortest form.
+     * Anything else is refused — dropping it would mail about the whole map.
+     *
+     * @param array<array-key, mixed> $raw
+     *
+     * @return array{lat: string, lng: string, km: string}|null
+     */
+    private static function near(array $raw): ?array
+    {
+        if ([] !== array_diff(array_map('strval', array_keys($raw)), ['lat', 'lng', 'km'])) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        if ([] === array_filter($raw, static fn (mixed $v): bool => null !== $v && '' !== $v)) {
+            return null;
+        }
+
+        $coordinate = static fn (mixed $v): string => \is_string($v) && 1 === preg_match(self::COORDINATE, $v)
+            ? \sprintf('%.2F', (float) $v + 0.0)
+            : throw InvalidAlertCriteria::refused();
+        $km = $raw['km'] ?? null;
+        $km = \is_int($km) ? (string) $km : $km;
+
+        if (!\is_string($km) || 1 !== preg_match(self::RADIUS, $km)) {
+            throw InvalidAlertCriteria::refused();
+        }
+
+        return ['lat' => $coordinate($raw['lat'] ?? null), 'lng' => $coordinate($raw['lng'] ?? null), 'km' => (string) (int) $km];
     }
 
     /**

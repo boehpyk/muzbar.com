@@ -176,6 +176,7 @@ final class PausedAlertTest extends WebTestCase
             [],
             ['currency' => 'GBP'],
             null,
+            [],
         );
         $repository->save(SearchAlert::subscribe(SearchAlertId::fromString(Uuid::v7()->toRfc4122()), SubscriberId::fromString($this->ann->id()->toString()), $criteria, 0, false, new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
         $this->archiveOption($this->brand, 'Fender');

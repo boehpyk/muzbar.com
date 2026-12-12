@@ -21,6 +21,7 @@ final class AlertCriteriaTest extends TestCase
     private const string SQUIER = '018f5b2a-0000-7000-8000-0000000000f2';
     private const string STRINGS = '018f5b2a-0000-7000-8000-0000000000c1';
     private const string LEFTY = '018f5b2a-0000-7000-8000-0000000000d1';
+    private const array NEAR = ['lat' => '59.35', 'lng' => '18.05', 'km' => '25'];
 
     /** Q0: Basses · Brand: Fender · Strings 5–6 · price EUR ≤ 800 · q "jazz". */
     private function q0(): AlertCriteria
@@ -31,6 +32,7 @@ final class AlertCriteriaTest extends TestCase
             [self::STRINGS => ['min' => '5', 'max' => '6']],
             ['currency' => 'EUR', 'min' => null, 'max' => '800'],
             'jazz',
+            [],
         );
     }
 
@@ -55,7 +57,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testToQueryOmitsAbsentPartsAndBlankBounds(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '', 'max' => '6']], ['currency' => null, 'min' => null, 'max' => null], null);
+        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '', 'max' => '6']], ['currency' => null, 'min' => null, 'max' => null], null, []);
 
         self::assertSame(['r' => [self::STRINGS => ['max' => '6']]], $criteria->toQuery());
     }
@@ -87,6 +89,7 @@ final class AlertCriteriaTest extends TestCase
             [],
             [],
             null,
+            [],
         );
         $same = AlertCriteria::fromQuery(
             self::BASSES,
@@ -97,6 +100,7 @@ final class AlertCriteriaTest extends TestCase
             [],
             [],
             null,
+            [],
         );
 
         self::assertTrue($other->equals($same));
@@ -106,7 +110,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testValuesAreSortedAndDeduplicatedInTheCanonicalForm(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, [self::BRAND => [self::SQUIER, self::FENDER, self::SQUIER]], [], [], null);
+        $criteria = AlertCriteria::fromQuery(null, [self::BRAND => [self::SQUIER, self::FENDER, self::SQUIER]], [], [], null, []);
 
         self::assertSame([self::BRAND => [self::FENDER, self::SQUIER]], $criteria->toQuery()['f'] ?? null);
     }
@@ -116,7 +120,7 @@ final class AlertCriteriaTest extends TestCase
      */
     public static function oneThingChanged(): iterable
     {
-        $with = static fn (?string $category = self::BASSES, array $f = [self::BRAND => [self::FENDER]], array $r = [self::STRINGS => ['min' => '5', 'max' => '6']], array $price = ['currency' => 'EUR', 'max' => '800'], ?string $q = 'jazz'): AlertCriteria => AlertCriteria::fromQuery($category, $f, $r, $price, $q);
+        $with = static fn (?string $category = self::BASSES, array $f = [self::BRAND => [self::FENDER]], array $r = [self::STRINGS => ['min' => '5', 'max' => '6']], array $price = ['currency' => 'EUR', 'max' => '800'], ?string $q = 'jazz', array $near = []): AlertCriteria => AlertCriteria::fromQuery($category, $f, $r, $price, $q, $near);
 
         yield 'category' => [$with(category: '018f5b2a-0000-7000-8000-00000000ca02')];
         yield 'option id' => [$with(f: [self::BRAND => [self::SQUIER]])];
@@ -127,6 +131,7 @@ final class AlertCriteriaTest extends TestCase
         yield 'currency' => [$with(price: ['currency' => 'USD', 'max' => '800'])];
         yield 'price bound' => [$with(price: ['currency' => 'EUR', 'max' => '801'])];
         yield 'text' => [$with(q: 'blues')];
+        yield 'a near filter added' => [$with(near: self::NEAR)];
     }
 
     #[DataProvider('oneThingChanged')]
@@ -147,6 +152,7 @@ final class AlertCriteriaTest extends TestCase
             $query['r'] ?? [],
             $query['price'] ?? [],
             $query['q'] ?? null,
+            [],
         );
 
         self::assertTrue($x->equals($again));
@@ -155,7 +161,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testBoundsAreStoredInTheirShortestDigitFormAsStrings(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '007', 'max' => '0012']], ['currency' => 'EUR', 'min' => '0100'], null);
+        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '007', 'max' => '0012']], ['currency' => 'EUR', 'min' => '0100'], null, []);
 
         self::assertSame(['min' => '7', 'max' => '12'], $criteria->toQuery()['r'][self::STRINGS] ?? null);
         self::assertSame(['currency' => 'EUR', 'min' => '100'], $criteria->toQuery()['price'] ?? null);
@@ -163,14 +169,14 @@ final class AlertCriteriaTest extends TestCase
 
     public function testAnIntegerBoundFromSearchsSurvivingQueryIsAccepted(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => 5, 'max' => 6]], [], null);
+        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => 5, 'max' => 6]], [], null, []);
 
         self::assertSame(['min' => '5', 'max' => '6'], $criteria->toQuery()['r'][self::STRINGS] ?? null);
     }
 
     public function testTheOneAttributeMayHoldBothBoundsEqual(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '5', 'max' => '5']], [], null);
+        $criteria = AlertCriteria::fromQuery(null, [], [self::STRINGS => ['min' => '5', 'max' => '5']], [], null, []);
 
         self::assertSame(['min' => '5', 'max' => '5'], $criteria->toQuery()['r'][self::STRINGS] ?? null);
     }
@@ -237,7 +243,7 @@ final class AlertCriteriaTest extends TestCase
     {
         $this->expectException(InvalidAlertCriteria::class);
 
-        AlertCriteria::fromQuery($category, $f, $r, $price, $q);
+        AlertCriteria::fromQuery($category, $f, $r, $price, $q, []);
     }
 
     /**
@@ -271,13 +277,14 @@ final class AlertCriteriaTest extends TestCase
             $r,
             $price,
             $q ?? 'jazz',
+            [],
         );
     }
 
     public function testTheRefusalIsAFixedSentenceThatEchoesNoInput(): void
     {
         try {
-            AlertCriteria::fromQuery(null, [self::BRAND => ['secret-value-xyz']], [], [], 'secret-text-xyz');
+            AlertCriteria::fromQuery(null, [self::BRAND => ['secret-value-xyz']], [], [], 'secret-text-xyz', []);
             self::fail('Expected a refusal.');
         } catch (InvalidAlertCriteria $e) {
             self::assertStringNotContainsString('secret', $e->getMessage());
@@ -287,7 +294,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testTwentyAttributesAndFiftyValuesAreAccepted(): void
     {
-        $criteria = AlertCriteria::fromQuery(null, self::attributes(18) + [self::BRAND => self::values(50)], [self::STRINGS => ['min' => '1']], [], null);
+        $criteria = AlertCriteria::fromQuery(null, self::attributes(18) + [self::BRAND => self::values(50)], [self::STRINGS => ['min' => '1']], [], null, []);
 
         self::assertCount(19, $criteria->toQuery()['f'] ?? []);
         self::assertCount(50, $criteria->toQuery()['f'][self::BRAND] ?? []);
@@ -297,7 +304,7 @@ final class AlertCriteriaTest extends TestCase
     {
         $text = str_repeat('é', 100);
 
-        self::assertSame($text, AlertCriteria::fromQuery(null, [], [], [], $text)->toQuery()['q'] ?? null);
+        self::assertSame($text, AlertCriteria::fromQuery(null, [], [], [], $text, [])->toQuery()['q'] ?? null);
     }
 
     // ---------------------------------------------------------------- AC-4
@@ -332,7 +339,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testOnlyTheMissingOptionIsReportedWhenAnotherSurvives(): void
     {
-        $c = AlertCriteria::fromQuery(self::BASSES, [self::BRAND => [self::FENDER, self::SQUIER]], [], [], null);
+        $c = AlertCriteria::fromQuery(self::BASSES, [self::BRAND => [self::FENDER, self::SQUIER]], [], [], null, []);
 
         self::assertSame(
             [['kind' => 'option', 'id' => self::FENDER]],
@@ -387,7 +394,7 @@ final class AlertCriteriaTest extends TestCase
 
     public function testADroppedYesOrNoIsReportedAsItsAttribute(): void
     {
-        $c = AlertCriteria::fromQuery(self::BASSES, [self::LEFTY => ['yes']], [], [], null);
+        $c = AlertCriteria::fromQuery(self::BASSES, [self::LEFTY => ['yes']], [], [], null, []);
 
         self::assertSame(
             [['kind' => 'attribute', 'id' => self::LEFTY]],
@@ -403,6 +410,7 @@ final class AlertCriteriaTest extends TestCase
             [self::STRINGS => ['min' => '5']],
             ['currency' => 'GBP'],
             'jazz',
+            [],
         );
 
         // Canonical attribute order is by id: BRAND (…b1) < STRINGS (…c1) < LEFTY (…d1).
@@ -467,5 +475,124 @@ final class AlertCriteriaTest extends TestCase
         }
 
         return $values;
+    }
+
+    // ---------------------------------------------------------------- search-near AC-17/AC-18 (N-12)
+
+    public function testANearFilterRoundTripsThroughToQueryLast(): void
+    {
+        $criteria = AlertCriteria::fromQuery(self::BASSES, [], [], [], 'jazz', self::NEAR);
+
+        self::assertSame(['category' => self::BASSES, 'q' => 'jazz', 'near' => self::NEAR], $criteria->toQuery());
+        self::assertSame(['category', 'q', 'near'], array_keys($criteria->toQuery()), 'near comes after q');
+
+        $again = AlertCriteria::fromQuery(self::BASSES, [], [], [], 'jazz', $criteria->toQuery()['near']);
+        self::assertTrue($again->equals($criteria));
+        self::assertSame($criteria->key(), $again->key());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, array{lat: string, lng: string, km: string}}>
+     */
+    public static function canonicalNear(): iterable
+    {
+        yield 'one decimal is printed with two' => [['lat' => '59.3', 'lng' => '18', 'km' => '25'], ['lat' => '59.30', 'lng' => '18.00', 'km' => '25']];
+        yield 'negative zero is zero' => [['lat' => '-0.00', 'lng' => '-0', 'km' => '10'], ['lat' => '0.00', 'lng' => '0.00', 'km' => '10']];
+        yield 'leading zeros on km' => [['lat' => '1.05', 'lng' => '-2.10', 'km' => '025'], ['lat' => '1.05', 'lng' => '-2.10', 'km' => '25']];
+        yield 'an int km from Search' => [['lat' => '59.35', 'lng' => '18.05', 'km' => 250], ['lat' => '59.35', 'lng' => '18.05', 'km' => '250']];
+        yield 'keys in another order' => [['km' => '50', 'lng' => '18.05', 'lat' => '59.35'], ['lat' => '59.35', 'lng' => '18.05', 'km' => '50']];
+    }
+
+    /**
+     * @param array<string, mixed>                        $near
+     * @param array{lat: string, lng: string, km: string} $canonical
+     */
+    #[DataProvider('canonicalNear')]
+    public function testANearFilterIsStoredInItsCanonicalForm(array $near, array $canonical): void
+    {
+        self::assertSame($canonical, AlertCriteria::fromQuery(null, [], [], [], null, $near)->toQuery()['near'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{array<array-key, mixed>}>
+     */
+    public static function refusedNear(): iterable
+    {
+        foreach (['lat', 'lng', 'km'] as $part) {
+            $missing = self::NEAR;
+            unset($missing[$part]);
+            yield "{$part} missing" => [$missing];
+            yield "{$part} blank" => [[$part => ''] + self::NEAR];
+            yield "{$part} null" => [[$part => null] + self::NEAR];
+        }
+
+        yield 'an extra key' => [self::NEAR + ['radius' => '25']];
+        yield 'an extra blank key alone' => [['radius' => '']];
+        yield 'three decimals' => [['lat' => '59.333'] + self::NEAR];
+        yield 'an exponent' => [['lat' => '1e1'] + self::NEAR];
+        yield 'a plus sign' => [['lng' => '+18.05'] + self::NEAR];
+        yield 'a trailing newline' => [['lng' => '18.05
+'] + self::NEAR];
+        yield 'a float coordinate' => [['lat' => 59.35] + self::NEAR];
+        yield 'km x' => [['km' => 'x'] + self::NEAR];
+        yield 'km 25.0' => [['km' => '25.0'] + self::NEAR];
+        yield 'km negative' => [['km' => '-25'] + self::NEAR];
+        yield 'km an array' => [['km' => ['25']] + self::NEAR];
+        yield 'a list instead of a map' => [['59.35', '18.05', '25']];
+    }
+
+    /**
+     * @param array<array-key, mixed> $near
+     */
+    #[DataProvider('refusedNear')]
+    public function testAMalformedNearFilterIsRefusedNeverDropped(array $near): void
+    {
+        $this->expectException(InvalidAlertCriteria::class);
+
+        AlertCriteria::fromQuery(self::BASSES, [], [], [], 'jazz', $near);
+    }
+
+    public function testANearFilterWithEveryPartAbsentOrBlankIsAbsent(): void
+    {
+        foreach ([[], ['lat' => '', 'lng' => '', 'km' => ''], ['lat' => null, 'lng' => null, 'km' => null]] as $near) {
+            self::assertArrayNotHasKey('near', AlertCriteria::fromQuery(null, [], [], [], 'jazz', $near)->toQuery());
+        }
+    }
+
+    public function testANearFilterAloneIsACriterion(): void
+    {
+        self::assertSame(['near' => self::NEAR], AlertCriteria::fromQuery(null, [], [], [], null, self::NEAR)->toQuery());
+    }
+
+    public function testCriteriaWithoutNearKeepTheirStoredFormAndKey(): void
+    {
+        self::assertArrayNotHasKey('near', $this->q0()->toQuery());
+        self::assertSame($this->q0Query(), $this->q0()->toQuery());
+        // A pre-search-near row's stored jsonb, hydrated as AlertCriteriaType does (no `near` key → []).
+        $hydrated = AlertCriteria::fromQuery(
+            self::BASSES,
+            [self::BRAND => [self::FENDER]],
+            [self::STRINGS => ['min' => '5', 'max' => '6']],
+            ['currency' => 'EUR', 'max' => '800'],
+            'jazz',
+            [],
+        );
+        self::assertSame('ffc9783428081e21a7f77bb5a099d24e13aecbe77210ffbf235a166a766e5670', $hydrated->key());
+    }
+
+    public function testANearFilterSearchKeptIsNotDropped(): void
+    {
+        $criteria = AlertCriteria::fromQuery(null, [], [], [], 'jazz', self::NEAR);
+
+        self::assertSame([], $criteria->droppedFrom(['q' => 'jazz', 'near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => 25]]));
+    }
+
+    public function testANearFilterSearchDroppedIsReportedLastWithNoId(): void
+    {
+        $criteria = AlertCriteria::fromQuery(null, [], [], [], 'jazz', ['km' => '7'] + self::NEAR);
+
+        self::assertSame([['kind' => 'text', 'id' => null], ['kind' => 'near', 'id' => null]], $criteria->droppedFrom([]));
+        self::assertSame([['kind' => 'near', 'id' => null]], $criteria->droppedFrom(['q' => 'jazz']));
+        self::assertSame([['kind' => 'near', 'id' => null]], $criteria->droppedFrom(['q' => 'jazz', 'near' => 'x']), 'unreadable kept near never throws');
     }
 }

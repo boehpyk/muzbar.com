@@ -41,13 +41,14 @@ final class AlertCriteriaType extends JsonbType
         $f = $decoded['f'] ?? [];
         $r = $decoded['r'] ?? [];
         $price = $decoded['price'] ?? [];
+        $near = $decoded['near'] ?? []; // absent on every row stored before search-near
 
-        if ((null !== $category && !\is_string($category)) || (null !== $q && !\is_string($q)) || !\is_array($f) || !\is_array($r) || !\is_array($price)) {
+        if ((null !== $category && !\is_string($category)) || (null !== $q && !\is_string($q)) || !\is_array($f) || !\is_array($r) || !\is_array($price) || !\is_array($near)) {
             throw ValueNotConvertible::new('(criteria)', self::NAME, 'unexpected shape.');
         }
 
         try {
-            return AlertCriteria::fromQuery($category, $f, $r, $price, $q);
+            return AlertCriteria::fromQuery($category, $f, $r, $price, $q, $near);
         } catch (InvalidAlertCriteria $e) {
             throw ValueNotConvertible::new('(criteria)', self::NAME, $e->getMessage(), $e);
         }

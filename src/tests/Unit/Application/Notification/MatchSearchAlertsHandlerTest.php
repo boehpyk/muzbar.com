@@ -52,7 +52,7 @@ final class MatchSearchAlertsHandlerTest extends TestCase
         return SearchAlert::subscribe(
             SearchAlertId::fromString('018f5b2a-0000-7000-8000-00000000e'.str_pad($n, 3, '0', \STR_PAD_LEFT)),
             SubscriberId::fromString($subscriber),
-            AlertCriteria::fromQuery(null, [], [], [], 'jazz'.$n),
+            AlertCriteria::fromQuery(null, [], [], [], 'jazz'.$n, []),
             0,
             false,
             new \DateTimeImmutable('2026-12-03 10:00:00', new \DateTimeZone('UTC')),

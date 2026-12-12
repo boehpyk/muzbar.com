@@ -28,7 +28,7 @@ final readonly class ListSearchAlertsHandler
     }
 
     /**
-     * @return list<array{alert: SearchAlert, dropped: list<array{kind: 'category'|'attribute'|'option'|'price'|'text', id: ?string}>}>
+     * @return list<array{alert: SearchAlert, dropped: list<array{kind: 'category'|'attribute'|'option'|'price'|'text'|'near', id: ?string}>}>
      *
      * @throws \App\Domain\Notification\Exception\InvalidSubscriberId
      */

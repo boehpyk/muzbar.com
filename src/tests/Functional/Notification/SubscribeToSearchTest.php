@@ -494,7 +494,7 @@ final class SubscribeToSearchTest extends WebTestCase
     }
 
     /**
-     * @return array{string, array<mixed>, array<mixed>, array<mixed>, string}
+     * @return array{string, array<mixed>, array<mixed>, array<mixed>, string, array<mixed>}
      */
     private function q0Arguments(): array
     {
@@ -505,6 +505,6 @@ final class SubscribeToSearchTest extends WebTestCase
         self::assertIsArray($q0['price']);
         self::assertIsString($q0['q']);
 
-        return [$q0['category'], $q0['f'], $q0['r'], $q0['price'], $q0['q']];
+        return [$q0['category'], $q0['f'], $q0['r'], $q0['price'], $q0['q'], []];
     }
 }
