@@ -44,7 +44,18 @@
 ## Tests (qa) / proof
 - [x] T12: Mutation pass (a)–(t) — each run, each killed by the named test (AC-26); local B10 run
   (iteration only); `make test` twice in a row (Redis state).
-- [ ] T13: Hand-check AC-27 (1)–(5) in Chromium; record in the PR.
+- [x] T13: Hand-check AC-27 (1)–(5) in Chromium; record in the PR.
+  *2026-12-12, Playwright Chromium against the dev stack:* (1) geolocation granted at
+  59.334567, 18.071234 → inputs `59.35` / `18.05`, **one** `/browse` request carrying only the snapped
+  values, address bar `near[lat]=59.35&near[lng]=18.05&near[km]=25` ✔ (2) a PERMISSION_DENIED from the
+  API (headless cannot click "Block") → status "Your location is not available. Enter coordinates
+  instead.", inputs empty, no request ✔ (3) JS off → **first run FAILED: the `hidden` button was
+  visible** (`button { display: inline-flex }` beat the UA's `[hidden]`); fixed globally in
+  `_base.scss` (`[hidden] { display: none !important; }`, pinned by `PublicLayoutTest`, mutation
+  bites); re-run: button hidden, typing + "Apply filters" → `data-search-url` snapped, 50 selected ✔
+  (4) typing both coordinates sends nothing; changing the radius → one debounced request ✔ (5) signed
+  in, a 0-result near page → subscribe → `/alerts`: "Within 50 km of 40.35, -30.05 · “zzzneartest”",
+  not paused ✔. No console errors.
 
 ## Docs
 - [x] T14: ADR-0040 (`/adr`) + amendments to ADR-0023, 0026, 0028, 0033, 0039; CLAUDE.md status block +
