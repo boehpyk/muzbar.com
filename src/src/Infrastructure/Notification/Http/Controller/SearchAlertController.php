@@ -100,7 +100,7 @@ final class SearchAlertController extends AbstractController
             }
             // Parsed here once, before the limiter, so a refused search costs no token; the handler
             // parses again — parsing is pure. Refuses, never drops: see the class docblock.
-            AlertCriteria::fromQuery($params->category, $params->filters, $params->ranges, $params->price, $params->text, []);
+            AlertCriteria::fromQuery($params->category, $params->filters, $params->ranges, $params->price, $params->text, $params->near);
         } catch (InvalidAlertCriteria) {
             return $this->listPage($user, Response::HTTP_UNPROCESSABLE_ENTITY, self::REFUSED);
         }
@@ -110,7 +110,7 @@ final class SearchAlertController extends AbstractController
         }
 
         try {
-            $subscribeToSearch(new SubscribeToSearch($user->id(), $params->category, $params->filters, $params->ranges, $params->price, $params->text, []));
+            $subscribeToSearch(new SubscribeToSearch($user->id(), $params->category, $params->filters, $params->ranges, $params->price, $params->text, $params->near));
             $this->addFlash('success', self::SUBSCRIBED);
         } catch (SearchAlertAlreadyExists) {
             $this->addFlash('success', self::ALREADY);

@@ -69,7 +69,7 @@ final class BrowseController extends AbstractController
                 $params->ranges,
                 $params->price,
                 $params->text,
-                [],
+                $params->near,
                 $params->page,
             ));
         } catch (UnknownCategory) {
