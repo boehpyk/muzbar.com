@@ -804,13 +804,13 @@ $K6 -e BENCH_MODE=service --summary-export /bench/out/service.json /bench/search
 **4. Explain pass** — `auto_explain` on `muzbar_bench` only, plans into the postgres log:
 
 ```bash
-docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres' <<'SQL'
-ALTER DATABASE muzbar_bench SET session_preload_libraries = 'auto_explain';
-ALTER DATABASE muzbar_bench SET auto_explain.log_min_duration = 0;
-ALTER DATABASE muzbar_bench SET auto_explain.log_analyze = on;
-ALTER DATABASE muzbar_bench SET auto_explain.log_buffers = on;
-ALTER DATABASE muzbar_bench SET auto_explain.log_format = 'json';
-SQL
+printf '%s\n' \
+  "ALTER DATABASE muzbar_bench SET session_preload_libraries = 'auto_explain';" \
+  "ALTER DATABASE muzbar_bench SET auto_explain.log_min_duration = 0;" \
+  "ALTER DATABASE muzbar_bench SET auto_explain.log_analyze = on;" \
+  "ALTER DATABASE muzbar_bench SET auto_explain.log_buffers = on;" \
+  "ALTER DATABASE muzbar_bench SET auto_explain.log_format = 'json';" \
+| docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres'   # no heredoc: a pasted one can hang at `>`
 SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 $K6 -e BENCH_MODE=explain /bench/search.js
 docker compose logs --no-log-prefix --since "$SINCE" postgres > bench/out/plans.log
@@ -918,6 +918,16 @@ Results log (one row per run; the box decides, local rows are marked as such):
 | | | | | | B7 | 144 / 172 | 133 / **152** / 164 (n = 301) | 10 | 0 | trigram leg matches 2 097–2 353 rows (1 091–1 233 on 11-25): the text table doubled | PASS | |
 | | | | | | B8 | 88 / 111 | 77 / 95 / 113 (n = 300) | 10 | 0 | | PASS | |
 | | | | | | B9 | 1 792 / 1 914 | 26 900 / 30 646 / 30 690 (n = 25; 273 arrivals dropped) | | 0 | | reported | |
+| 2026-12-12 | **box** (verdict — `search-near` AC-24) | `1956b3e` (production, `main`; code = `7ec2f14`) | 4 vCPU (pre-check output not logged); 1-min load 0.16 before load, 3.19 after | **10 000 live + 10 000 expired** (+1 000 draft, 500 withdrawn; `--seed=1`; seed 386 s) | B1 | 46 / 50 ms | 45 / 53 / 80 ms (n = 300) | 10 arriving | 0 | slowest 84.3 ms (not attributed per scenario) | **PASS** | none |
+| | | | | | B2 | 76 / 89 | 74 / 89 / 103 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B3 | 65 / 81 | 64 / 79 / 99 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B4 | 80 / 99 | 76 / 96 / 108 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B5 | 66 / 73 | 63 / 73 / 89 (n = 300) | 10 | 0 | | PASS | |
+| | | | | | B6 | 64 / 71 | 64 / 70 / 86 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B7 | 69 / 133 | 71 / **133** / 164 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B8 | 74 / 85 | 72 / 84 / 93 (n = 301) | 10 | 0 | | PASS | |
+| | | | | | B9 | 1 660 / 1 700 | 25 730 / 29 140 / 29 460 (n = 33; 266 arrivals dropped) | | 0 | | reported | |
+| | | | | | **B10** | 50 / 79 | 51 / **80** / 91 (n = 301) | 10 | 0 | Seq Scan `listing_listing`, all 21 500 rows: 25 km keeps 674 (20 826 removed), **250 km 3 177** (18 323), root + 50 km 1 767 (19 733) then hash-joined to the subtree | **PASS** | none |
 
 Local iteration (2026-12-12) — `search-near` T12, **not a verdict** (dev box, 11 cores, prod kernel
 without debug under `php -S`, one client): 5 000 live + 5 000 expired (+500 draft, 250 withdrawn;
@@ -925,6 +935,23 @@ without debug under `php -S`, one client): 5 000 live + 5 000 expired (+500 draf
 B10 near 25 km 67 ms (328 listings), **250 km 72 ms** (1 570), root + 50 km 95 ms (311). The 250 km
 count is a **seq scan over all 10 750 rows, 9 180 removed by filter, 6.4 ms execution** — no index
 needed at this size. The box run (AC-24) is the verdict.
+
+Box findings (2026-12-12) — `search-near` AC-24, B10 on the box:
+
+- **PASS.** `exit=0`; every B1–B8 and B10 load p95 is 53–133 ms against 200 ms, 0 failed, 100 %
+  checks, **0 dropped arrivals**, 300–301 samples per gating window. Cleaned up: `pg_database` lists
+  `postgres`, `muzbar`, `template1`, `template0` only.
+- **B10 p95 80 ms.** The near clause is a **seq scan over the whole 21 500-row `listing_listing`**
+  (expired rows included), as ADR-0040 D10 expected — recorded, not fixed (ADR-0026 d.3). The 250 km
+  URL, the watch item, keeps 3 177 rows and is not the slow one. The latitude-band `ponytail:` stays
+  unbuilt.
+- **B1–B8 are 8–19 ms faster than 2026-12-06** (B7 152 → 133) on the same seed and volume, with the
+  near clause now in the fragment (absent from these URLs). Run-to-run variance on a shared box; read
+  it as "no regression", not as a gain.
+- B9 unchanged in kind: 33 answered, 266 arrivals dropped, p95 29.1 s.
+- **The explain pass's `ALTER DATABASE` heredoc hung at a `>` prompt** when pasted through
+  `sudo -i -u muzbar-deploy` (the closing `SQL` line did not arrive alone). The runbook now pipes the
+  statements with `printf`.
 
 Box findings (2026-12-06) — `phase2-gate`, the final query with a year of expired history:
 
