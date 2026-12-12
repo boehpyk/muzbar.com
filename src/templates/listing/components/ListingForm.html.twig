@@ -32,6 +32,22 @@
                 {% endfor %}
             </fieldset>
         {% endif %}
+        {# listing-location (L-34/L-35): the pin picker, outside the Details fieldset so its dimming
+           under `aria-busy` never covers it. The inputs are the form's state (the picker announces a
+           map write as `change`, so Live's model sees it); `data-live-ignore` keeps a morph from
+           re-applying `hidden` or stripping Leaflet's DOM (ADR-0039 D8). Start view copied from the
+           place form (Q5). #}
+        <fieldset class="listing-form-location" data-controller="pin-picker"
+                  data-pin-picker-default-value="{{ {lat: 59.3293, lng: 18.0686, zoom: 11}|json_encode }}">
+            <legend>Location (optional)</legend>
+            <p class="listing-form-help">Where buyers can meet you. Your pin is rounded to about 5 km before it is saved, and buyers see only that area, never the pin.</p>
+            {{ form_row(form.latitude) }}
+            {{ form_row(form.longitude) }}
+            <div class="pin-picker" data-pin-picker-target="map" data-live-ignore hidden>
+                <p class="listing-form-help">Or click the map, or drag the pin, to fill in the two numbers above.</p>
+                <div class="pin-picker-map"></div>
+            </div>
+        </fieldset>
         {% for button in buttons|filter(b => b.action is not defined or b.action != 'publish' or listingId is not null or details_for != '') %}
             <button type="submit"{% if button.action is defined %} name="action" value="{{ button.action }}"{% endif %}>{{ button.label }}</button>
         {% endfor %}

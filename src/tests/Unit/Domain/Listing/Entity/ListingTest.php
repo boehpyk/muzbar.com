@@ -26,6 +26,7 @@ use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
 use App\Domain\Listing\ValueObject\ListingTitle;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Event\RecordsEvents;
@@ -49,7 +50,7 @@ final class ListingTest extends TestCase
     private const string FENDER = '018f5b2a-0000-7000-8000-00000000b003';
     private const string GIBSON = '018f5b2a-0000-7000-8000-00000000b004';
 
-    private function draftOnElectric(): Listing
+    private function draftOnElectric(?Location $location = null): Listing
     {
         return Listing::draft(
             ListingId::fromString('018f5b2a-0000-7000-8000-000000000001'),
@@ -61,6 +62,7 @@ final class ListingTest extends TestCase
             Price::fromMinorUnits(123450, Currency::EUR),
             AttributeSchema::none(),
             AttributeInput::fromArray([]),
+            $location,
         );
     }
 
@@ -106,6 +108,7 @@ final class ListingTest extends TestCase
             Price::fromMinorUnits(100, Currency::EUR),
             AttributeSchema::none(),
             AttributeInput::fromArray([]),
+            null,
         );
     }
 
@@ -134,6 +137,7 @@ final class ListingTest extends TestCase
             ListingDescription::fromString('Changed'),
             Price::fromMinorUnits(999, Currency::SEK),
             AttributeInput::fromArray([]),
+            null,
         );
     }
 
@@ -218,7 +222,7 @@ final class ListingTest extends TestCase
     /**
      * @param array<string, string> $input
      */
-    private function reviseWith(Listing $listing, string $by, string $category, CategoryStatus $status, AttributeSchema $schema, array $input, string $title = 'Changed title', string $description = 'Changed', int $minorUnits = 999): void
+    private function reviseWith(Listing $listing, string $by, string $category, CategoryStatus $status, AttributeSchema $schema, array $input, string $title = 'Changed title', string $description = 'Changed', int $minorUnits = 999, ?Location $location = null): void
     {
         $listing->revise(
             SellerId::fromString($by),
@@ -229,6 +233,7 @@ final class ListingTest extends TestCase
             ListingDescription::fromString($description),
             Price::fromMinorUnits($minorUnits, Currency::SEK),
             AttributeInput::fromArray($input),
+            $location,
         );
     }
 
@@ -268,6 +273,7 @@ final class ListingTest extends TestCase
             Price::fromMinorUnits(123450, Currency::EUR),
             $schema,
             AttributeInput::fromArray($input),
+            null,
         );
     }
 
@@ -940,6 +946,91 @@ final class ListingTest extends TestCase
         return $values;
     }
 
+    private static function stockholm(): Location
+    {
+        return Location::fromInput('59.334567', '18.071234');
+    }
+
+    private static function gothenburg(): Location
+    {
+        return Location::fromInput('57.699124', '11.947380');
+    }
+
+    /** @return array{float, float}|null */
+    private static function where(Listing $listing): ?array
+    {
+        $location = $listing->location();
+
+        return null === $location ? null : [$location->latitude(), $location->longitude()];
+    }
+
+    /** listing-location AC-6. */
+    public function testDraftingWithALocationStoresTheSnappedAreaAndWithNullStoresNone(): void
+    {
+        self::assertSame([59.35, 18.05], self::where($this->draftOnElectric(self::stockholm())));
+        self::assertNull($this->draftOnElectric()->location());
+    }
+
+    /** listing-location AC-6: a revise replaces the location and `null` clears it, in every status. */
+    public function testReviseReplacesAndClearsTheLocationOnADraftAPublishedAndAWithdrawnListing(): void
+    {
+        $complete = [self::CONDITION => self::USED, self::BRAND => self::FENDER];
+
+        foreach (['draft' => $this->completeDraft(), 'published' => $this->publishedD(), 'withdrawn' => $this->withdrawnD()] as $name => $listing) {
+            $this->reviseWith($listing, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), $complete, location: self::stockholm());
+            self::assertSame([59.35, 18.05], self::where($listing), $name.': set');
+
+            $this->reviseWith($listing, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), $complete, location: self::gothenburg());
+            self::assertSame([57.7, 11.95], self::where($listing), $name.': replaced');
+
+            $this->reviseWith($listing, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), $complete);
+            self::assertNull($listing->location(), $name.': cleared');
+        }
+    }
+
+    /** listing-location AC-7: L-6, L-15, L-9 and L-13 refusals leave the stored location as it was. */
+    public function testARefusedReviseLeavesTheLocationUnchanged(): void
+    {
+        $complete = [self::CONDITION => self::USED, self::BRAND => self::FENDER];
+        $refusals = [
+            'L-6 another seller' => fn (Listing $l) => $this->reviseWith($l, self::BOB, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), $complete, location: self::gothenburg()),
+            'L-15 re-file while published' => fn (Listing $l) => $this->reviseWith($l, self::ANN, self::BASS, CategoryStatus::Leaf, $this->requiredBassSchema(), [self::CONDITION => self::USED], location: self::gothenburg()),
+            'L-9 invalid value' => fn (Listing $l) => $this->reviseWith($l, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), [self::CONDITION => 'not-an-option', self::BRAND => self::FENDER], location: self::gothenburg()),
+            'L-13 required cleared' => fn (Listing $l) => $this->reviseWith($l, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), [self::CONDITION => self::USED, self::BRAND => ''], location: self::gothenburg()),
+        ];
+
+        foreach ($refusals as $name => $refusal) {
+            $listing = $this->publishedD();
+            $this->reviseWith($listing, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), $complete, location: self::stockholm());
+
+            try {
+                $refusal($listing);
+                self::fail($name.' was not refused.');
+            } catch (\DomainException) {
+                self::assertSame([59.35, 18.05], self::where($listing), $name);
+            }
+        }
+    }
+
+    /** listing-location AC-8: no lifecycle rule reads the location, and none changes it. */
+    public function testPublishAndRenewNeitherRequireNorChangeTheLocation(): void
+    {
+        $without = $this->completeDraft();
+        $without->publish(SellerId::fromString(self::ANN), CategoryStatus::Leaf, $this->requiredElectricSchema(), $this->at());
+        $without->renew(SellerId::fromString(self::ANN), CategoryStatus::Leaf, $this->requiredElectricSchema(), $this->at(60));
+        self::assertSame(ListingStatus::Published, $without->status());
+        self::assertNull($without->location());
+
+        $with = $this->draftOnElectric(self::stockholm());
+        $this->reviseWith($with, self::ANN, self::ELECTRIC, CategoryStatus::Leaf, $this->requiredElectricSchema(), [self::CONDITION => self::USED, self::BRAND => self::FENDER], location: self::stockholm());
+        $with->publish(SellerId::fromString(self::ANN), CategoryStatus::Leaf, $this->requiredElectricSchema(), $this->at());
+        self::assertSame([59.35, 18.05], self::where($with));
+        $with->renew(SellerId::fromString(self::ANN), CategoryStatus::Leaf, $this->requiredElectricSchema(), $this->at(60));
+        self::assertSame([59.35, 18.05], self::where($with));
+        $with->withdraw(SellerId::fromString(self::ANN));
+        self::assertSame([59.35, 18.05], self::where($with));
+    }
+
     public function testListingRecordsDomainEvents(): void
     {
         // Inverted on purpose by listing-publish (AC-6): `publish()` records `ListingPublished`.
@@ -955,7 +1046,7 @@ final class ListingTest extends TestCase
         sort($methods);
 
         self::assertSame(
-            ['attributeValues', 'categoryId', 'description', 'draft', 'enquire', 'expiresAt', 'id', 'isLiveAt', 'isSoldBy', 'price', 'publish', 'publishedAt', 'releaseEvents', 'remindToRenew', 'renew', 'renewalRemindedFor', 'renewalReminderDueBy', 'revise', 'sellerId', 'status', 'title', 'withdraw'],
+            ['attributeValues', 'categoryId', 'description', 'draft', 'enquire', 'expiresAt', 'id', 'isLiveAt', 'isSoldBy', 'location', 'price', 'publish', 'publishedAt', 'releaseEvents', 'remindToRenew', 'renew', 'renewalRemindedFor', 'renewalReminderDueBy', 'revise', 'sellerId', 'status', 'title', 'withdraw'],
             $methods,
         );
     }

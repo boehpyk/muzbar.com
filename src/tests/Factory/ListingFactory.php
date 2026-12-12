@@ -21,6 +21,7 @@ use App\Domain\Listing\ValueObject\Currency;
 use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingTitle;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Infrastructure\Listing\Persistence\Doctrine\DoctrineListingRepository;
@@ -110,8 +111,10 @@ final class ListingFactory extends PersistentObjectFactory
             $description = $attributes['description'];
             /** @var Price $price */
             $price = $attributes['price'];
+            /** @var ?Location $location */
+            $location = $attributes['location'] ?? null;
 
-            return Listing::draft($id, $sellerId, $categoryId, CategoryStatus::Leaf, $title, $description, $price, AttributeSchema::none(), AttributeInput::fromArray([]));
+            return Listing::draft($id, $sellerId, $categoryId, CategoryStatus::Leaf, $title, $description, $price, AttributeSchema::none(), AttributeInput::fromArray([]), $location);
         })->afterPersist(static function (Listing $listing, array $attributes): void {
             $manager = self::entityManager();
 
@@ -133,6 +136,7 @@ final class ListingFactory extends PersistentObjectFactory
                     $listing->description(),
                     $listing->price(),
                     AttributeInput::fromArray($values),
+                    $listing->location(),
                 );
 
                 (new DoctrineListingRepository($manager))->save($listing);
@@ -180,6 +184,12 @@ final class ListingFactory extends PersistentObjectFactory
     public function withValues(array $values): static
     {
         return $this->with(['values' => $values]);
+    }
+
+    /** Gives the listing a location from the pin a seller would type; snapped by `Location` (L-34). Default: none. */
+    public function locatedAt(string $latitude, string $longitude): static
+    {
+        return $this->with(['location' => Location::fromInput($latitude, $longitude)]);
     }
 
     private static function entityManager(): EntityManagerInterface

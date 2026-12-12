@@ -25,6 +25,8 @@ use App\Domain\Directory\Exception\InvalidGeoPoint;
  * Mapped as a readonly `<embeddable>` over two `double precision` columns (ADR-0007's 2026-11-17
  * amendment). **Never nullable**: Doctrine hydrates a null embeddable as an object of nulls, a
  * `TypeError` on these typed properties.
+ *
+ * Twin: Listing's `Location` copies this input grammar (never imports it, ADR-0019 d.1) and snaps to a grid.
  */
 final readonly class GeoPoint
 {

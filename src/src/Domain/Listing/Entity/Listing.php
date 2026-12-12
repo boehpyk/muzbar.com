@@ -24,6 +24,7 @@ use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
 use App\Domain\Listing\ValueObject\ListingTitle;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Event\RecordsEvents;
@@ -77,6 +78,14 @@ use App\Domain\Shared\Event\RecordsEvents;
  * and `save()` deletes and re-inserts every attribute value from the loaded copy, so a `save()`
  * here would silently revert a seller's Details edit committed in between.
  *
+ * THE LOCATION CONTRACT (L-34, L-35, ADR-0039). A listing's location is an **area, never a pin**
+ * (L-34): `Location` snaps the seller's pin to its grid in its only input constructor, so this object
+ * cannot hold the precise point — nothing here re-snaps or checks it. It is **optional and whole**
+ * (L-35): none, or both coordinates; `draft()` and `revise()` take it as a required `?Location` and a
+ * revise **replaces** it like every other field, so `null` clears it (blank = clear). No lifecycle
+ * rule reads it — `publish()`, `renew()`, `withdraw()`, `enquire()`, `remindToRenew()` neither require
+ * nor change it, and `ListingPublished` does not carry it.
+ *
  * Events: `publish()` records `ListingPublished` (not on a no-op); nothing else records. The handler
  * releases them inside `Categories::holdSteady()` and dispatches after it returns — after commit,
  * not merely after `save()` (ADR-0008 amendment, plan D5).
@@ -88,6 +97,11 @@ use App\Domain\Shared\Event\RecordsEvents;
  * typed table for Phase 2's facets, so the repository writes them and a `postLoad` listener sets
  * them (decision 2). A load path that skipped the listener leaves the property uninitialised and
  * the first read throws — loud, never a silent empty set.
+ *
+ * The location is two nullable floats, not a `?Location` property (ADR-0039, plan D5): Doctrine
+ * cannot hydrate a null embeddable (it builds an object of nulls). Both null or both set — kept by
+ * the only writer, `assignLocation()` — and read only through `location()`. They are declared with a
+ * `null` default, outside the constructor, so a hydrated object always has them initialised.
  */
 final class Listing
 {
@@ -101,6 +115,10 @@ final class Listing
      * Must stay below `LIFETIME_DAYS`, or a fresh publish would be due at once.
      */
     public const int RENEWAL_REMINDER_DAYS = 3;
+
+    private ?float $locationLatitude = null;
+
+    private ?float $locationLongitude = null;
 
     private function __construct(
         private ListingId $id,
@@ -124,7 +142,7 @@ final class Listing
      * with no details. No L-10 (there is no earlier category to drop from), no L-17 (nothing is
      * stored yet) and no L-13 (a draft never checks `required` — L-11).
      *
-     * Order: L-2 → L-9 → assign.
+     * Order: L-2 → L-9 → assign (the location last, L-35).
      *
      * @throws UnknownCategory
      * @throws CategoryIsNotALeaf
@@ -140,10 +158,14 @@ final class Listing
         Price $price,
         AttributeSchema $schema,
         AttributeInput $input,
+        ?Location $location,
     ): self {
         self::assertFileableUnder($categoryId, $categoryStatus);
 
-        return new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null, null);
+        $listing = new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null, null);
+        $listing->assignLocation($location);
+
+        return $listing;
     }
 
     /**
@@ -152,7 +174,7 @@ final class Listing
      *
      * Order: L-6 (the seller) → L-15, only when the category changes → L-2, only when the category
      * changes → L-10, only when the category changes → L-9 → L-17, only when the category is kept →
-     * L-13, only while published → assign. Keeping the current category skips L-2 — the
+     * L-13, only while published → assign, the location included (L-35: `null` clears it). Keeping the current category skips L-2 — the
      * `Category::moveUnder()`-to-current-parent shape — so a listing found on a non-leaf (legacy
      * data) can still be edited without being re-filed.
      *
@@ -198,6 +220,7 @@ final class Listing
         ListingDescription $description,
         Price $price,
         AttributeInput $input,
+        ?Location $location,
     ): void {
         if (!$this->isSoldBy($by)) {
             throw NotTheSeller::of($this->id);
@@ -233,6 +256,7 @@ final class Listing
         $this->description = $description;
         $this->price = $price;
         $this->attributeValues = $attributeValues;
+        $this->assignLocation($location);
     }
 
     /**
@@ -437,6 +461,16 @@ final class Listing
         return $this->attributeValues;
     }
 
+    /** The area the listing is offered from (L-34); null when the seller gave none (L-35). */
+    public function location(): ?Location
+    {
+        if (null === $this->locationLatitude || null === $this->locationLongitude) {
+            return null;
+        }
+
+        return Location::fromStored($this->locationLatitude, $this->locationLongitude);
+    }
+
     /** The moment the listing last became public; null exactly when it never was (L-16). */
     public function publishedAt(): ?\DateTimeImmutable
     {
@@ -480,6 +514,13 @@ final class Listing
         self::assertFileableUnder($this->categoryId, $categoryStatus);
         $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
         self::assertComplete($schema, $this->attributeValues);
+    }
+
+    /** L-35: the pair is written together, so it is both null or both set. */
+    private function assignLocation(?Location $location): void
+    {
+        $this->locationLatitude = $location?->latitude();
+        $this->locationLongitude = $location?->longitude();
     }
 
     /** L-29: `$now` is whole-second UTC (the `Clock`), so this is exactly 2 592 000 s. */

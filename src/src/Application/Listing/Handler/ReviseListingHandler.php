@@ -17,6 +17,7 @@ use App\Domain\Listing\ValueObject\Currency;
 use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingTitle;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Port\Clock;
@@ -61,6 +62,7 @@ final readonly class ReviseListingHandler
      * @throws \App\Domain\Listing\Exception\InvalidAttributeValue           (L-9, incl. a malformed key)
      * @throws \App\Domain\Listing\Exception\ListingIncomplete               (L-13)
      * @throws \App\Domain\Listing\Exception\PublishedListingCannotBeRefiled (L-15)
+     * @throws \App\Domain\Listing\Exception\InvalidLocation                 (L-34, L-35)
      */
     public function __invoke(ReviseListing $command): void
     {
@@ -84,6 +86,7 @@ final readonly class ReviseListingHandler
                 ListingDescription::fromString($command->description),
                 Price::fromDecimal($command->price, Currency::fromCode($command->currency)),
                 AttributeInput::fromArray($command->attributes),
+                Location::optional($command->latitude, $command->longitude),
             );
 
             if ($command->publish) {

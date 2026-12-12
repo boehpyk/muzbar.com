@@ -17,6 +17,7 @@ use App\Domain\Listing\Exception\InvalidAttributeValue;
 use App\Domain\Listing\Exception\InvalidAttributeValueReason;
 use App\Domain\Listing\Exception\InvalidListingDescription;
 use App\Domain\Listing\Exception\InvalidListingTitle;
+use App\Domain\Listing\Exception\InvalidLocation;
 use App\Domain\Listing\Exception\InvalidPrice;
 use App\Domain\Listing\Exception\ListingIncomplete;
 use App\Domain\Listing\Exception\ListingNotFound;
@@ -133,6 +134,8 @@ final class SellController extends AbstractController
                     (string) $data->currency,
                     attributes: $withDetails ? self::filled($data->attributes) : [],
                     publish: $publish,
+                    latitude: (string) $data->latitude,
+                    longitude: (string) $data->longitude,
                 ));
 
                 if ($publish) {
@@ -145,7 +148,7 @@ final class SellController extends AbstractController
                 $this->addFlash('success', $withDetails ? self::SAVED : self::ADD_DETAILS);
 
                 return $this->redirectToRoute('app_sell_draft_edit', ['id' => $listingId->toString()], Response::HTTP_SEE_OTHER);
-            } catch (InvalidListingTitle|InvalidListingDescription|InvalidPrice|UnknownCategory|CategoryIsNotALeaf $e) {
+            } catch (InvalidListingTitle|InvalidListingDescription|InvalidPrice|InvalidLocation|UnknownCategory|CategoryIsNotALeaf $e) {
                 $this->addRefusal($form, $e, $data);
             } catch (InvalidAttributeValue $e) {
                 $this->addDetailRefusal($form, $e, $data->attributes, $noLongerOffered);
@@ -184,6 +187,10 @@ final class SellController extends AbstractController
         $data->price = $draft['price'];
         $data->currency = $draft['currency'];
         $data->category = $draft['categoryId'];
+        // Pre-filled with the stored area, or saving the page unchanged would clear it: a revise
+        // replaces the location and blank = clear (AC-13). A grid value never prints in exponent form.
+        $data->latitude = null === $draft['latitude'] ? '' : (string) $draft['latitude'];
+        $data->longitude = null === $draft['longitude'] ? '' : (string) $draft['longitude'];
 
         // The page's data is five queries however many choice attributes there are (AC-25): the
         // draft, the outline, the stored values, the effective schema, every option of every choice.
@@ -245,6 +252,8 @@ final class SellController extends AbstractController
                     (string) $data->currency,
                     self::filled($data->attributes),
                     $publish,
+                    latitude: (string) $data->latitude,
+                    longitude: (string) $data->longitude,
                 ));
 
                 if ($publish) {
@@ -268,7 +277,7 @@ final class SellController extends AbstractController
                 // Unreachable after `find()` unless the row changed hands or vanished mid-request;
                 // the same 404 either way.
                 throw $this->createNotFoundException();
-            } catch (InvalidListingTitle|InvalidListingDescription|InvalidPrice|UnknownCategory|CategoryIsNotALeaf $e) {
+            } catch (InvalidListingTitle|InvalidListingDescription|InvalidPrice|InvalidLocation|UnknownCategory|CategoryIsNotALeaf $e) {
                 $this->addRefusal($form, $e, $data);
             } catch (InvalidAttributeValue $e) {
                 $this->addDetailRefusal($form, $e, $data->attributes, $noLongerOffered);
@@ -439,6 +448,8 @@ final class SellController extends AbstractController
             // fault, anything else the amount's. (ChoiceType normally stops a bad code first.)
             $refusal instanceof InvalidPrice && null === Currency::tryFrom((string) $data->currency) => ['currency', ListingFormType::UNSUPPORTED_CURRENCY],
             $refusal instanceof InvalidPrice => ['price', 'Enter a price like 1250 or 1250.50, up to 9 999 999.99.'],
+            // Fixed messages that never echo the pin; on the coordinate it names (the blank one for half a pair).
+            $refusal instanceof InvalidLocation => [$refusal->coordinate(), $refusal->getMessage()],
             $refusal instanceof UnknownCategory => ['category', ListingFormType::UNKNOWN_CATEGORY],
             $refusal instanceof CategoryIsNotALeaf => ['category', self::NOT_A_LEAF],
             default => throw $refusal,

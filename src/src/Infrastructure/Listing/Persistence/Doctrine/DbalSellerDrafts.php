@@ -45,15 +45,15 @@ use Doctrine\DBAL\Connection;
  * parameter — never `now()` or `CURRENT_TIMESTAMP`** (D4): the database's clock has microseconds, is
  * frozen at transaction start, and no test can move it.
  *
- * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: string, publishedAt: ?string, expiresAt: ?string, expired: bool}
- * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, publishedAt: string, phone: ?string, telegram: ?string}
+ * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float, status: string, publishedAt: ?string, expiresAt: ?string, expired: bool}
+ * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float, publishedAt: string, phone: ?string, telegram: ?string}
  * @phpstan-type EnquiryRow array{id: string, listingId: string, title: string, sentAt: string, answeredAt: ?string, reportedAt: ?string}
  * @phpstan-type ContactsRow array{phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool}
  */
 final readonly class DbalSellerDrafts
 {
     // Never `seller_id` (see the class docblock): the seller filters name it, no select list does.
-    private const string COLUMNS = 'id, category_id, title, description, price_amount, price_currency, published_at';
+    private const string COLUMNS = 'id, category_id, title, description, price_amount, price_currency, location_latitude, location_longitude, published_at';
 
     // D13: the exact complement of L-30's live predicate, against the bound `:now` — `IS NOT TRUE` so a
     // published row with a NULL `expires_at` (missed by the backfill) reads expired here, as `findPublished()` hides it.
@@ -76,7 +76,7 @@ final readonly class DbalSellerDrafts
             return [];
         }
 
-        /** @var list<array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}> $rows */
+        /** @var list<array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             'SELECT '.self::COLUMNS.', '.self::EXPIRY.' FROM listing_listing WHERE seller_id = :seller ORDER BY id DESC',
             ['seller' => $seller->toString(), 'now' => $this->now()],
@@ -103,7 +103,7 @@ final readonly class DbalSellerDrafts
             return null;
         }
 
-        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}|false $row */
+        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float, published_at: ?string, status: string, expires_at: ?string, expired: ?bool}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT '.self::COLUMNS.', '.self::EXPIRY.' FROM listing_listing WHERE id = :id AND seller_id = :seller',
             ['id' => $listingId->toString(), 'seller' => $seller->toString(), 'now' => $this->now()],
@@ -130,9 +130,10 @@ final readonly class DbalSellerDrafts
         // `published_at` is non-null for every published row (L-16, kept by the aggregate). The
         // handles ride this one statement (no second query); see the class docblock for why
         // `seller_id` appears only in the ON predicate and the opt-in is a CASE, not a PHP `if`.
-        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: string, phone: ?string, telegram: ?string}|false $row */
+        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float, published_at: string, phone: ?string, telegram: ?string}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT l.id, l.category_id, l.title, l.description, l.price_amount, l.price_currency, l.published_at,
+            "SELECT l.id, l.category_id, l.title, l.description, l.price_amount, l.price_currency,
+                    l.location_latitude, l.location_longitude, l.published_at,
                     CASE WHEN p.phone_shown THEN p.phone END AS phone,
                     CASE WHEN p.telegram_shown THEN p.telegram END AS telegram
              FROM listing_listing l
@@ -259,7 +260,7 @@ final readonly class DbalSellerDrafts
     }
 
     /**
-     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, published_at: ?string, status: string, expires_at: ?string, expired: ?bool} $row
+     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float, published_at: ?string, status: string, expires_at: ?string, expired: ?bool} $row
      *
      * @return DraftRow
      */
@@ -280,9 +281,12 @@ final readonly class DbalSellerDrafts
     }
 
     /**
-     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string} $row
+     * The location columns hold the stored area as is — already snapped by `Location` (L-34); a
+     * reader never re-snaps or rounds it in PHP. pdo_pgsql returns `double precision` as a float.
      *
-     * @return array{id: string, categoryId: string, title: string, description: string, price: string, currency: string}
+     * @param array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float} $row
+     *
+     * @return array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float}
      */
     private static function toRow(array $row): array
     {
@@ -295,6 +299,8 @@ final readonly class DbalSellerDrafts
             'description' => $row['description'],
             'price' => Price::fromMinorUnits($row['price_amount'], $currency)->toDecimalString(),
             'currency' => $currency->value,
+            'latitude' => $row['location_latitude'],
+            'longitude' => $row['location_longitude'],
         ];
     }
 }

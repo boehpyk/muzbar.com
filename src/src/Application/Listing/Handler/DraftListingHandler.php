@@ -16,6 +16,7 @@ use App\Domain\Listing\ValueObject\Currency;
 use App\Domain\Listing\ValueObject\ListingDescription;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingTitle;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Port\Clock;
@@ -50,6 +51,7 @@ final readonly class DraftListingHandler
      * @throws \App\Domain\Listing\Exception\CategoryIsNotALeaf        (L-2)
      * @throws \App\Domain\Listing\Exception\InvalidAttributeValue     (L-9, incl. a malformed key)
      * @throws \App\Domain\Listing\Exception\ListingIncomplete         (L-13)
+     * @throws \App\Domain\Listing\Exception\InvalidLocation           (L-34, L-35)
      */
     public function __invoke(DraftListing $command): ListingId
     {
@@ -71,6 +73,7 @@ final readonly class DraftListingHandler
                 Price::fromDecimal($command->price, Currency::fromCode($command->currency)),
                 $schema,
                 AttributeInput::fromArray($command->attributes),
+                Location::optional($command->latitude, $command->longitude),
             );
 
             if ($command->publish) {

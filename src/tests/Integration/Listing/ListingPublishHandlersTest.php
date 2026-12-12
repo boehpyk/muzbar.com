@@ -124,7 +124,7 @@ final class ListingPublishHandlersTest extends KernelTestCase
      */
     private function revision(ListingId $id, array $attributes, bool $publish, string $title = 'New title', ?string $by = null): ReviseListing
     {
-        return new ReviseListing($id->toString(), $by ?? $this->ann, $this->electric->id()->toString(), $title, 'Desc', '1234.50', 'EUR', $attributes, $publish);
+        return new ReviseListing($id->toString(), $by ?? $this->ann, $this->electric->id()->toString(), $title, 'Desc', '1234.50', 'EUR', $attributes, $publish, '', '');
     }
 
     private function fresh(ListingId $id): Listing
@@ -241,7 +241,7 @@ final class ListingPublishHandlersTest extends KernelTestCase
      */
     private function drafting(array $attributes, bool $publish): DraftListing
     {
-        return new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $attributes, $publish);
+        return new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $attributes, $publish, '', '');
     }
 
     private function drafter(): DraftListingHandler

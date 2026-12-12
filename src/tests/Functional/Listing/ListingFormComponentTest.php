@@ -274,7 +274,7 @@ final class ListingFormComponentTest extends WebTestCase
         $this->update($component, ['category' => '']);
         $page = $this->page($component);
 
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertSame([], $this->detailIds($page));
         self::assertSame('', $this->detailsFor($page));
     }
@@ -500,7 +500,7 @@ final class ListingFormComponentTest extends WebTestCase
         $page = $this->page($component);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertCount(0, $page->filter('fieldset'));
+        self::assertCount(0, $page->filter('fieldset.listing-form-details'));
         self::assertSame('', $this->detailsFor($page));
         self::assertSame(0, $this->countOn($statements, 'catalog_attribute'), 'No effectiveFor().');
         self::assertSame(0, $this->countOn($statements, 'catalog_attribute_option'), 'No optionsFor().');
@@ -567,6 +567,50 @@ final class ListingFormComponentTest extends WebTestCase
 
         self::assertLessThanOrEqual(5, $few);
         self::assertSame($few, $many, 'Three more choice attributes must not add a statement.');
+    }
+
+    // ---------------------------------------------------------------- listing-location AC-14
+
+    public function testAMorphOnSellKeepsTheTypedCoordinatesAndStaysWithinTheStatementBudget(): void
+    {
+        $this->signIn();
+        $component = $this->component();
+        $this->page($component);
+
+        $statements = $this->recorded(fn () => $this->update($component, ['latitude' => '59.334567', 'longitude' => '18.071234', 'category' => $this->electric->id()->toString()]));
+        $page = $this->page($component);
+
+        self::assertSame('59.334567', $this->valueOf($page, 'latitude'));
+        self::assertSame('18.071234', $this->valueOf($page, 'longitude'));
+        self::assertLessThanOrEqual(3, \count($statements), implode("\n", array_column($statements, 'sql')));
+    }
+
+    public function testAMorphOnEditKeepsTheTypedCoordinatesNotTheStoredAreaAndStaysWithinTheStatementBudget(): void
+    {
+        $ann = $this->signIn();
+        $draft = ListingFactory::new()->soldBy($ann)->inCategory($this->electric)->locatedAt('57.699124', '11.947380')->create();
+        $component = $this->component($draft);
+        $this->page($component);
+
+        $statements = $this->recorded(fn () => $this->update($component, ['latitude' => '59.334567', 'longitude' => '18.071234', 'category' => $this->bass->id()->toString()]));
+        $page = $this->page($component);
+
+        self::assertSame('59.334567', $this->valueOf($page, 'latitude'));
+        self::assertSame('18.071234', $this->valueOf($page, 'longitude'));
+        self::assertLessThanOrEqual(5, \count($statements), implode("\n", array_column($statements, 'sql')));
+    }
+
+    public function testAMorphKeepsAClearedCoordinatePairClearedOnEdit(): void
+    {
+        $ann = $this->signIn();
+        $draft = ListingFactory::new()->soldBy($ann)->inCategory($this->electric)->locatedAt('57.699124', '11.947380')->create();
+        $component = $this->component($draft);
+
+        $this->update($component, ['latitude' => '', 'longitude' => '', 'category' => $this->bass->id()->toString()]);
+        $page = $this->page($component);
+
+        self::assertSame('', $this->valueOf($page, 'latitude'));
+        self::assertSame('', $this->valueOf($page, 'longitude'));
     }
 
     // ---------------------------------------------------------------- AC-9 (rendered) and AC-10

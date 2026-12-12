@@ -36,4 +36,13 @@ final class ListingFormData
      * @var array<string, ?string>
      */
     public array $attributes = [];
+
+    /**
+     * The seller's pin as typed or written by the pin picker (L-34/L-35): raw decimal text, `''`
+     * when blank. Snapped by `Location::fromInput()`, never here; the edit page pre-fills the
+     * stored area, because a revise replaces the location and blank = clear.
+     */
+    public ?string $latitude = null;
+
+    public ?string $longitude = null;
 }

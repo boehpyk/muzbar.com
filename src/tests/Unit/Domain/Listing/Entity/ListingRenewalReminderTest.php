@@ -46,6 +46,7 @@ final class ListingRenewalReminderTest extends TestCase
             Price::fromMinorUnits(123450, Currency::EUR),
             AttributeSchema::of(),
             AttributeInput::fromArray([]),
+            null,
         );
     }
 
@@ -206,6 +207,7 @@ final class ListingRenewalReminderTest extends TestCase
             ListingDescription::fromString('Changed'),
             Price::fromMinorUnits(999, Currency::SEK),
             AttributeInput::fromArray([]),
+            null,
         );
         self::assertEquals($mark, $listing->renewalRemindedFor());
 

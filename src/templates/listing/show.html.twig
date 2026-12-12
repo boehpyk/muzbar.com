@@ -13,6 +13,14 @@
         {% if path is not null %}
             <p class="listing-category">{{ path }}</p>
         {% endif %}
+        {# listing-location (L-34, ADR-0039 D7): the stored area, never a pin — already on the grid, so
+           two decimals print it exactly; never re-snap or compute here. A link at area zoom with no
+           marker (`mlat`/`mlon`): the visitor's IP reaches OSM only if they click. #}
+        {% if listing.latitude is not null and listing.longitude is not null %}
+            {% set lat = listing.latitude|number_format(2, '.', '') %}
+            {% set lng = listing.longitude|number_format(2, '.', '') %}
+            <p class="listing-location">Area: <a href="https://www.openstreetmap.org/#map=12/{{ lat }}/{{ lng }}" rel="nofollow noopener">{{ lat }}, {{ lng }}</a> (approximate, within about 5 km)</p>
+        {% endif %}
         <p class="listing-published">Listed on <time datetime="{{ listing.publishedAt }}">{{ listing.publishedAt|date('j M Y') }}</time></p>
 
         {% if listing.description is not empty %}

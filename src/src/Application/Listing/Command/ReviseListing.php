@@ -16,6 +16,11 @@ namespace App\Application\Listing\Command;
  * `$publish`: also publish, in the same transaction — either both the edits and the publish commit,
  * or neither does. No default, for `$attributes`' reason. The controller sends `false` on a re-file:
  * the new category's details were never shown to the seller (plan Q2).
+ *
+ * `$latitude`, `$longitude`: the seller's pin as raw text (`''` = blank), read by `Location::optional()`
+ * — snapped to the grid (L-34), both blank = no location, half a pair refused (L-35). No defaults:
+ * the API (item 10) sets a location through these same fields, and a forgotten one must be a
+ * compile error, not a silent clear.
  */
 final readonly class ReviseListing
 {
@@ -32,6 +37,8 @@ final readonly class ReviseListing
         public string $currency,
         public array $attributes,
         public bool $publish,
+        public string $latitude,
+        public string $longitude,
     ) {
     }
 }

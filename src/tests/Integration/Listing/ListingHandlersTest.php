@@ -104,12 +104,12 @@ final class ListingHandlersTest extends KernelTestCase
 
     private function draftOnElectric(string $price = '1234.50', string $currency = 'EUR'): ListingId
     {
-        return ($this->draft)(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', '', $price, $currency, [], false));
+        return ($this->draft)(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', '', $price, $currency, [], false, '', ''));
     }
 
     private function revision(ListingId $id, string $by, string $category, string $title = 'Changed title', string $price = '99', string $currency = 'SEK'): ReviseListing
     {
-        return new ReviseListing($id->toString(), $by, $category, $title, 'Changed', $price, $currency, [], false);
+        return new ReviseListing($id->toString(), $by, $category, $title, 'Changed', $price, $currency, [], false, '', '');
     }
 
     public function testDraftingPersistsExactlyOneRowWithEveryColumnSet(): void
@@ -132,7 +132,7 @@ final class ListingHandlersTest extends KernelTestCase
     public function testDraftingOnABranchIsRefusedAndWritesNothing(): void
     {
         try {
-            ($this->draft)(new DraftListing($this->ann, $this->guitars->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], false));
+            ($this->draft)(new DraftListing($this->ann, $this->guitars->id()->toString(), 'Fender Precision V', '', '10', 'EUR', [], false, '', ''));
             self::fail('Expected CategoryIsNotALeaf.');
         } catch (CategoryIsNotALeaf) {
             self::assertSame([], $this->table());
@@ -142,7 +142,7 @@ final class ListingHandlersTest extends KernelTestCase
     public function testDraftingOnAWellFormedButUnknownCategoryIsRefusedAndWritesNothing(): void
     {
         try {
-            ($this->draft)(new DraftListing($this->ann, Uuid::v7()->toRfc4122(), 'Fender Precision V', '', '10', 'EUR', [], false));
+            ($this->draft)(new DraftListing($this->ann, Uuid::v7()->toRfc4122(), 'Fender Precision V', '', '10', 'EUR', [], false, '', ''));
             self::fail('Expected UnknownCategory.');
         } catch (UnknownCategory) {
             self::assertSame([], $this->table());
@@ -152,7 +152,7 @@ final class ListingHandlersTest extends KernelTestCase
     public function testDraftingOnAMalformedCategoryIdIsUnknownCategoryAndWritesNothing(): void
     {
         try {
-            ($this->draft)(new DraftListing($this->ann, 'not-a-uuid', 'Fender Precision V', '', '10', 'EUR', [], false));
+            ($this->draft)(new DraftListing($this->ann, 'not-a-uuid', 'Fender Precision V', '', '10', 'EUR', [], false, '', ''));
             self::fail('Expected UnknownCategory.');
         } catch (UnknownCategory) {
             self::assertSame([], $this->table());
@@ -221,7 +221,7 @@ final class ListingHandlersTest extends KernelTestCase
         $before = $this->table();
 
         try {
-            ($this->revise)(new ReviseListing(Uuid::v7()->toRfc4122(), $this->ann, $this->bass->id()->toString(), 'Changed title', '', '99', 'SEK', [], false));
+            ($this->revise)(new ReviseListing(Uuid::v7()->toRfc4122(), $this->ann, $this->bass->id()->toString(), 'Changed title', '', '99', 'SEK', [], false, '', ''));
             self::fail('Expected ListingNotFound.');
         } catch (ListingNotFound) {
             self::assertSame($before, $this->table());
@@ -232,7 +232,7 @@ final class ListingHandlersTest extends KernelTestCase
     {
         $this->expectException(ListingNotFound::class);
 
-        ($this->revise)(new ReviseListing('not-a-uuid', $this->ann, $this->bass->id()->toString(), 'Changed title', '', '99', 'SEK', [], false));
+        ($this->revise)(new ReviseListing('not-a-uuid', $this->ann, $this->bass->id()->toString(), 'Changed title', '', '99', 'SEK', [], false, '', ''));
     }
 
     public function testAnInvalidPriceOnReviseLeavesTheRowUnchanged(): void
@@ -277,7 +277,7 @@ final class ListingHandlersTest extends KernelTestCase
      */
     private function reviseDetails(ListingId $id, string $by, string $category, array $attributes, string $title = 'Changed title', string $price = '99'): void
     {
-        ($this->revise)(new ReviseListing($id->toString(), $by, $category, $title, 'Changed', $price, 'SEK', $attributes, false));
+        ($this->revise)(new ReviseListing($id->toString(), $by, $category, $title, 'Changed', $price, 'SEK', $attributes, false, '', ''));
     }
 
     /**

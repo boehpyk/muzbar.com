@@ -86,6 +86,7 @@ final class ListingRenewTest extends TestCase
             Price::fromMinorUnits(123450, Currency::EUR),
             $this->schema(),
             AttributeInput::fromArray([self::CONDITION => self::USED, self::BRAND => self::FENDER]),
+            null,
         );
 
         return $listing;
@@ -117,6 +118,7 @@ final class ListingRenewTest extends TestCase
             ListingDescription::fromString('Changed'),
             Price::fromMinorUnits(999, Currency::SEK),
             AttributeInput::fromArray([self::CONDITION => self::USED, self::BRAND => self::FENDER]),
+            null,
         );
     }
 
@@ -489,6 +491,7 @@ final class ListingRenewTest extends TestCase
                 ListingDescription::fromString(''),
                 Price::fromMinorUnits(1, Currency::EUR),
                 AttributeInput::fromArray([self::CONDITION => self::USED]),
+                null,
             );
             self::fail('A required value was cleared on a published listing.');
         } catch (ListingIncomplete $e) {

@@ -42,6 +42,7 @@ final class ListingEnquireTest extends TestCase
             Price::fromMinorUnits(123450, Currency::EUR),
             AttributeSchema::none(),
             AttributeInput::fromArray([]),
+            null,
         );
     }
 

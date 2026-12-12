@@ -401,3 +401,18 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
 nothing reads Directory's rate, so its allow-list is its own owner's rule and may diverge. Decision 7's
 "re-adding a code is never a migration" holds for it too; removing one is a data question (rooms are
 `jsonb` and hydrate through the enum).
+
+## Amendment, 2026-12-12 — L-34/L-35, and a third copied-not-shared type pair
+
+Recorded by the `listing-location` slice ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md)).
+
+1. **Listing's invariant list gains L-34** (a listing's location is an area, never a pin: both
+   coordinates on the 0.05° grid; the precise input is never stored — owned by `Location`, whose only
+   input constructor snaps) **and L-35** (optional and whole: none or both; a blank pair is none, half
+   a pair is refused; a revise replaces it, so blank clears; no lifecycle rule reads it — owned by
+   `Location::optional()` and the aggregate's assignment, the row's CHECK as backstop).
+2. **Decision 1 applied a third time: `Location` copies Directory's `GeoPoint` grammar** (after
+   Phone/Telegram and `Price`/`Currency`), never imports it, and is a different concept with a
+   different name. The copy is pinned by `PinPickerScanTest`, because the one pin picker judges both
+   forms by it. No port, no event, no lock change: location is written inside the existing
+   `holdSteady()` closures.

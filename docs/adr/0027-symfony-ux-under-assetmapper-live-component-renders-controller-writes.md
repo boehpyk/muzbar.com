@@ -203,3 +203,21 @@ Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raste
 Decision 7 applied a fourth time: `controllers/pin_picker_controller-*.js` (lazy) has its own
 Dockerfile `ls` line, and `deploy.yml` reads its URL from `/places`' importmap (every app controller
 is listed in every page's importmap; the place form itself is behind login) and fetches it.
+
+## Amendment 2026-12-12 — a Stimulus controller that writes inside a Live Component (listing-location)
+
+Recorded by the `listing-location` slice ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-optional-two-nullable-doubles.md), decision 8).
+
+- **A script writing a form field inside a Live Component writes through events, never around the
+  model.** Live binds fields by name and listens for bubbling `input`/`change` on the component
+  root; a `.value =` fires neither, so the model keeps the stale value and the next morph writes it
+  back over what the script wrote. The pin picker therefore dispatches `new Event('change', { bubbles:
+  true })` on each input after writing it — what the browser fires when a person types and tabs away.
+  If the controller also listens for `change` on those inputs, it must ignore its own announcement
+  (the picker's `writing` flag).
+- **DOM the controller owns is `data-live-ignore`** (the map wrapper), so a morph never re-applies the
+  server's `hidden` or strips Leaflet's nodes. The inputs stay the state: `connect()` rebuilds from
+  them if a morph ever reconnects the controller.
+- **Decision 1 is untouched:** `ListingForm` gained no PHP and no `#[LiveAction]`; the coordinates
+  ride `formValues` like `title`, and the POST is still the only write. No new controller or package,
+  so decision 7 adds no `ls` line.

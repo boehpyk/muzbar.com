@@ -262,12 +262,12 @@ final class ListingRenewHandlerTest extends KernelTestCase
 
     private function revision(ListingId $id, bool $publish): ReviseListing
     {
-        return new ReviseListing($id->toString(), $this->ann, $this->electric->id()->toString(), 'Title', 'Desc', '1234.50', 'EUR', $this->details(), $publish);
+        return new ReviseListing($id->toString(), $this->ann, $this->electric->id()->toString(), 'Title', 'Desc', '1234.50', 'EUR', $this->details(), $publish, '', '');
     }
 
     public function testDraftAndPublishStoresExpiryThirtyDaysAfterTheClock(): void
     {
-        $id = ($this->drafter(self::t()))(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $this->details(), true));
+        $id = ($this->drafter(self::t()))(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $this->details(), true, '', ''));
 
         self::assertSame(self::t()->getTimestamp() + 30 * self::DAY, $this->epoch($id, 'expires_at'));
         self::assertSame(self::t()->getTimestamp(), $this->epoch($id, 'published_at'));
@@ -275,7 +275,7 @@ final class ListingRenewHandlerTest extends KernelTestCase
 
     public function testADraftedButNotPublishedListingHasNoExpiry(): void
     {
-        $id = ($this->drafter(self::t()))(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $this->details(), false));
+        $id = ($this->drafter(self::t()))(new DraftListing($this->ann, $this->electric->id()->toString(), 'Fender Precision V', 'Desc', '1234.50', 'EUR', $this->details(), false, '', ''));
 
         self::assertNull($this->epoch($id, 'expires_at'));
     }

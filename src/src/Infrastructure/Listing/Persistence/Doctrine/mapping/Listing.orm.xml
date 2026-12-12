@@ -64,6 +64,16 @@
              changes it, so a seller's flush never writes it. No index, no CHECK. -->
         <field name="renewalRemindedFor" column="renewal_reminded_for" type="datetimetz_immutable" nullable="true"/>
 
+        <!-- L-34/L-35 (ADR-0039, plan D5): the area a listing is offered from, already snapped to
+             `Location::GRID_DEGREES` by the VO. Two nullable doubles, NOT an embeddable: Doctrine
+             cannot hydrate a null embeddable (it builds an object of nulls → `TypeError`), so
+             `Listing` holds the pair privately and composes `location()` itself. Both null or both
+             set: the aggregate is the only writer, and `chk_listing_listing_location_pair` (in the
+             migration — DBAL does not introspect CHECKs, so it is never re-diffed) is the row's
+             backstop. No index (plan D6: `search-near` measures first). -->
+        <field name="locationLatitude" column="location_latitude" type="float" nullable="true"/>
+        <field name="locationLongitude" column="location_longitude" type="float" nullable="true"/>
+
     </entity>
 
 </doctrine-mapping>

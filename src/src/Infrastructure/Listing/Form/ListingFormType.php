@@ -12,6 +12,8 @@ use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -38,6 +40,11 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * untrusted on the way back — the controller validates it against the offered choices and renders
  * the validated value (an unmapped field would otherwise echo the submitted one on a 422).
  *
+ * `latitude`/`longitude` (listing-location, L-34/L-35) are copied from `ServiceProviderFormType`:
+ * `TextType` rendered `type="number"` (never `NumberType`, a second parser in front of
+ * `Location::fromInput()`), `trim: false` (Symfony's trim would launder control characters the VO
+ * must refuse), and the pin picker's targets in `attr` so they travel with the field.
+ *
  * @phpstan-type SchemaField array{id: string, label: string, type: string, required: bool, unit: ?string, options: list<array{id: string, label: string}>}
  *
  * @extends AbstractType<ListingFormData>
@@ -59,6 +66,7 @@ final class ListingFormType extends AbstractType
         /** @var array<string, string> $categories */
         $categories = $options['category_choices'];
         $currencies = array_map(static fn (Currency $c): string => $c->value, Currency::cases());
+        $coordinate = ['required' => false, 'empty_data' => '', 'trim' => false];
 
         $builder
             ->add('title', TextType::class, [
@@ -89,6 +97,8 @@ final class ListingFormType extends AbstractType
                 'disabled' => $options['published'],
                 'help' => $options['published'] ? self::PUBLISHED_CATEGORY : null,
             ])
+            ->add('latitude', TextType::class, ['label' => 'Latitude', 'attr' => ['step' => 'any', 'min' => '-90', 'max' => '90', 'inputmode' => 'decimal', 'data-pin-picker-target' => 'latitude', 'data-action' => 'change->pin-picker#sync']] + $coordinate)
+            ->add('longitude', TextType::class, ['label' => 'Longitude', 'attr' => ['step' => 'any', 'min' => '-180', 'max' => '180', 'inputmode' => 'decimal', 'data-pin-picker-target' => 'longitude', 'data-action' => 'change->pin-picker#sync']] + $coordinate)
             ->add('details_for', HiddenType::class, [
                 'mapped' => false,
                 'data' => $options['details_for'],
@@ -142,6 +152,13 @@ final class ListingFormType extends AbstractType
         }
 
         return $details;
+    }
+
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        // `type` is a widget variable, not an attribute: setting it in `attr` would print it twice.
+        $view['latitude']->vars['type'] = 'number';
+        $view['longitude']->vars['type'] = 'number';
     }
 
     public function configureOptions(OptionsResolver $resolver): void
