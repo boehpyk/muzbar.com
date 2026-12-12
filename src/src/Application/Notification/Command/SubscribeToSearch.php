@@ -16,6 +16,7 @@ final readonly class SubscribeToSearch
      * @param array<array-key, mixed> $filters `f`: attribute id => values
      * @param array<array-key, mixed> $ranges  `r`: attribute id => `{min, max}`
      * @param array<array-key, mixed> $price   `price`: `{currency, min, max}`
+     * @param array<array-key, mixed> $near    `near`: `{lat, lng, km}`; `[]` for none
      */
     public function __construct(
         public string $subscriberId,
@@ -24,6 +25,7 @@ final readonly class SubscribeToSearch
         public array $ranges,
         public array $price,
         public ?string $text,
+        public array $near,
     ) {
     }
 }

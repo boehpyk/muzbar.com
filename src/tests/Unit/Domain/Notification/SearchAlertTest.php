@@ -22,7 +22,7 @@ final class SearchAlertTest extends TestCase
 
     private function criteria(): AlertCriteria
     {
-        return AlertCriteria::fromQuery(null, [], [], [], 'jazz');
+        return AlertCriteria::fromQuery(null, [], [], [], 'jazz', []);
     }
 
     private function now(): \DateTimeImmutable

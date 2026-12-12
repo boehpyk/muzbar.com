@@ -28,6 +28,7 @@ final readonly class BrowseParameters
      * @param array<string, list<string>>                          $filters
      * @param array<string, array{min: ?string, max: ?string}>     $ranges
      * @param array{currency: ?string, min: ?string, max: ?string} $price
+     * @param array{lat: ?string, lng: ?string, km: ?string}       $near
      */
     private function __construct(
         public ?string $category,
@@ -35,6 +36,7 @@ final readonly class BrowseParameters
         public array $ranges,
         public array $price,
         public ?string $text,
+        public array $near,
         public int $page,
         public bool $wellShaped,
     ) {
@@ -51,6 +53,7 @@ final readonly class BrowseParameters
             self::ranges($raw['r'] ?? null),
             self::price($raw['price'] ?? null),
             \is_string($raw['q'] ?? null) ? $raw['q'] : null,
+            self::near($raw['near'] ?? null),
             self::page($raw['page'] ?? null),
             self::wellShaped($raw),
         );
@@ -58,9 +61,10 @@ final readonly class BrowseParameters
 
     /**
      * The surviving selections, as the query string carries them (AC-24): `f`, `r`, `price` (whole
-     * units) and `q` rebuilt from the resolved query — never echoed from the request.
+     * units), `q` and `near` (the **snapped** centre, `%.2F`, and the radius) rebuilt from the
+     * resolved query — never echoed from the request, so a typed precise position never reaches a link.
      *
-     * @return array{category: ?string, f: array<string, list<string>>, r: array<string, array{min?: int, max?: int}>, price: array{currency?: string, min?: int, max?: int}, q: ?string}
+     * @return array{category: ?string, f: array<string, list<string>>, r: array<string, array{min?: int, max?: int}>, price: array{currency?: string, min?: int, max?: int}, q: ?string, near: array{lat?: string, lng?: string, km?: int}}
      */
     public static function survivingOf(FacetedQuery $query): array
     {
@@ -93,12 +97,15 @@ final readonly class BrowseParameters
             ], static fn (string|int|null $v): bool => null !== $v);
         }
 
+        $near = $query->near();
+
         return [
             'category' => $query->category()?->toString(),
             'f' => $f,
             'r' => $r,
             'price' => $price,
             'q' => $query->text()?->toString(),
+            'near' => null === $near ? [] : ['lat' => \sprintf('%.2F', $near->latitude()), 'lng' => \sprintf('%.2F', $near->longitude()), 'km' => $near->km()],
         ];
     }
 
@@ -166,6 +173,18 @@ final readonly class BrowseParameters
         return ['currency' => self::string($raw['currency'] ?? null), 'min' => self::string($raw['min'] ?? null), 'max' => self::string($raw['max'] ?? null)];
     }
 
+    /**
+     * `lat`/`lng`/`km` only when strings; anything else, or a non-array, is absent.
+     *
+     * @return array{lat: ?string, lng: ?string, km: ?string}
+     */
+    private static function near(mixed $raw): array
+    {
+        $raw = \is_array($raw) ? $raw : [];
+
+        return ['lat' => self::string($raw['lat'] ?? null), 'lng' => self::string($raw['lng'] ?? null), 'km' => self::string($raw['km'] ?? null)];
+    }
+
     private static function string(mixed $raw): ?string
     {
         return \is_string($raw) ? $raw : null;
@@ -182,7 +201,7 @@ final readonly class BrowseParameters
     /**
      * Whether the parsers above dropped nothing: `category` and `q` strings, `f` string-keyed lists of
      * strings, `r` string-keyed `{min?, max?}` of strings, `price` `{currency?, min?, max?}` of
-     * strings — each when present. `page` and unknown keys are not judged.
+     * strings, `near` `{lat?, lng?, km?}` of strings — each when present. `page` and unknown keys are not judged.
      *
      * @param array<array-key, mixed> $raw
      */
@@ -195,6 +214,10 @@ final readonly class BrowseParameters
         }
 
         if (\array_key_exists('price', $raw) && !self::isStringMap($raw['price'], ['currency', 'min', 'max'])) {
+            return false;
+        }
+
+        if (\array_key_exists('near', $raw) && !self::isStringMap($raw['near'], ['lat', 'lng', 'km'])) {
             return false;
         }
 

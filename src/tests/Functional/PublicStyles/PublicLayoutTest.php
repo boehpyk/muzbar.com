@@ -46,6 +46,8 @@ final class PublicLayoutTest extends WebTestCase
             self::assertStringContainsString('text/css', $this->client->getResponse()->headers->get('Content-Type') ?? '');
             $css = $this->client->getInternalResponse()->getContent();
             self::assertStringContainsString('--ink:', $css, $path.': tokens.css is compiled in');
+            // search-near AC-14: `button { display: inline-flex }` would otherwise show a `hidden` button.
+            self::assertMatchesRegularExpression('/\[hidden\]\s*\{\s*display:\s*none\s*!important/', (string) $css, $path.': [hidden] beats author display rules');
             self::assertLessThanOrEqual(30 * 1024, \strlen($css), $path.': AC-6 budget, measured on the served body');
             ++$seen;
         }

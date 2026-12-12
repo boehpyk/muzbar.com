@@ -153,3 +153,16 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
 3. **The deferrals:** the token was built as recommended (derived, Infrastructure); renew and edits
    fire nothing, publish-again after withdraw is re-evaluated and de-duplicated by N-11; text alerts
    match exactly only (S-20).
+
+## Amendment, 2026-12-12 — `near` in `AlertCriteria` (N-12)
+
+Recorded by the `search-near` slice ([ADR-0040](./0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)).
+
+1. **N-12:** criteria may hold `near: {lat, lng, km}` — all three or none; `lat`/`lng` at most two
+   decimals, printed `%.2F`; `km` digits. Partial or malformed is refused, never dropped.
+2. It is appended **after `q`** and absent when absent, so every pre-existing criteria keeps its
+   `toQuery()` and `key()` byte for byte (Q0's literal passes; no `criteria_key` backfill).
+3. Range and radius are Search's facts: a forged one is dropped by Search, so the alert is Paused
+   (`droppedFrom()` kind `near`, "the distance filter can no longer be used") and matches nothing.
+4. A stored alert may now hold a **grid-snapped position of its subscriber**; the row is already on
+   the erasure list.

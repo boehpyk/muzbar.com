@@ -67,7 +67,7 @@ final class FacetedQueryTest extends TestCase
     {
         return FacetedQuery::resolve(
             CategoryId::fromString(self::CATEGORY),
-            FilterRequest::parse($filters, $ranges, $price, null),
+            FilterRequest::parse($filters, $ranges, $price, null, []),
             $schema ?? $this->schema(),
             $page,
         );
@@ -154,7 +154,7 @@ final class FacetedQueryTest extends TestCase
 
     public function testWithNoCategoryTheSchemaIsEmptyAndEverySelectionIsDropped(): void
     {
-        $request = FilterRequest::parse([self::BRAND => [self::FENDER], self::HAS_CASE => ['yes']], [], ['currency' => null, 'min' => null, 'max' => null], null);
+        $request = FilterRequest::parse([self::BRAND => [self::FENDER], self::HAS_CASE => ['yes']], [], ['currency' => null, 'min' => null, 'max' => null], null, []);
 
         $query = FacetedQuery::resolve(null, $request, FacetSchema::none(), 1);
 
@@ -236,6 +236,7 @@ final class FacetedQueryTest extends TestCase
             [self::STRINGS => ['min' => '6', 'max' => null]],
             ['currency' => 'EUR', 'min' => '100', 'max' => '500'],
             null,
+            [],
         );
 
         $query = FacetedQuery::resolve(null, $request, FacetSchema::none(), 1);
@@ -291,7 +292,7 @@ final class FacetedQueryTest extends TestCase
     {
         $query = FacetedQuery::resolve(
             CategoryId::fromString(self::CATEGORY),
-            FilterRequest::parse([], [], self::NO_PRICE, 'stratocaster 1962'),
+            FilterRequest::parse([], [], self::NO_PRICE, 'stratocaster 1962', []),
             $this->schema(),
             1,
         );
@@ -301,7 +302,7 @@ final class FacetedQueryTest extends TestCase
 
     public function testSearchTermsSurviveWithNoCategoryAndAnEmptySchema(): void
     {
-        $request = FilterRequest::parse([self::BRAND => [self::FENDER]], [], self::NO_PRICE, 'stratocaster');
+        $request = FilterRequest::parse([self::BRAND => [self::FENDER]], [], self::NO_PRICE, 'stratocaster', []);
 
         $query = FacetedQuery::resolve(null, $request, FacetSchema::none(), 1);
 
@@ -312,5 +313,35 @@ final class FacetedQueryTest extends TestCase
     public function testNoSearchTextIsNoSearchTerms(): void
     {
         self::assertNull($this->resolve([self::BRAND => [self::FENDER]])->text());
+    }
+
+    // ---------------------------------------------------------------- search-near: carried like price and text
+
+    public function testTheNearFilterIsCarriedWithACategory(): void
+    {
+        $query = FacetedQuery::resolve(
+            CategoryId::fromString(self::CATEGORY),
+            FilterRequest::parse([], [], self::NO_PRICE, null, ['lat' => '59.35', 'lng' => '18.05', 'km' => '50']),
+            $this->schema(),
+            1,
+        );
+
+        self::assertSame(50, $query->near()?->km());
+        self::assertSame([], $query->selections(), 'near is no facet selection');
+    }
+
+    public function testTheNearFilterSurvivesWithNoCategoryAndAnEmptySchema(): void
+    {
+        $request = FilterRequest::parse([self::BRAND => [self::FENDER]], [], self::NO_PRICE, null, ['lat' => '-33.87', 'lng' => '151.21', 'km' => '10']);
+
+        $query = FacetedQuery::resolve(null, $request, FacetSchema::none(), 1);
+
+        self::assertSame([], $query->selections());
+        self::assertSame([-33.85, 151.2, 10], [$query->near()?->latitude(), $query->near()?->longitude(), $query->near()?->km()]);
+    }
+
+    public function testNoNearFilterIsNone(): void
+    {
+        self::assertNull($this->resolve([self::BRAND => [self::FENDER]])->near());
     }
 }

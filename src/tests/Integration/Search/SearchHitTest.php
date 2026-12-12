@@ -63,11 +63,12 @@ final class SearchHitTest extends KernelTestCase
      * @param array<string, list<string>>                          $filters
      * @param array<string, array{min: string, max: string}>       $ranges
      * @param array{currency: ?string, min: ?string, max: ?string} $price
+     * @param array{lat?: string, lng?: string, km?: string}       $near
      */
-    private function query(?Category $category = null, array $filters = [], array $ranges = [], ?array $price = null, ?string $text = null): FacetedQuery
+    private function query(?Category $category = null, array $filters = [], array $ranges = [], ?array $price = null, ?string $text = null, array $near = []): FacetedQuery
     {
         $categoryId = null === $category ? null : CategoryId::fromString($category->id()->toString());
-        $request = FilterRequest::parse($filters, $ranges, $price ?? ['currency' => null, 'min' => null, 'max' => null], $text);
+        $request = FilterRequest::parse($filters, $ranges, $price ?? ['currency' => null, 'min' => null, 'max' => null], $text, $near);
         $schema = $this->search->facetSchemaFor($categoryId, $request);
         self::assertNotNull($schema, 'The fixture category must resolve.');
 
@@ -185,6 +186,16 @@ final class SearchHitTest extends KernelTestCase
         self::assertFalse($this->isHit($this->query($this->electric, price: $in('USD', null, null)), $this->listingX), 'Another currency.');
         self::assertFalse($this->isHit($this->query($this->electric, price: $in('EUR', null, '299')), $this->listingX), 'Above the max.');
         self::assertFalse($this->isHit($this->query($this->electric, price: $in('EUR', '301', null)), $this->listingX), 'Below the min.');
+    }
+
+    public function testTheNearFilterDecidesByTheListingsStoredArea(): void
+    {
+        $located = $this->textListing(UserFactory::createOne(), $this->electric, $this->electricTextValues('Fender'), 'Located Telecaster', '', Currency::EUR)
+            ->locatedAt('59.35', '18.05')->published(ListingFactory::yesterdayAt('11:30:00'))->create()->id()->toString();
+
+        self::assertTrue($this->isHit($this->query($this->electric, near: ['lat' => '59.50', 'lng' => '18.05', 'km' => '25']), $located), '≈ 16.7 km');
+        self::assertFalse($this->isHit($this->query($this->electric, near: ['lat' => '59.60', 'lng' => '18.05', 'km' => '25']), $located), '≈ 27.8 km');
+        self::assertFalse($this->isHit($this->query($this->electric, near: ['lat' => '0', 'lng' => '0', 'km' => '250']), $this->listingX), 'No location is never near.');
     }
 
     public function testAnExactTextMatchIsAHit(): void

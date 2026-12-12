@@ -128,3 +128,16 @@ Recorded by the `directory-map` slice ([ADR-0038](./0038-directory-map-osm-raste
    visitor would go Back to, so it replaces the current entry's URL (Back leaves `/places`); a kind
    change or a pager click pushes, as `/browse` does. **Programmatic map moves never fetch** — only a
    user's `moveend` does.
+
+## Amendment, 2026-12-12 — `locate`, and two more submit-only fields
+
+Recorded by the `search-near` slice ([ADR-0040](./0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)).
+
+1. The `search` controller gains a **`locate`** action: one `getCurrentPosition` per click, snapped to
+   the grid and written `toFixed(2)` into the two inputs, then the existing `update()` — one request,
+   one `browse` token. No `watchPosition`, no storage, no fetch of its own. The button is rendered
+   `hidden` and revealed by `locateTargetConnected()` only where geolocation exists — Stimulus calls
+   it for every swapped-in `<main>`, so no post-swap code.
+2. **`search-near-lat` / `search-near-lng` search on submit only**, like `search-q` (a lone
+   coordinate drops the filter and would fetch for nothing), and keep typed values across a swap.
+   The radius select (`search-near-km`) is an ordinary debounced change.

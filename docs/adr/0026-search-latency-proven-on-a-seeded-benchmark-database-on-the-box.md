@@ -165,3 +165,16 @@ shape: its own limiter **`places`**, `sliding_window`, **60/min per IP**
 from `browse` (exhausting one leaves the other untouched). Twice `browse`'s limit because a
 request is one cheap statement, not a planner-bound page, and panning a map sends more requests than
 ticking facets; the 400 ms debounce and abort bound a person well below it.
+
+## Amendment, 2026-12-12 — B10 (radius) is a gating scenario
+
+Recorded by the `search-near` slice ([ADR-0040](./0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)).
+
+1. The seeder gives ~80 % of every kind of listing a location around one of ten European centres,
+   drawn from `crc32b` of the seed and the row — **never `mt_rand`**, so B1–B9 for a seed are
+   unchanged.
+2. **B10** — near-only at 25 km and 250 km around the densest cluster, and a root category + 50 km —
+   is gating (p95 < 200 ms, nothing dropped), like every scenario but B9. `bench/search.js` checks a
+   result count and that `near` survived into the page's own URL.
+3. The verdict is a box run on the deployed SHA, logged in docs/infrastructure.md before roadmap item
+   5 is ticked (Q6). Its plan is recorded with the row count of the seq scan, not "fixed".

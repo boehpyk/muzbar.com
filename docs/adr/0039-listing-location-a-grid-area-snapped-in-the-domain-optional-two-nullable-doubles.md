@@ -115,3 +115,10 @@ Directory already stores a place's exact `GeoPoint` (ADR-0036) and has a pin pic
   - The CHECK's violation reaches PHP as a generic `DriverException` (SQLSTATE 23514); nothing in
     the application catches it, because only raw SQL can trip it.
   - A rollback of the migration drops every stored area. Deploy: migrate before or with the code.
+
+## Amendment, 2026-12-12 — item 5's consequence discharged
+
+Recorded by the `search-near` slice ([ADR-0040](./0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)). "Within N km" is between two **areas** — the listing's
+and a centre snapped to the same grid — so it is off by ≤ 7.9 km; the smallest radius offered is
+10 km and the help line says so. The gazetteer stays unadopted (a town picker would only fill the
+same two inputs).

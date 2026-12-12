@@ -101,4 +101,25 @@ final class SearchUiScanTest extends TestCase
         self::assertSame(0, preg_match('/[\'"]input[\'"]/', $code), 'No listener for the input event.');
         self::assertSame(0, preg_match('/\binput->/', $code));
     }
+
+    /**
+     * search-near AC-15 (mutation t): one position per click, snapped before it is written, written
+     * as two decimals, stored nowhere, fetched only through `update()`.
+     */
+    public function testLocateSnapsTheOnePositionBeforeWritingAndStoresNothing(): void
+    {
+        $code = $this->js();
+
+        self::assertSame(1, substr_count($code, 'navigator.geolocation.getCurrentPosition('), 'One position per click.');
+        self::assertSame(0, preg_match('/watchPosition|document\.cookie|localStorage|sessionStorage|indexedDB/', $code));
+        self::assertStringContainsString('Math.round(degrees / GRID_DEGREES) * GRID_DEGREES).toFixed(2)', $code);
+        self::assertStringContainsString('const GRID_DEGREES = 0.05;', $code);
+        self::assertSame(0, preg_match('/toFixed\((?!2\))/', $code), 'Only toFixed(2): a longer print is the precise position.');
+        self::assertSame(2, preg_match_all('/#search-near-(?:lat|lng)[\'"]\)\.value\s*=/', $code), 'The two coordinate writes.');
+        self::assertStringContainsString("#search-near-lat').value = this.snapped(position.coords.latitude);", $code);
+        self::assertStringContainsString("#search-near-lng').value = this.snapped(position.coords.longitude);", $code);
+        self::assertSame(2, substr_count($code, 'position.coords'), 'No other read of the fix: every write of a coordinate is snapped.');
+        self::assertSame(1, preg_match('/this\.update\(this\.urlOf\(form\), \'form\'\);\s*\},\s*\(\) =>/', $code), 'The fix is sent through update(), the one fetch.');
+        self::assertStringContainsString("const SUBMIT_ONLY = ['search-q', 'search-near-lat', 'search-near-lng'];", $code);
+    }
 }

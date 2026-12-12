@@ -47,6 +47,11 @@ interface SearchPort
      * - **Search terms narrow, everywhere** (S-17): with `$query->text()`, a listing matches iff it is
      *   a text match **and** every selection and the price filter. Like price, the text is no facet's
      *   own selection, so it applies to the total, the hits and every count.
+     * - **Near narrows, everywhere** (S-22): with `$query->near()`, a listing matches iff it has a
+     *   location and the haversine of the great-circle distance from its stored area to the centre is
+     *   ≤ `Near::haversineBound()` (edges inclusive). A listing with no location never matches. No
+     *   facet's own selection: the total, the hits and every count apply it, with or without a
+     *   category. It filters; it never orders (S-8).
      * - **Fallback only on nothing** (S-18): the request is answered by the exact match unless its
      *   exact total, every selection applied, `fallsBackAt()` — then every statement of the request
      *   uses the similar match instead. Exact and similar hits are never mixed; the result's
@@ -59,7 +64,8 @@ interface SearchPort
     /**
      * **S-20 — one listing against one query:** `$listingId`'s hit — the values a results page shows
      * for it — **iff** it satisfies the one matching fragment that `search()` uses (S-1, S-2, S-6,
-     * S-11, S-13, S-17, S-19: published, live, in the subtree, every selection and the price filter),
+     * S-11, S-13, S-17, S-19, S-22: published, live, in the subtree, every selection, the price filter
+     * and the near filter),
      * with the **exact** text match. **S-18's fallback never applies**: it exists so a page is not
      * empty; for one listing it would mean "fuzzy-match every non-match". `null` otherwise. One
      * statement.

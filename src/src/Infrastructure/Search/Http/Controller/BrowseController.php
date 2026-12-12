@@ -9,6 +9,7 @@ use App\Application\Search\Query\BrowseListings;
 use App\Domain\Search\Exception\UnknownCategory;
 use App\Domain\Search\ValueObject\Currency;
 use App\Domain\Search\ValueObject\FacetedQuery;
+use App\Domain\Search\ValueObject\Near;
 use App\Infrastructure\Catalog\Persistence\Doctrine\DbalCategoryOutline;
 use App\Infrastructure\Search\Http\BrowseParameters;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -69,6 +70,7 @@ final class BrowseController extends AbstractController
                 $params->ranges,
                 $params->price,
                 $params->text,
+                $params->near,
                 $params->page,
             ));
         } catch (UnknownCategory) {
@@ -100,6 +102,8 @@ final class BrowseController extends AbstractController
             'r' => $surviving['r'],
             'price' => $surviving['price'],
             'q' => $surviving['q'],
+            'near' => $surviving['near'],
+            'radii' => Near::RADII_KM,
             'currencies' => Currency::cases(),
             'perPage' => FacetedQuery::PER_PAGE,
             'maxPage' => FacetedQuery::MAX_PAGE,

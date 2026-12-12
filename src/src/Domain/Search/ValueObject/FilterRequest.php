@@ -29,7 +29,8 @@ use App\Domain\Search\Exception\InvalidOptionId;
  *   attributes across values and ranges together (values first, then ranges), `MAX_VALUES` values per
  *   attribute. They bound the SQL (one `EXISTS` per selection, one count statement per selected
  *   facet — plan D5), not the visitor;
- * - search text survives as {@see SearchTerms} or not at all (S-15) — the sanitizer is that class's.
+ * - search text survives as {@see SearchTerms} or not at all (S-15) — the sanitizer is that class's;
+ * - a near filter survives as {@see Near} — centre snapped, radius allowed — or not at all (S-21).
  *
  * A value's kind is not decided here: `yes` on a choice, an option id on a boolean or a range on
  * either is well-formed, and only `resolve()`, which knows the facet's kind, drops it.
@@ -48,6 +49,7 @@ final readonly class FilterRequest
         private array $ranges,
         private ?PriceRange $price,
         private ?SearchTerms $text,
+        private ?Near $near,
     ) {
     }
 
@@ -58,8 +60,11 @@ final readonly class FilterRequest
      * @param array<array-key, array{min: ?string, max: ?string}>  $ranges attribute id => bounds, as `r[<attribute>][min|max]`
      * @param array{currency: ?string, min: ?string, max: ?string} $price  as `price[currency|min|max]`
      * @param ?string                                              $text   as `q`, null when absent
+     * @param array{lat?: ?string, lng?: ?string, km?: ?string}    $near   as `near[lat|lng|km]`; no default, so a caller
+     *                                                                     that forgets it is an error, never a silently
+     *                                                                     broader alert match
      */
-    public static function parse(array $values, array $ranges, array $price, ?string $text): self
+    public static function parse(array $values, array $ranges, array $price, ?string $text, array $near): self
     {
         /** @var array<string, array{attribute: AttributeId, values: array<string, OptionId|bool>}> $byAttribute */
         $byAttribute = [];
@@ -133,6 +138,7 @@ final readonly class FilterRequest
             array_values($rangeByAttribute),
             self::priceFilter($price),
             null === $text ? null : SearchTerms::parse($text),
+            Near::fromRequest($near),
         );
     }
 
@@ -187,6 +193,12 @@ final readonly class FilterRequest
     public function text(): ?SearchTerms
     {
         return $this->text;
+    }
+
+    /** The near filter, or `null` when none was asked for or it did not survive (S-21). */
+    public function near(): ?Near
+    {
+        return $this->near;
     }
 
     private static function attribute(int|string $key): ?AttributeId

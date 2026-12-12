@@ -35,7 +35,7 @@ final readonly class SubscribeToSearchHandler
         // purpose: a dropped criterion here would broaden every future mail of the alert. The
         // controller parses once before its limiter so a refusal costs no token; parsing again here
         // is pure (the `MessageText::firstMessage()` precedent).
-        $criteria = AlertCriteria::fromQuery($command->category, $command->filters, $command->ranges, $command->price, $command->text);
+        $criteria = AlertCriteria::fromQuery($command->category, $command->filters, $command->ranges, $command->price, $command->text, $command->near);
         $subscriber = SubscriberId::fromString($command->subscriberId);
 
         // ponytail: N-5 has no lock — two concurrent new searches at MAX_ALERTS - 1 may both pass the

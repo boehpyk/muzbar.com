@@ -65,6 +65,10 @@ final class SeedSearchBenchmarkTest extends WebTestCase
         ));
         self::assertCount(2, $this->db->fetchFirstColumn("SELECT COUNT(*) FROM catalog_attribute a JOIN catalog_attribute_option o ON o.attribute_id = a.id WHERE a.label = 'Brand' GROUP BY a.id HAVING COUNT(*) = 5000"));
         self::assertSame(['EUR', 'SEK', 'USD'], $this->db->fetchFirstColumn('SELECT DISTINCT price_currency FROM listing_listing ORDER BY 1'));
+        // search-near AC-23: ~80 % of every kind of listing is located (69 rows: 55 expected).
+        $located = $this->int('SELECT COUNT(*) FROM listing_listing WHERE location_latitude IS NOT NULL');
+        self::assertGreaterThanOrEqual(45, $located);
+        self::assertLessThanOrEqual(65, $located);
 
         $before = $this->rowCounts();
         $second = $this->seed($this->client->getKernel());
@@ -226,7 +230,7 @@ final class SeedSearchBenchmarkTest extends WebTestCase
         /** @var array<string, list<string>> $scenarios */
         $scenarios = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
 
-        foreach (['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'] as $name) {
+        foreach (['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10'] as $name) {
             self::assertNotEmpty($scenarios[$name] ?? [], "$name has no URL");
         }
 
@@ -236,6 +240,12 @@ final class SeedSearchBenchmarkTest extends WebTestCase
                 self::assertResponseStatusCodeSame(200, "$name $url");
                 self::assertGreaterThanOrEqual(1, $crawler->filter('li.search-hit')->count(), "$name has no hit: $url");
                 $this->assertSelectionsSurvived($crawler, $url);
+                if ('B10' === $name) {
+                    parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+                    self::assertIsArray($query['near'] ?? null);
+                    self::assertSame($query['near']['lat'], $crawler->filter('#search-near-lat')->attr('value'), "The near filter was dropped: $url");
+                    self::assertSame($query['near']['km'], $crawler->filter('#search-near-km option[selected]')->attr('value'));
+                }
                 if ('B7' === $name) {
                     self::assertGreaterThanOrEqual(1, $crawler->filter('p.search-similar')->count(), "No similar-match notice: $url");
                 }
@@ -251,6 +261,10 @@ final class SeedSearchBenchmarkTest extends WebTestCase
             array_push($ids, ...array_keys($group));
         }
         self::assertCount(FilterRequest::MAX_ATTRIBUTES, array_unique($ids));
+
+        self::assertCount(3, $scenarios['B10'], 'near 25 km, near 250 km, a root + 50 km');
+        self::assertStringContainsString('near%5Bkm%5D=250', $scenarios['B10'][1]);
+        self::assertStringContainsString('category=', $scenarios['B10'][2]);
     }
 
     /**

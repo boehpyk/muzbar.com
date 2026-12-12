@@ -777,6 +777,19 @@ and restored after), so they are `published` and **not live**, as a real market'
 (ADR-0031). Scenario URLs are built from live rows only. `--expired=0` reproduces the 2026-11-28 seed
 exactly; budget ~8 min for `--expired=10000`.
 
+**Locations and B10 (`search-near`, ADR-0040).** ~80 % of every kind of listing (live, expired,
+draft, withdrawn) is located within ±0.5° of one of ten European cities, drawn from `crc32b` of the
+seed and the row — never `mt_rand`, so B1–B9 for a seed are what they were. **B10** is the radius
+filter, gating: near-only at 25 km and **250 km** around the densest cluster, and a root category +
+50 km. **Watch item: B10's 250 km URL** — the near clause has no index (ADR-0040 D10), so it is a
+seq scan over `listing_listing` with four trig calls per located row, expired rows included. Record
+its plan with the row count; if it fails, the first step is ADR-0040's `ponytail:` (a latitude band
+over a partial btree), re-measured — never an expression index.
+
+```bash
+grep -B4 -A16 'location_latitude' bench/out/plans.log | grep -E '"Node Type"|"Actual Rows"|"Rows Removed by Filter"'  # B10's scan
+```
+
 **Seeding fills `muzbar_bench.messenger_messages`** — `ListingPublished`'s listener (ADR-0034) enqueues
 one `MatchSearchAlerts` per publish, ~20 000 rows, never consumed, dropped with the database. The bench
 database has no alerts, so nothing would match anyway — but **never run `messenger:consume` in
@@ -830,7 +843,7 @@ A seq scan on `listing_attribute_value` or `search_listing_text` in a gating sce
 **with its row count and the planner's reason**, not "fixed" (ADR-0026 d.3).
 
 **5. Load pass — the verdict** (≈ 7 min; exit code 0 = PASS). 10 requests/s arriving per scenario
-(ADR-0026 amendment 2026-11-25); a dropped arrival in B1–B8 fails it like a slow answer:
+(ADR-0026 amendment 2026-11-25); a dropped arrival in B1–B8 or B10 fails it like a slow answer:
 
 ```bash
 uptime
@@ -905,6 +918,13 @@ Results log (one row per run; the box decides, local rows are marked as such):
 | | | | | | B7 | 144 / 172 | 133 / **152** / 164 (n = 301) | 10 | 0 | trigram leg matches 2 097–2 353 rows (1 091–1 233 on 11-25): the text table doubled | PASS | |
 | | | | | | B8 | 88 / 111 | 77 / 95 / 113 (n = 300) | 10 | 0 | | PASS | |
 | | | | | | B9 | 1 792 / 1 914 | 26 900 / 30 646 / 30 690 (n = 25; 273 arrivals dropped) | | 0 | | reported | |
+
+Local iteration (2026-12-12) — `search-near` T12, **not a verdict** (dev box, 11 cores, prod kernel
+without debug under `php -S`, one client): 5 000 live + 5 000 expired (+500 draft, 250 withdrawn;
+`--seed=1`; seed 274 s), 8 538 of 10 750 rows located (79 %). Median-ish of 6 requests: B1 70 ms;
+B10 near 25 km 67 ms (328 listings), **250 km 72 ms** (1 570), root + 50 km 95 ms (311). The 250 km
+count is a **seq scan over all 10 750 rows, 9 180 removed by filter, 6.4 ms execution** — no index
+needed at this size. The box run (AC-24) is the verdict.
 
 Box findings (2026-12-06) — `phase2-gate`, the final query with a year of expired history:
 

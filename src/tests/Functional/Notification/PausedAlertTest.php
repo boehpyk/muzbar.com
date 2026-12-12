@@ -176,6 +176,7 @@ final class PausedAlertTest extends WebTestCase
             [],
             ['currency' => 'GBP'],
             null,
+            [],
         );
         $repository->save(SearchAlert::subscribe(SearchAlertId::fromString(Uuid::v7()->toRfc4122()), SubscriberId::fromString($this->ann->id()->toString()), $criteria, 0, false, new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
         $this->archiveOption($this->brand, 'Fender');
@@ -202,6 +203,19 @@ final class PausedAlertTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
 
         self::assertSame([''], $this->markers($this->alertsPage()));
+    }
+
+    // ---------------------------------------------------------------- search-near AC-21
+
+    public function testAnAlertWithAForgedRadiusIsPausedNamingTheDistanceFilter(): void
+    {
+        $this->holdAlert($this->ann, ['q' => 'jazz', 'near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => '7']]);
+        $this->holdAlert($this->ann, ['q' => 'blues', 'near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => '25']]);
+
+        $page = $this->alertsPage();
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(['', 'Paused — the distance filter can no longer be used'], $this->markers($page), 'Newest first: the honest alert is in force.');
     }
 
     public function testTheNoCategoryTextAlertIsInForceAndCostsNoSearchStatement(): void

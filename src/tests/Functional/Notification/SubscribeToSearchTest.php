@@ -157,6 +157,26 @@ final class SubscribeToSearchTest extends WebTestCase
         );
     }
 
+    // ---------------------------------------------------------------- search-near AC-19
+
+    public function testANearSearchIsSavedWithItsSnappedCentreAndDescribedInForce(): void
+    {
+        $this->signInAs($this->ann);
+        $slotPage = $this->browse($this->q0() + ['near' => ['lat' => '59.334567', 'lng' => '18.071234', 'km' => '25']]);
+
+        $this->client->submit($slotPage->selectButton('Email me when a match is listed')->form());
+
+        $row = $this->onlyRow();
+        self::assertIsString($row['criteria']);
+        self::assertEquals($this->q0() + ['near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => '25']], json_decode($row['criteria'], true));
+        $page = $this->client->followRedirect();
+        self::assertSame(
+            'Basses · Brand: Fender · Strings: 5–6 strings · Price: up to 800 EUR · Within 25 km of 59.35, 18.05 · “jazz”',
+            trim($page->filter('li.alert p.alert-description')->text()),
+        );
+        self::assertCount(0, $page->filter('p.alert-paused'), 'Born in force: Search keeps what the page showed.');
+    }
+
     public function testAPostedSubscriberIdIsIgnored(): void
     {
         $this->signInAs($this->ann);
@@ -297,6 +317,8 @@ final class SubscribeToSearchTest extends WebTestCase
         yield 'a value that is not an option id' => [['f' => [$uuid => ['YES']]]];
         yield 'a price bound with no currency' => [['price' => ['max' => '5']]];
         yield 'only the token (empty criteria)' => [[]];
+        yield 'a radius that is not digits' => [['q' => 'jazz', 'near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => 'x']]];
+        yield 'a near filter without a longitude' => [['q' => 'jazz', 'near' => ['lat' => '59.35', 'km' => '25']]];
     }
 
     /**
@@ -329,6 +351,8 @@ final class SubscribeToSearchTest extends WebTestCase
         yield 'price currency is an array' => ['price', ['currency' => ['EUR'], 'max' => '800']];
         yield 'q is an array' => ['q', ['x']];
         yield 'category is an array' => ['category', ['x']];
+        yield 'near is a string' => ['near', 'x'];
+        yield 'near lat is an array' => ['near', ['lat' => ['1'], 'lng' => '18.05', 'km' => '25']];
     }
 
     #[DataProvider('hostileShapes')]
@@ -494,7 +518,7 @@ final class SubscribeToSearchTest extends WebTestCase
     }
 
     /**
-     * @return array{string, array<mixed>, array<mixed>, array<mixed>, string}
+     * @return array{string, array<mixed>, array<mixed>, array<mixed>, string, array<mixed>}
      */
     private function q0Arguments(): array
     {
@@ -505,6 +529,6 @@ final class SubscribeToSearchTest extends WebTestCase
         self::assertIsArray($q0['price']);
         self::assertIsString($q0['q']);
 
-        return [$q0['category'], $q0['f'], $q0['r'], $q0['price'], $q0['q']];
+        return [$q0['category'], $q0['f'], $q0['r'], $q0['price'], $q0['q'], []];
     }
 }

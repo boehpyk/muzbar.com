@@ -74,6 +74,14 @@ use Doctrine\DBAL\ParameterType;
  *   0.6) — not `similarity_threshold` (0.3). Tuning is `ALTER DATABASE`, never per request (ADR-0026).
  * - **Newest first, with or without text** (S-8): no `ts_rank`, no ordering change.
  *
+ * **Near (search-near, ADR-0040).** S-22 is in the one fragment, after price, and is **no facet's
+ * own selection** — never omitted, so the total, the hits, every count and `hit()` apply it. A
+ * listing is within when its stored area's haversine to the centre is ≤ `Near::haversineBound()`
+ * (computed in PHP): comparing haversines, never distances, so no `asin`/`acos` and no SQL domain
+ * error (`acos(1.0000000000000002)` is SQLSTATE 2201F). `sin²(Δλ/2)` is periodic, so the
+ * antimeridian needs no special case — never a longitude `BETWEEN`. Both ends are 0.05° grid areas
+ * (S-21), so a distance is off by ≤ 7.9 km; not compensated. Filters, never orders (S-8).
+ *
  * **S-12: no `NumberRules` clause, on purpose.** A range is matched against the stored value only;
  * bounds narrowed after a value was stored neither clamp nor hide it (never retroactive).
  *
@@ -176,7 +184,8 @@ final readonly class PostgresSearch implements SearchPort
 
     /**
      * S-20: the one fragment, exact text only, plus `AND l.id = :listing` — never a second `WHERE`,
-     * never a copy of the live predicate (ADR-0031: the count of "live" stays four).
+     * never a copy of the live predicate (ADR-0031: the count of "live" stays four). S-22 (near) comes
+     * with the fragment, with no code here (ADR-0040).
      */
     public function hit(FacetedQuery $query, string $listingId): ?ListingHit
     {
@@ -306,11 +315,11 @@ final readonly class PostgresSearch implements SearchPort
     }
 
     /**
-     * The matching fragment — S-1, S-2, S-6, S-11, S-13, S-17 and S-19 (live only) have exactly this one definition, used
-     * by every statement. Returns the `WITH` prefix (the depth-bounded subtree, only when a category is
+     * The matching fragment — S-1, S-2, S-6, S-11, S-13, S-17, S-19 (live only) and S-22 (near) have exactly this one
+     * definition, used by every statement. Returns the `WITH` prefix (the depth-bounded subtree, only when a category is
      * browsed), the `FROM … WHERE …` body, and its parameters. `$match` is the request's text match
-     * (`null` without search terms). `$omit` leaves one selection out (S-7, S-11); the text predicate
-     * and the price filter are never omitted. Bounds are bound as integers, never cast (AC-18), and
+     * (`null` without search terms). `$omit` leaves one selection out (S-7, S-11); the text predicate,
+     * the price filter and the near filter are never omitted. Bounds are bound as integers, never cast (AC-18), and
      * never compared with `NumberRules` (S-12).
      *
      * @return array{string, string, array<string, mixed>, array<string, ArrayParameterType|ParameterType>}
@@ -407,6 +416,25 @@ final readonly class PostgresSearch implements SearchPort
                 $params['phi'] = $price->range()->max();
                 $types['phi'] = ParameterType::INTEGER;
             }
+        }
+
+        // S-22: within the radius, never subject to `$omit`. `IS NOT NULL` is explicit although NULL
+        // arithmetic already excludes the row: a later `coalesce` must not put unlocated listings at 0,0.
+        // No casts: pdo_pgsql sends the floats untyped and double precision arithmetic types them.
+        // ponytail: no index, no prefilter — a seq scan with four trig calls per located row, the
+        // scan B1/B2 already do. Trigger: B10 failing a box run (ADR-0026 d.4). Then a latitude band
+        // (`l.location_latitude BETWEEN :near_lat_lo AND :near_lat_hi`, computed in `Near`; safe across
+        // the antimeridian) over a partial btree `(location_latitude) WHERE location_latitude IS NOT NULL`.
+        $near = $query->near();
+
+        if (null !== $near) {
+            $where .= ' AND l.location_latitude IS NOT NULL'
+                .' AND power(sin(radians(l.location_latitude - :near_lat) / 2), 2)'
+                .' + cos(radians(:near_lat)) * cos(radians(l.location_latitude))'
+                .' * power(sin(radians(l.location_longitude - :near_lng) / 2), 2) <= :near_hav';
+            $params['near_lat'] = $near->latitude();
+            $params['near_lng'] = $near->longitude();
+            $params['near_hav'] = $near->haversineBound();
         }
 
         return [$with, 'FROM listing_listing l'.$join.' WHERE '.$where, $params, $types];

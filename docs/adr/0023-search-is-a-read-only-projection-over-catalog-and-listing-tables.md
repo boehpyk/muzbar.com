@@ -155,3 +155,15 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    match; S-18's fallback does not apply.*
 3. **`SearchCriteriaForNotification` gains `matching()`**, resolved through the same private path as
    `keptOf()`. Search still writes nothing; the fence's scans cover both.
+
+## Amendment, 2026-12-12 — S-21/S-22: near in the fragment
+
+Recorded by the `search-near` slice ([ADR-0040](./0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)).
+
+1. **S-21:** a near filter is a centre snapped to the 0.05° grid and a radius from `Near::RADII_KM`,
+   or nothing — dropped, never refused (`Near::fromRequest()`).
+2. **S-22:** a listing is within when it has a location and the haversine between its stored area
+   and the centre is ≤ `Near::haversineBound()`. It is in `PostgresSearch`'s one fragment, after
+   price, **never omitted** — the total, the hits, every count and `hit()` apply it.
+3. **Watch list:** `listing_listing.location_latitude` / `location_longitude` join the columns whose
+   rename or meaning change must grep `Infrastructure/Search/`.

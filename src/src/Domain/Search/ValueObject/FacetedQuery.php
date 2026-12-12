@@ -23,8 +23,9 @@ namespace App\Domain\Search\ValueObject;
  * At most one selection per attribute, by construction: values survive only on choice/boolean facets,
  * ranges only on number facets, and `FilterRequest` keeps one range per attribute.
  *
- * The price filter (S-13) and the search terms (S-17) are carried through **independently of the
- * schema**: neither is a facet's selection, so both survive with no category at all.
+ * The price filter (S-13), the search terms (S-17) and the near filter (S-21) are carried through
+ * **independently of the schema**: none is a facet's selection, so each survives with no category at
+ * all, and none is ever omitted from a count (S-22).
  */
 final readonly class FacetedQuery
 {
@@ -42,6 +43,7 @@ final readonly class FacetedQuery
         private FacetSchema $facets,
         private ?PriceRange $price,
         private ?SearchTerms $text,
+        private ?Near $near,
         private int $page,
     ) {
     }
@@ -78,7 +80,7 @@ final readonly class FacetedQuery
             }
         }
 
-        return new self($category, $selections, $schema, $request->price(), $request->text(), max(1, min(self::MAX_PAGE, $page)));
+        return new self($category, $selections, $schema, $request->price(), $request->text(), $request->near(), max(1, min(self::MAX_PAGE, $page)));
     }
 
     public function category(): ?CategoryId
@@ -118,6 +120,12 @@ final readonly class FacetedQuery
     public function text(): ?SearchTerms
     {
         return $this->text;
+    }
+
+    /** The near filter (S-21, S-22) — whatever the category, or none. */
+    public function near(): ?Near
+    {
+        return $this->near;
     }
 
     public function page(): int

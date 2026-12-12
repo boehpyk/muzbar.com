@@ -15,6 +15,7 @@ use App\Application\Listing\Handler\DraftListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Catalog\Exception\CategorySlugAlreadyTaken;
+use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Search\ValueObject\FacetedQuery;
 use App\Infrastructure\Catalog\Persistence\Doctrine\DbalAttributeSchema;
 use Doctrine\DBAL\Connection;
@@ -30,7 +31,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Seeds a disposable database with a marketplace-shaped catalogue and listings for the search
- * latency benchmark (ADR-0026), and prints the B1–B9 scenario URLs as JSON on stdout.
+ * latency benchmark (ADR-0026), and prints the B1–B10 scenario URLs as JSON on stdout.
  *
  * A **client of the existing use cases**, nothing more (plan D1, D5): every row goes through an
  * Application handler, so every listing is on a leaf, every value is in force, every published
@@ -42,12 +43,16 @@ use Symfony\Component\Console\Output\OutputInterface;
  * every other row, so `--expired=0` reproduces the earlier seed exactly, and never in a scenario.
  *
  * Deterministic for a given `--seed` (`mt_srand` + `mt_rand` only, AC-4); ids differ (UUIDv7).
+ *
+ * Locations (search-near, B10): ~80 % of every kind of listing is located around one of `CENTRES`,
+ * drawn from `crc32b` of the seed and the row number — **never `mt_rand`**, so the stream every
+ * earlier column draws from, and so B1–B9 for a seed, are what they were before locations existed.
  * Not idempotent: a second run is refused by C-3 on the first root, reported as "not empty".
  *
  * @phpstan-type Attr array{id: string, type: string, required: bool, options: list<string>, labelOf: array<string, string>, cumulative: list<float>|null, min: int, max: int}
  * @phpstan-type Leaf array{id: string, root: int, pos: int, name: string, deep: bool, attributes: list<Attr>}
  * @phpstan-type Tree array{roots: list<string>, leaves: list<Leaf>}
- * @phpstan-type Published array{leaf: int, currency: string, units: int, model: string, values: array<string, string>}
+ * @phpstan-type Published array{leaf: int, currency: string, units: int, model: string, values: array<string, string>, centre: ?int, location: array{string, string}|null}
  */
 #[AsCommand(
     name: 'muzbar:search:seed-benchmark',
@@ -64,6 +69,12 @@ final class SeedSearchBenchmarkCommand extends Command
     private const string RARE_WORD = 'Zephyrine';
     private const int BIG_BRAND_OPTIONS = 5000;
     private const int SMALL_BRAND_OPTIONS = 300;
+
+    /** Ten European cities; a located listing sits within ±0.5° of one. Index 0 is drawn most (densest). */
+    private const array CENTRES = [
+        [59.33, 18.07], [52.52, 13.40], [48.86, 2.35], [51.51, -0.13], [41.39, 2.17],
+        [45.46, 9.19], [52.37, 4.90], [55.68, 12.57], [50.08, 14.44], [48.21, 16.37],
+    ];
 
     /**
      * Root → mid → leaves. One leaf, `DEEP_PARENT`, becomes a branch with one depth-4 child (B9).
@@ -185,7 +196,7 @@ final class SeedSearchBenchmarkCommand extends Command
         // `Clock::set()` reaches every handler without second handler instances. It is
         // process-wide, hence the `finally` (plan D2, Risk 2).
         try {
-            $published = $this->seedListings($tree, $listings, $expired, $seedStart, $log, $started);
+            $published = $this->seedListings($tree, $listings, $expired, $seed, $seedStart, $log, $started);
         } finally {
             Clock::set($previousClock);
         }
@@ -351,7 +362,7 @@ final class SeedSearchBenchmarkCommand extends Command
      *
      * @return list<Published>
      */
-    private function seedListings(array $tree, int $count, int $expired, \DateTimeImmutable $seedStart, OutputInterface $log, int $started): array
+    private function seedListings(array $tree, int $count, int $expired, int $seed, \DateTimeImmutable $seedStart, OutputInterface $log, int $started): array
     {
         for ($i = 0; $i < self::SELLERS; ++$i) {
             $this->sellers[] = \sprintf('%08x-%04x-4%03x-a%03x-%012x', mt_rand(0, 0x7FFFFFFF), mt_rand(0, 0xFFFF), mt_rand(0, 0xFFF), mt_rand(0, 0xFFF), mt_rand(0, 0xFFFFFFFF));
@@ -378,16 +389,19 @@ final class SeedSearchBenchmarkCommand extends Command
             $brand = $leaf['attributes'][0];
             $title = $brand['labelOf'][$values[$brand['id']]].' '.$model.' '.$leaf['name'].(0 === $i % self::RARE_EVERY ? ' '.self::RARE_WORD : '');
             $description = self::description();
+            [$centre, $latitude, $longitude] = self::location($seed, $i);
 
-            $id = ($this->draftListing)(new DraftListing($seller, $leaf['id'], $title, $description, $price, $currency, [], false, '', ''))->toString();
+            $id = ($this->draftListing)(new DraftListing($seller, $leaf['id'], $title, $description, $price, $currency, [], false, $latitude, $longitude))->toString();
             $publish = $isExpired || $i < $count || $i >= $count + intdiv($count, 10);
-            ($this->reviseListing)(new ReviseListing($id, $seller, $leaf['id'], $title, $description, $price, $currency, $values, $publish, '', ''));
+            ($this->reviseListing)(new ReviseListing($id, $seller, $leaf['id'], $title, $description, $price, $currency, $values, $publish, $latitude, $longitude));
 
             // An expired listing is neither withdrawn nor in `$published`: scenarios use live ones only (AC-3).
             if (!$isExpired && $i >= $count + intdiv($count, 10)) {
                 ($this->withdrawListing)(new WithdrawListing($id, $seller));
             } elseif ($i < $count) {
-                $published[] = ['leaf' => $leafIndex, 'currency' => $currency, 'units' => $units, 'model' => strtolower($model), 'values' => $values];
+                $area = null === $centre ? null : Location::fromInput($latitude, $longitude);
+                $published[] = ['leaf' => $leafIndex, 'currency' => $currency, 'units' => $units, 'model' => strtolower($model), 'values' => $values, 'centre' => $centre,
+                    'location' => null === $area ? null : [\sprintf('%.2F', $area->latitude()), \sprintf('%.2F', $area->longitude())]];
             }
 
             if (0 === ($i + 1) % self::CLEAR_EVERY) {
@@ -452,7 +466,7 @@ final class SeedSearchBenchmarkCommand extends Command
         uksort($byLeaf, static fn (int $a, int $b): int => [\count($byLeaf[$b]), $a] <=> [\count($byLeaf[$a]), $b]);
         $topLeaves = \array_slice($byLeaf, 0, 10, true);
 
-        $s = ['B1' => ['/browse'], 'B2' => [], 'B3' => [], 'B4' => [], 'B5' => [], 'B6' => [], 'B7' => [], 'B8' => [], 'B9' => []];
+        $s = ['B1' => ['/browse'], 'B2' => [], 'B3' => [], 'B4' => [], 'B5' => [], 'B6' => [], 'B7' => [], 'B8' => [], 'B9' => [], 'B10' => []];
 
         foreach ($tree['roots'] as $root => $rootId) {
             if (0 === $rootCount[$root]) {
@@ -514,7 +528,48 @@ final class SeedSearchBenchmarkCommand extends Command
             }
         }
 
+        // B10 (search-near): around the densest centre, at a real listing's area so each URL has a hit —
+        // near alone at 25 and 250 km (the widest scan: trig on every located row), and a root + 50 km.
+        $perCentre = array_count_values(array_filter(array_column($published, 'centre'), \is_int(...)));
+        arsort($perCentre);
+        $densest = array_key_first($perCentre);
+        foreach ($published as $listing) {
+            if (null !== $densest && $densest === $listing['centre'] && null !== $listing['location']) {
+                [$lat, $lng] = $listing['location'];
+                $s['B10'][] = self::url(['near[lat]' => $lat, 'near[lng]' => $lng, 'near[km]' => '25']);
+                $s['B10'][] = self::url(['near[lat]' => $lat, 'near[lng]' => $lng, 'near[km]' => '250']);
+                $s['B10'][] = self::url(['category' => $tree['roots'][$tree['leaves'][$listing['leaf']]['root']], 'near[lat]' => $lat, 'near[lng]' => $lng, 'near[km]' => '50']);
+                break;
+            }
+        }
+
         return $s;
+    }
+
+    /**
+     * Row `$i`'s location: `[centre index, latitude, longitude]` for ~80 % of rows, `[null, '', '']`
+     * (no location) for the rest. From `crc32b`, never `mt_rand` — see the class docblock. Centre 0
+     * takes 6 draws in 15, every other one 1 in 15.
+     *
+     * @return array{?int, string, string}
+     */
+    private static function location(int $seed, int $i): array
+    {
+        $draw = (int) hexdec(hash('crc32b', "loc-{$seed}-{$i}"));
+        if ($draw % 10 >= 8) {
+            return [null, '', ''];
+        }
+
+        $centre = intdiv($draw, 10) % 15;
+        $centre = $centre >= \count(self::CENTRES) ? 0 : $centre;
+        $offset = (int) hexdec(hash('crc32b', "off-{$seed}-{$i}"));
+        [$lat, $lng] = self::CENTRES[$centre];
+
+        return [
+            $centre,
+            \sprintf('%.6F', $lat + ($offset & 0xFFFF) / 0xFFFF - 0.5),
+            \sprintf('%.6F', $lng + ($offset >> 16) / 0xFFFF - 0.5),
+        ];
     }
 
     /** @param array<string, string> $pairs */

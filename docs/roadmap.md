@@ -626,7 +626,10 @@ only if something inside calls it.
       reverse geocoding). Existing listings have no location: nullable, and **not retroactive**
       (L-13's argument) — required at publish going forward, or never required (owner). The API
       (slice 10) must be able to set it.
-- [ ] 5. `search-near` — "near X within N km" on `/browse`: a centre (a gazetteer town or the
+- [ ] 5. `search-near` *(implemented 2026-12-12 — a centre snapped to the 0.05° grid from two
+      inputs or "Use my location", radii 10/25/50/100/250 km, haversine in the one fragment, `near`
+      in `AlertCriteria`, B10 seeded; ADR-0040. **Ticked only after the box B10 run is logged (AC-24).**)*
+      — "near X within N km" on `/browse`: a centre (a gazetteer town or the
       browser's position, never stored) + radius, **in `PostgresSearch`'s one fragment** (ADR-0023
       watch item), listings without a location excluded only while the filter is on; an alert
       criterion too (`AlertCriteria` and `BrowseParameters` move together — ADR-0033's footgun: a

@@ -8,6 +8,13 @@
     box-sizing: border-box;
 }
 
+// An author `display` (every `button` is `inline-flex`) beats the browser's `[hidden] { display: none }`,
+// so a `hidden` control would show. Progressive enhancement relies on `hidden` (search-near's locate
+// button is revealed by JS only where geolocation exists).
+[hidden] {
+    display: none !important;
+}
+
 html {
     background: var(--ink);
     color: var(--paper);

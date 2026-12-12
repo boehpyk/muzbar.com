@@ -9,7 +9,8 @@
 // explain: 1 client, every URL once — run with auto_explain on, so the plans land in postgres' log.
 // load:    10 requests/s arriving regardless of answers (open model, ADR-0026 d.1 as amended
 //          2026-11-25); per scenario 10 s warm-up + 30 s measured, one scenario after another.
-//          The exit code is the verdict (AC-10): p95 < 200 ms for B1–B8, nothing dropped.
+//          The exit code is the verdict (AC-10): p95 < 200 ms for B1–B8 and B10, nothing dropped.
+//          B10 (search-near) is the radius filter; gating like every scenario but B9.
 //
 // Every request checks the status AND the results marker; without that an empty database "passes".
 
@@ -81,6 +82,8 @@ function get(name, path) {
         'has results': (r) => typeof r.body === 'string' && r.body.includes('class="search-hit"'),
         // B7 is the S-18 fallback: an exact match would mean the typo is not one.
         'similar page (B7 only)': (r) => name !== 'B7' || (typeof r.body === 'string' && r.body.includes('class="search-similar"')),
+        // B10 is a near search: the page counts results and the filter survived into its own URL.
+        'near page (B10 only)': (r) => name !== 'B10' || (typeof r.body === 'string' && r.body.includes('class="search-total"') && r.body.includes('near%5Bkm%5D=')),
     }, { bn: name });
 }
 
