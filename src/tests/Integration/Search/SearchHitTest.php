@@ -67,7 +67,7 @@ final class SearchHitTest extends KernelTestCase
     private function query(?Category $category = null, array $filters = [], array $ranges = [], ?array $price = null, ?string $text = null): FacetedQuery
     {
         $categoryId = null === $category ? null : CategoryId::fromString($category->id()->toString());
-        $request = FilterRequest::parse($filters, $ranges, $price ?? ['currency' => null, 'min' => null, 'max' => null], $text);
+        $request = FilterRequest::parse($filters, $ranges, $price ?? ['currency' => null, 'min' => null, 'max' => null], $text, []);
         $schema = $this->search->facetSchemaFor($categoryId, $request);
         self::assertNotNull($schema, 'The fixture category must resolve.');
 

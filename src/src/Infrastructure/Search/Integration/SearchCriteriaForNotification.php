@@ -94,7 +94,7 @@ final readonly class SearchCriteriaForNotification implements SearchCriteria
             return null;
         }
 
-        $request = FilterRequest::parse($params->filters, $params->ranges, $params->price, $params->text);
+        $request = FilterRequest::parse($params->filters, $params->ranges, $params->price, $params->text, []);
         $schema = $this->search->facetSchemaFor($category, $request);
 
         return null === $schema ? null : [FacetedQuery::resolve($category, $request, $schema, 1), $schema];

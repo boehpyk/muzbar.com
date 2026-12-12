@@ -8,7 +8,7 @@
 - [x] T1: `Search\ValueObject\Near` — `fromRequest()` (copied grammar, range before snap, snap,
   `+ 0.0`, radius allow-list, never throws), accessors, `haversineBound()`; docblock names its twin
   (`Location`) and S-21/S-22. With `NearTest` + `NearMirrorTest` (AC-1–AC-4).
-- [ ] T2: `FilterRequest::parse(…, array $near)` (no default) + `near()`; `FacetedQuery` carries it
+- [x] T2: `FilterRequest::parse(…, array $near)` (no default) + `near()`; `FacetedQuery` carries it
   independently of the schema; `SearchPort` docblock gains S-22. Update every `parse()` caller in
   `src/` and `tests/` (mechanical). Tests in `FilterRequestTest`/`FacetedQueryTest`.
 - [ ] T3: `AlertCriteria` — `fromQuery(…, array $near)` (no default), N-12 canonical form, `near`
