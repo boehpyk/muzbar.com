@@ -158,7 +158,7 @@ not mailed about gear on the other side of the country**.
   unchanged by this slice), through the real handlers; prints **B10** URLs: near-only 25 km and
   250 km around the densest centre, and a root category + 50 km. B10 is gating in `bench/search.js`
   (only B9 is excluded) with a body check that the page shows a result count.
-- [ ] **AC-24 (box, Q6):** after deploy, ADR-0026's procedure (10 000 live + 10 000 expired, 10 req/s
+- [x] **AC-24 (box, Q6):** after deploy, ADR-0026's procedure (10 000 live + 10 000 expired, 10 req/s
   open, service → explain → load): **B1–B8 and B10 p95 < 200 ms**, 0 failed, 0 dropped, logged in
   docs/infrastructure.md's results log with B10's plan (a seq scan recorded with its row count, not
   "fixed").
