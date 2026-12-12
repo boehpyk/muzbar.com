@@ -40,10 +40,17 @@ final class LocationTest extends TestCase
     {
         $checked = 0;
 
+        // Every latitude cell (paired with longitude 0), then every longitude cell (paired with
+        // latitude 0): the whole grid on both axes, odd cells included (18.05, -70.65).
+        $points = [];
         for ($i = -1800; $i <= 1800; ++$i) {
-            $lat = round($i * Location::GRID_DEGREES, 2) + 0.0;
-            $lng = round(2 * $i * Location::GRID_DEGREES, 2) + 0.0;
+            $points[] = [round($i * Location::GRID_DEGREES, 2) + 0.0, 0.0];
+        }
+        for ($i = -3600; $i <= 3600; ++$i) {
+            $points[] = [0.0, round($i * Location::GRID_DEGREES, 2) + 0.0];
+        }
 
+        foreach ($points as [$lat, $lng]) {
             $location = Location::fromInput((string) $lat, (string) $lng);
 
             if ($location->latitude() !== $lat || $location->longitude() !== $lng) {
@@ -53,7 +60,7 @@ final class LocationTest extends TestCase
             ++$checked;
         }
 
-        self::assertGreaterThanOrEqual(2000, $checked);
+        self::assertSame(3601 + 7201, $checked);
     }
 
     public function testEqualsComparesBothCoordinates(): void

@@ -66,7 +66,7 @@
       `FORboehpyk.md`: the slice's story.
 
 ## Verify
-- [ ] T17: `/verify` → reviewer PASS, all ACs checked, docs updated.
+- [x] T17: `/verify` → reviewer PASS 2026-12-12 first time; all ACs checked, docs updated. MINOR fixed: the grid sweep now covers every longitude cell.
 
 ## Mutation record (T14, AC-22) — each applied by hand, targeted tests run, reverted
 
