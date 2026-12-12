@@ -76,84 +76,84 @@ not mailed about gear on the other side of the country**.
 
 **The value object (Domain, no kernel)**
 
-- [ ] **AC-1 (S-21 snap):** `Near::fromRequest(['lat' => '59.334567', 'lng' => '18.071234', 'km' => '25'])`
+- [x] **AC-1 (S-21 snap):** `Near::fromRequest(['lat' => '59.334567', 'lng' => '18.071234', 'km' => '25'])`
   holds exactly `59.35, 18.05, 25`; `('-0.01', '-0.02', '10')` → `0.0, 0.0` (never `-0.0`);
   `('89.99', '179.99', '250')` → `90.0, 180.0`. No method returns the unsnapped value.
-- [ ] **AC-2 (S-21 drop, never throw):** each of these yields `null` and throws nothing: any part
+- [x] **AC-2 (S-21 drop, never throw):** each of these yields `null` and throws nothing: any part
   missing or blank; `km` not in `RADII_KM` (`5`, `7`, `0`, `-25`, `25.0`, `1000`); lat/lng off
   `Location`'s grammar (`1e1`, `0x1A`, `.5`, `+57.7`, `NAN`, `57,7`, `"57.7\n"`, non-ASCII digits,
   33 bytes); latitude outside `[-90, 90]` or longitude outside `[-180, 180]` **before** snapping
   (`90.01` is dropped, not snapped to 90). `km` `'025'` is `25` (format only).
-- [ ] **AC-3 (grid = Listing's):** a mirror test asserts `Near::GRID_DEGREES === Location::GRID_DEGREES`
+- [x] **AC-3 (grid = Listing's):** a mirror test asserts `Near::GRID_DEGREES === Location::GRID_DEGREES`
   and that `Near` and `Location` snap a sweep of ≥ 2 000 inputs to the same point (the tolerance
   statement depends on one grid).
-- [ ] **AC-4 (bound):** `Near::haversineBound()` equals `sin²(km / (2 · 6371.0088))` for each radius
+- [x] **AC-4 (bound):** `Near::haversineBound()` equals `sin²(km / (2 · 6371.0088))` for each radius
   (to 1e-15 relative).
 
 **Search (adapter against a real database)**
 
-- [ ] **AC-5 (S-22 within):** centre `59.35, 18.05`, radius 25: a listing at the same area matches; one
+- [x] **AC-5 (S-22 within):** centre `59.35, 18.05`, radius 25: a listing at the same area matches; one
   at `59.50, 18.05` (≈ 16.7 km N) matches; one at `59.60, 18.05` (≈ 27.8 km) does not; one at
   `59.35, 18.45` (≈ 22.7 km E) matches; one at `59.35, 18.55` (≈ 28.4 km E) does not; a listing with no
   location does not. Without the near filter, all six match.
-- [ ] **AC-6 (antimeridian, no special case):** centre `0.00, 179.95`, radius 25: a listing at
+- [x] **AC-6 (antimeridian, no special case):** centre `0.00, 179.95`, radius 25: a listing at
   `0.00, -179.95` (≈ 11.1 km) matches.
-- [ ] **AC-7 (everywhere in the fragment):** with near + one selected choice facet, the total, the hit
+- [x] **AC-7 (everywhere in the fragment):** with near + one selected choice facet, the total, the hit
   list, the **selected** facet's disjunctive counts and an unselected facet's counts all exclude the
   out-of-radius listing; `hit()` returns `null` for it and the hit for an in-radius one.
-- [ ] **AC-8 (no category, no statement):** near works with no category and with text and price; the
+- [x] **AC-8 (no category, no statement):** near works with no category and with text and price; the
   request's statement count equals the same request without near (≤ 5 + k, ADR-0023).
-- [ ] **AC-9 (S-19 kept):** an expired listing inside the radius is not matched.
+- [x] **AC-9 (S-19 kept):** an expired listing inside the radius is not matched.
 
 **`/browse` (HTTP)**
 
-- [ ] **AC-10:** `GET /browse?near[lat]=59.334567&near[lng]=18.071234&near[km]=25` → 200; `<main>`'s
+- [x] **AC-10:** `GET /browse?near[lat]=59.334567&near[lng]=18.071234&near[km]=25` → 200; `<main>`'s
   `data-search-url` and every carried link contain `near[lat]=59.35&near[lng]=18.05&near[km]=25`
   (url-encoded), never `59.334567`; the inputs show `59.35` / `18.05` and `25` is selected.
-- [ ] **AC-11 (drop, never refuse):** `near=x`, `near[lat][]=1`, `near[km]=7`, `near[lat]=91`, a
+- [x] **AC-11 (drop, never refuse):** `near=x`, `near[lat][]=1`, `near[km]=7`, `near[lat]=91`, a
   missing `lng` → 200, the result equals `/browse` without near, the URL carries no `near`. No 400.
-- [ ] **AC-12 (links):** on a near page, the breadcrumb, child-category, pager and "Search all
+- [x] **AC-12 (links):** on a near page, the breadcrumb, child-category, pager and "Search all
   categories" links carry `near`; "Clear filters" does not. (A scan of every `href` under `<main>`.)
-- [ ] **AC-13 (controls):** ids `search-near-lat`, `search-near-lng`, `search-near-km`; the select lists
+- [x] **AC-13 (controls):** ids `search-near-lat`, `search-near-lng`, `search-near-km`; the select lists
   exactly `RADII_KM` with `25` selected when no near is in force; the inputs are `type="text"
   inputmode="decimal"` with no `min`/`max`/`pattern` (the VO is the only parser); a help line says the
   centre is rounded to about 5 km and that only listings with a location are shown while it is on.
-- [ ] **AC-14 (button):** `button#search-near-locate` is rendered with the `hidden` attribute and
+- [x] **AC-14 (button):** `button#search-near-locate` is rendered with the `hidden` attribute and
   `type="button"`; without JS the page is fully usable through the inputs.
-- [ ] **AC-15 (enhancement, scans of `search_controller.js`):** a `locate` action uses
+- [x] **AC-15 (enhancement, scans of `search_controller.js`):** a `locate` action uses
   `navigator.geolocation.getCurrentPosition` once per click; snaps with `Math.round(x / 0.05) * 0.05`
   and writes `toFixed(2)` — **no other write of a coordinate**; no `watchPosition`, no
   `localStorage`/`sessionStorage`/`document.cookie`, no `fetch` of its own (it calls the existing
   `update()`), still no `input` listener. The near text inputs search on submit only (like `search-q`)
   and keep their typed values across a swap.
-- [ ] **AC-16 (privacy of logs):** after AC-10's request, `59.334567` appears in no `app`-channel log
+- [x] **AC-16 (privacy of logs):** after AC-10's request, `59.334567` appears in no `app`-channel log
   record and in no Sentry event (`RecordingSentryTransport`); Umami's snippet keeps
   `data-exclude-search="true"` (scan unchanged).
 
 **Alerts (Notification)**
 
-- [ ] **AC-17 (N-12 shape):** `AlertCriteria::fromQuery(…, near: ['lat' => '59.35', 'lng' => '18.05', 'km' => '25'])`
+- [x] **AC-17 (N-12 shape):** `AlertCriteria::fromQuery(…, near: ['lat' => '59.35', 'lng' => '18.05', 'km' => '25'])`
   round-trips through `toQuery()`; `'59.3'` canonicalises to `'59.30'`, `'-0.00'` to `'0.00'`,
   `'025'` to `'25'`. **Refused** (`InvalidAlertCriteria`): a missing part, a blank part, an extra key,
   `59.333` (3 decimals), `1e1`, `km` `'x'`, a non-array `near`. `near` with all three parts absent or
   blank is absent. A near-only criteria is not empty (N-3).
-- [ ] **AC-18 (stored alerts untouched):** Q0's `key()` literal (`AlertCriteriaTest`) still passes; for
+- [x] **AC-18 (stored alerts untouched):** Q0's `key()` literal (`AlertCriteriaTest`) still passes; for
   every criteria without `near`, `toQuery()` has no `near` key; a stored `jsonb` row without `near`
   hydrates unchanged.
-- [ ] **AC-19 (subscribe from a near page):** signed in, a 0-result near page's slot posts the
+- [x] **AC-19 (subscribe from a near page):** signed in, a 0-result near page's slot posts the
   surviving query including `near`; the stored criteria equal it; `/alerts` shows it **not paused**,
   described as "… · Within 25 km of 59.35, 18.05 · …" (after price, before text).
-- [ ] **AC-20 (refuse on POST):** `POST /alerts` with `near=x` or `near[lat][]=1` → 422 (`wellShaped`),
+- [x] **AC-20 (refuse on POST):** `POST /alerts` with `near=x` or `near[lat][]=1` → 422 (`wellShaped`),
   nothing stored; with `near[km]=x` → 422 (`fromQuery()`), nothing stored, no limiter token spent.
-- [ ] **AC-21 (dormant):** an alert stored with `near[km]=7` (forged; Search drops it) is **Paused** on
+- [x] **AC-21 (dormant):** an alert stored with `near[km]=7` (forged; Search drops it) is **Paused** on
   `/alerts` with "the distance filter can no longer be used", and matches nothing (N-9); `/alerts`
   renders (no `UnhandledMatchError`).
-- [ ] **AC-22 (matching):** `ListingPublished` for a listing inside an alert's radius mails once; for
+- [x] **AC-22 (matching):** `ListingPublished` for a listing inside an alert's radius mails once; for
   one outside, or with no location, mails nothing (through `MatchSearchAlertsHandler` + `hit()`).
 
 **Benchmark**
 
-- [ ] **AC-23 (seed):** `muzbar:search:seed-benchmark --listings=1000 --seed=1` gives ≈ 80 % of
+- [x] **AC-23 (seed):** `muzbar:search:seed-benchmark --listings=1000 --seed=1` gives ≈ 80 % of
   listings (live and expired) a location, drawn **without** `mt_rand` (B1–B9 URLs for a given seed
   unchanged by this slice), through the real handlers; prints **B10** URLs: near-only 25 km and
   250 km around the densest centre, and a root category + 50 km. B10 is gating in `bench/search.js`
@@ -165,11 +165,11 @@ not mailed about gear on the other side of the country**.
 
 **Isolation, docs, mutations**
 
-- [ ] **AC-25:** `SearchIsolationTest`, `NotificationIsolationTest`, `ListingIsolationTest` green;
+- [x] **AC-25:** `SearchIsolationTest`, `NotificationIsolationTest`, `ListingIsolationTest` green;
   `Infrastructure/Search` still selects no `seller_id` and writes nothing; Search imports nothing from
   `App\Domain\Listing` (the mirror test lives in `tests/`).
-- [ ] **AC-26:** every mutation (a)–(t) in the technical plan is killed by a named test.
-- [ ] **AC-27 (hand-check in Chromium, recorded in the PR):** (1) "Use my location", allowed → inputs
+- [x] **AC-26:** every mutation (a)–(t) in the technical plan is killed by a named test.
+- [x] **AC-27 (hand-check in Chromium, recorded in the PR):** (1) "Use my location", allowed → inputs
   show 2-decimal grid values, one update, the address bar has `near`; (2) denied → the status line says
   so, nothing changes; (3) JS off → the button is absent, typing + "Apply filters" works; (4) change the
   radius → one debounced update; (5) a 0-result near page → subscribe → `/alerts` shows the distance.
