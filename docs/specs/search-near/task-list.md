@@ -36,7 +36,7 @@
   assertions (AC-15). No Dockerfile/deploy change (D8) — confirm in review.
 
 ## Benchmark
-- [ ] T10: `SeedSearchBenchmarkCommand` — hash-derived locations (never `mt_rand`), `B10` URLs;
+- [x] T10: `SeedSearchBenchmarkCommand` — hash-derived locations (never `mt_rand`), `B10` URLs;
   `SeedSearchBenchmarkTest` (AC-23: B10 present, ~80 % located, B1 URLs stable for a seed).
 - [ ] T11: `bench/search.js` B10 body check; docs/infrastructure.md §*Search: latency benchmark*
   lists B10 and the near watch item.
