@@ -20,7 +20,7 @@
   phpdoc `dropped` unions gain `'near'`.
 
 ## Infrastructure
-- [ ] T5: `PostgresSearch::matching()` — D4's clause after price, never omitted, D10's `ponytail:`;
+- [x] T5: `PostgresSearch::matching()` — D4's clause after price, never omitted, D10's `ponytail:`;
   class + `hit()` docblocks. With `BrowseNearTest` (AC-5–AC-9, incl. 10 km and antimeridian) and the
   `SearchHitTest` near case.
 - [ ] T6: `BrowseParameters` — `near` in `fromArray()`, `wellShaped`, `survivingOf()` (`%.2F`, int km);
