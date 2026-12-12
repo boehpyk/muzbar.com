@@ -5,7 +5,7 @@
 > **Do not start before the owner answers Q1–Q6** (feature-spec).
 
 ## Domain
-- [ ] T1: `Search\ValueObject\Near` — `fromRequest()` (copied grammar, range before snap, snap,
+- [x] T1: `Search\ValueObject\Near` — `fromRequest()` (copied grammar, range before snap, snap,
   `+ 0.0`, radius allow-list, never throws), accessors, `haversineBound()`; docblock names its twin
   (`Location`) and S-21/S-22. With `NearTest` + `NearMirrorTest` (AC-1–AC-4).
 - [ ] T2: `FilterRequest::parse(…, array $near)` (no default) + `near()`; `FacetedQuery` carries it
