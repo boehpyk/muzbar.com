@@ -1631,6 +1631,9 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   carries nothing. `BrowseNearPageTest` scans every `href`.
 - **`option[selected]` on `/browse` now includes the radius select** (25 by default) — scope selectors
   to the control you mean (`#search-price-currency`).
+- **`[hidden]` needs `display: none !important` in `_base.scss`** — `button { display: inline-flex }`
+  beats the browser's own rule, so a `hidden` control showed with JS off (found by hand-check, not the
+  suite: no in-process test computes CSS). `PublicLayoutTest` pins the rule; never drop `!important`.
 - **Benchmark locations come from `crc32b`, never `mt_rand`** — drawing from the stream would change
   B1–B9 for a seed.
 
