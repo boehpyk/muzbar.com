@@ -42,7 +42,7 @@
   lists B10 and the near watch item.
 
 ## Tests (qa) / proof
-- [ ] T12: Mutation pass (a)–(t) — each run, each killed by the named test (AC-26); local B10 run
+- [x] T12: Mutation pass (a)–(t) — each run, each killed by the named test (AC-26); local B10 run
   (iteration only); `make test` twice in a row (Redis state).
 - [ ] T13: Hand-check AC-27 (1)–(5) in Chromium; record in the PR.
 

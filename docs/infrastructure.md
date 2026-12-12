@@ -919,6 +919,13 @@ Results log (one row per run; the box decides, local rows are marked as such):
 | | | | | | B8 | 88 / 111 | 77 / 95 / 113 (n = 300) | 10 | 0 | | PASS | |
 | | | | | | B9 | 1 792 / 1 914 | 26 900 / 30 646 / 30 690 (n = 25; 273 arrivals dropped) | | 0 | | reported | |
 
+Local iteration (2026-12-12) — `search-near` T12, **not a verdict** (dev box, 11 cores, prod kernel
+without debug under `php -S`, one client): 5 000 live + 5 000 expired (+500 draft, 250 withdrawn;
+`--seed=1`; seed 274 s), 8 538 of 10 750 rows located (79 %). Median-ish of 6 requests: B1 70 ms;
+B10 near 25 km 67 ms (328 listings), **250 km 72 ms** (1 570), root + 50 km 95 ms (311). The 250 km
+count is a **seq scan over all 10 750 rows, 9 180 removed by filter, 6.4 ms execution** — no index
+needed at this size. The box run (AC-24) is the verdict.
+
 Box findings (2026-12-06) — `phase2-gate`, the final query with a year of expired history:
 
 - **PASS.** `exit=0`; every B1–B8 load p95 is 61–152 ms against 200 ms, 0 failed, 100 % checks,
