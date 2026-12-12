@@ -47,3 +47,6 @@ docs/explanations
 
 # Search benchmark output (scenario file, k6 summaries) — never committed
 /bench/out*/
+
+# local copies of box benchmark output (runbook step 8)
+/bench-out-*/
