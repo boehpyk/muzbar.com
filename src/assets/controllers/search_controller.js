@@ -94,7 +94,11 @@ export default class extends Controller {
         );
     }
 
-    /** The grid point, as `Near` prints it. `(-0).toFixed(2)` is "0.00". */
+    /**
+     * The grid point, as `Near` prints it. `(-0).toFixed(2)` is "0.00". At an exact negative half
+     * cell `Math.round` goes up where PHP's `round()` goes away from zero — both are grid points and
+     * the server re-snaps, so leave it (AC-15 names `Math.round`).
+     */
     snapped(degrees) {
         return (Math.round(degrees / GRID_DEGREES) * GRID_DEGREES).toFixed(2);
     }

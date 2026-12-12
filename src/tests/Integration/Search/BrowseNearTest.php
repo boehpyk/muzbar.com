@@ -155,7 +155,7 @@ final class BrowseNearTest extends KernelTestCase
 
     public function testWithin10KmIsOnlyTheCentresOwnArea(): void
     {
-        // The bound is ≈ 6.2e-7, sent as PHP's shortest float string — exponent notation included.
+        // The bound is ≈ 6.2e-7: it reaches PostgreSQL in exponent notation, which must still parse as a double.
         self::assertSame(['A'], $this->labels($this->browse($this->electric, ['km' => '10'] + self::CENTRE_25)));
     }
 

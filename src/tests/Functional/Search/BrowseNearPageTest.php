@@ -10,6 +10,9 @@ use App\Tests\Factory\UserFactory;
 use App\Tests\Support\BuildsTheValuesTree;
 use App\Tests\Support\ClearsRateLimiters;
 use App\Tests\Support\ReadsSentryEvents;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -76,11 +79,6 @@ final class BrowseNearPageTest extends WebTestCase
             $crawler->filter('main.search-browse a[href]')->each(static fn (Crawler $a): string => (string) $a->attr('href')),
             static fn (string $href): bool => str_starts_with($href, '/browse'),
         ));
-    }
-
-    private function logFile(): string
-    {
-        return self::getContainer()->getParameter('kernel.logs_dir').'/test.log';
     }
 
     // ---------------------------------------------------------------- AC-10
@@ -211,20 +209,35 @@ final class BrowseNearPageTest extends WebTestCase
 
     // ---------------------------------------------------------------- AC-16
 
+    /**
+     * Reads the test `TestHandler` (every record, every channel, every level), so the scan does not
+     * depend on `fingers_crossed` flushing. It first proves the request's own URI — which does carry
+     * the precise value — was captured, so an empty capture cannot pass. Then it asserts nothing the
+     * box can emit (the `app` channel, or warning+ on any channel: GoogleSignInPrivacyTest's set)
+     * names it. Umami's `data-exclude-search` is AnalyticsSnippetTest's (unchanged).
+     */
     public function testThePrecisePositionReachesNoLogAndNoSentryEvent(): void
     {
-        $log = $this->logFile();
-        clearstatcache(true, $log);
-        $offset = is_file($log) ? (int) filesize($log) : 0;
+        $this->browse(['near' => self::PRECISE]);
 
-        $crawler = $this->browse(['near' => self::PRECISE]);
+        // Registered by config/packages/test/ only; PHPStan's container is the dev one.
+        // @phpstan-ignore symfonyContainer.serviceNotFound
+        $handler = self::getContainer()->get(TestHandler::class);
+        self::assertInstanceOf(TestHandler::class, $handler);
+        $flat = static fn (LogRecord $r): string => $r->message.' '.json_encode($r->context).' '.json_encode($r->extra);
+        $records = $handler->getRecords();
 
-        self::assertStringNotContainsString('59.334567', is_file($log) ? (string) file_get_contents($log, false, null, $offset) : '');
+        self::assertNotEmpty(
+            array_filter($records, static fn (LogRecord $r): bool => str_contains(urldecode($flat($r)), '59.334567')),
+            'the capture must see this request (its request_uri carries the precise value)',
+        );
+        foreach ($records as $record) {
+            if ('app' === $record->channel || $record->level->value >= Level::Warning->value) {
+                self::assertStringNotContainsString('59.334567', urldecode($flat($record)), $record->channel.': '.$record->message);
+            }
+        }
         foreach ($this->sentryEvents() as $event) {
             self::assertStringNotContainsString('59.334567', (string) json_encode([$event->getRequest(), $event->getExtra(), $event->getMessage()]));
-        }
-        foreach ($crawler->filter('script[data-exclude-search]')->each(static fn (Crawler $s): string => (string) $s->attr('data-exclude-search')) as $exclude) {
-            self::assertSame('true', $exclude);
         }
     }
 }

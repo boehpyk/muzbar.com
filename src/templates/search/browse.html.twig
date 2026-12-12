@@ -141,7 +141,8 @@
                     {% if f or r or price or q or near %}
                         <p><a href="{{ path('app_browse', {category: categoryId}) }}">Clear filters</a></p>
                     {% endif %}
-                    {# Category-bound `f`/`r` do not survive leaving the category; text, price and near do. #}
+                    {# Category-bound `f`/`r` do not survive leaving the category; text, price and near do.
+                       The one link NOT built from `carried`: a new category-independent filter must be added here too. #}
                     {% if categoryId %}
                         <p><a href="{{ path('app_browse', {q: q, price: price, near: near}) }}">Search all categories</a></p>
                     {% endif %}
