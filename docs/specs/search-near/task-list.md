@@ -62,5 +62,5 @@
   "Search near" footguns; FORboehpyk.md chapter; roadmap item 5 annotated (ticked only after AC-24).
 
 ## Verify
-- [ ] T15: `/verify` → reviewer PASS, AC-1–AC-23 and AC-25–AC-27 checked; **AC-24 (box benchmark)
+- [x] T15: `/verify` → reviewer PASS, AC-1–AC-23 and AC-25–AC-27 checked; **AC-24 (box benchmark)
   after deploy, logged** (Q6).

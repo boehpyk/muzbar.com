@@ -468,8 +468,8 @@ Docker Compose · Traefik · Nginx.
 > filter link. Seeder: ~80 % located via `crc32b` (never `mt_rand`), **B10** gating. No index, no
 > migration (`ponytail:` latitude band). All mutations (a)–(t) bit; one survivor was dead code
 > (removed). 4 201 tests. [ADR-0040](./docs/adr/0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)
-> + ADR-0023/0026/0028/0033/0039 amendments. **Owner, after deploy: the box B10 run (AC-24)** before
-> roadmap item 5 is ticked.
+> + ADR-0023/0026/0028/0033/0039 amendments. **Box B10 run (AC-24) PASS 2026-12-12**: B1–B8 + B10
+> load p95 53–133 ms, B10 80 ms (a seq scan over all 21 500 rows); roadmap item 5 ticked.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

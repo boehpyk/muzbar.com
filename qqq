@@ -1,0 +1,432 @@
+Step 3:
+
+catalog: 45 leaves, 6s
+listings: 1000/21500, 25s, 44 MB
+listings: 2000/21500, 43s, 44 MB
+listings: 3000/21500, 60s, 44 MB
+listings: 4000/21500, 77s, 44 MB
+listings: 5000/21500, 95s, 44 MB
+listings: 6000/21500, 112s, 44 MB
+listings: 7000/21500, 129s, 46 MB
+listings: 8000/21500, 146s, 46 MB
+listings: 9000/21500, 165s, 46 MB
+listings: 10000/21500, 182s, 48 MB
+listings: 11000/21500, 199s, 48 MB
+listings: 12000/21500, 216s, 48 MB
+listings: 13000/21500, 234s, 48 MB
+listings: 14000/21500, 252s, 48 MB
+listings: 15000/21500, 269s, 48 MB
+listings: 16000/21500, 287s, 48 MB
+listings: 17000/21500, 305s, 48 MB
+listings: 18000/21500, 324s, 48 MB
+listings: 19000/21500, 341s, 48 MB
+listings: 20000/21500, 359s, 48 MB
+listings: 21000/21500, 377s, 48 MB
+listings: 10000 live, 10000 expired, 1000 drafts, 500 withdrawn, 386s
+ANALYZE
+
+
+Step 4:
+
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_duration{bn:B1}
+    ✓ 'max>=0' max=278ms
+
+    http_req_duration{bn:B10}
+    ✓ 'max>=0' max=88.43ms
+
+    http_req_duration{bn:B2}
+    ✓ 'max>=0' max=96.31ms
+
+    http_req_duration{bn:B3}
+    ✓ 'max>=0' max=83.53ms
+
+    http_req_duration{bn:B4}
+    ✓ 'max>=0' max=103.13ms
+
+    http_req_duration{bn:B5}
+    ✓ 'max>=0' max=83.41ms
+
+    http_req_duration{bn:B6}
+    ✓ 'max>=0' max=75.19ms
+
+    http_req_duration{bn:B7}
+    ✓ 'max>=0' max=142.11ms
+
+    http_req_duration{bn:B8}
+    ✓ 'max>=0' max=99.01ms
+
+    http_req_duration{bn:B9}
+    ✓ 'max>=0' max=1.71s
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 2000    17.414877/s
+    checks_succeeded...................: 100.00% 2000 out of 2000
+    checks_failed......................: 0.00%   0 out of 2000
+
+    ✓ status 200
+    ✓ has results
+    ✓ similar page (B7 only)
+    ✓ near page (B10 only)
+
+    HTTP
+    http_req_duration.......................................................: med=68.84ms p(95)=1.66s    max=1.71s    avg=229.24ms count=500
+      { bn:B1 }.............................................................: med=45.99ms p(95)=49.85ms  max=278ms    avg=50.75ms  count=50
+      { bn:B10 }............................................................: med=49.91ms p(95)=78.67ms  max=88.43ms  avg=58.18ms  count=50
+      { bn:B2 }.............................................................: med=75.96ms p(95)=89.01ms  max=96.31ms  avg=76.54ms  count=50
+      { bn:B3 }.............................................................: med=64.54ms p(95)=80.57ms  max=83.53ms  avg=65.79ms  count=50
+      { bn:B4 }.............................................................: med=79.86ms p(95)=99.05ms  max=103.13ms avg=81.22ms  count=50
+      { bn:B5 }.............................................................: med=65.5ms  p(95)=72.55ms  max=83.41ms  avg=65.83ms  count=50
+      { bn:B6 }.............................................................: med=64.12ms p(95)=70.81ms  max=75.19ms  avg=62.3ms   count=50
+      { bn:B7 }.............................................................: med=69.49ms p(95)=133.14ms max=142.11ms avg=90.75ms  count=50
+      { bn:B8 }.............................................................: med=74.16ms p(95)=85ms     max=99.01ms  avg=75.01ms  count=50
+      { bn:B9 }.............................................................: med=1.66s   p(95)=1.7s     max=1.71s    avg=1.66s    count=50
+      { expected_response:true }............................................: med=68.84ms p(95)=1.66s    max=1.71s    avg=229.24ms count=500
+    http_req_failed.........................................................: 0.00%  0 out of 500
+    http_reqs...............................................................: 500    4.353719/s
+
+    EXECUTION
+    iteration_duration......................................................: med=1m54s   p(95)=1m54s    max=1m54s    avg=1m54s    count=1
+    iterations..............................................................: 1      0.008707/s
+    vus.....................................................................: 1      min=1        max=1
+    vus_max.................................................................: 1      min=1        max=1
+
+    NETWORK
+    data_received...........................................................: 35 MB  303 kB/s
+    data_sent...............................................................: 165 kB 1.4 kB/s
+
+
+Step 5:
+
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_duration{bn:B1}
+    ✓ 'max>=0' max=50.49ms
+
+    http_req_duration{bn:B10}
+    ✓ 'max>=0' max=107.67ms
+
+    http_req_duration{bn:B2}
+    ✓ 'max>=0' max=95.05ms
+
+    http_req_duration{bn:B3}
+    ✓ 'max>=0' max=88.08ms
+
+    http_req_duration{bn:B4}
+    ✓ 'max>=0' max=98.91ms
+
+    http_req_duration{bn:B5}
+    ✓ 'max>=0' max=76.33ms
+
+    http_req_duration{bn:B6}
+    ✓ 'max>=0' max=76.75ms
+
+    http_req_duration{bn:B7}
+    ✓ 'max>=0' max=132.66ms
+
+    http_req_duration{bn:B8}
+    ✓ 'max>=0' max=94.1ms
+
+    http_req_duration{bn:B9}
+    ✓ 'max>=0' max=1.73s
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 264     39.297611/s
+    checks_succeeded...................: 100.00% 264 out of 264
+    checks_failed......................: 0.00%   0 out of 264
+
+    ✓ status 200
+    ✓ has results
+    ✓ similar page (B7 only)
+    ✓ near page (B10 only)
+
+    HTTP
+    http_req_duration.......................................................: med=72.95ms p(95)=127.21ms max=1.73s    avg=101.31ms count=66
+      { bn:B1 }.............................................................: med=50.49ms p(95)=50.49ms  max=50.49ms  avg=50.49ms  count=1
+      { bn:B10 }............................................................: med=51.86ms p(95)=102.09ms max=107.67ms avg=69.53ms  count=3
+      { bn:B2 }.............................................................: med=84.52ms p(95)=93.2ms   max=95.05ms  avg=83.79ms  count=5
+      { bn:B3 }.............................................................: med=69.15ms p(95)=81.58ms  max=88.08ms  avg=70.52ms  count=10
+      { bn:B4 }.............................................................: med=82.54ms p(95)=96.94ms  max=98.91ms  avg=83.59ms  count=10
+      { bn:B5 }.............................................................: med=65.26ms p(95)=72.78ms  max=76.33ms  avg=65.7ms   count=10
+      { bn:B6 }.............................................................: med=65.89ms p(95)=72.75ms  max=76.75ms  avg=64.08ms  count=11
+      { bn:B7 }.............................................................: med=83.55ms p(95)=130.8ms  max=132.66ms avg=95.82ms  count=10
+      { bn:B8 }.............................................................: med=77.75ms p(95)=92.86ms  max=94.1ms   avg=82.98ms  count=5
+      { bn:B9 }.............................................................: med=1.73s   p(95)=1.73s    max=1.73s    avg=1.73s    count=1
+      { expected_response:true }............................................: med=72.95ms p(95)=127.21ms max=1.73s    avg=101.31ms count=66
+    http_req_failed.........................................................: 0.00%  0 out of 66
+    http_reqs...............................................................: 66     9.824403/s
+
+    EXECUTION
+    iteration_duration......................................................: med=6.71s   p(95)=6.71s    max=6.71s    avg=6.71s    count=1
+    iterations..............................................................: 1      0.148855/s
+    vus.....................................................................: 1      min=1       max=1
+    vus_max.................................................................: 1      min=1       max=1
+
+    NETWORK
+    data_received...........................................................: 4.3 MB 642 kB/s
+    data_sent...............................................................: 13 kB  1.9 kB/s
+
+
+
+ALTER DATABASE
+	    "Node Type": "Aggregate",
+	    "Actual Rows": 1,
+	        "Actual Rows": 674,
+	        "Rows Removed by Filter": 20826,
+	    "Node Type": "Limit",
+	    "Actual Rows": 20,
+	            "Actual Rows": 674,
+	            "Rows Removed by Filter": 20826,
+	    "Node Type": "Aggregate",
+	    "Actual Rows": 1,
+	        "Actual Rows": 3177,
+	        "Rows Removed by Filter": 18323,
+	    "Node Type": "Limit",
+	    "Actual Rows": 20,
+	            "Actual Rows": 3177,
+	            "Rows Removed by Filter": 18323,
+	    "Node Type": "Aggregate",
+	    "Actual Rows": 1,
+	            "Actual Rows": 1767,
+	            "Rows Removed by Filter": 19733,
+	            "Node Type": "Hash",
+	    "Node Type": "Limit",
+	    "Actual Rows": 20,
+	                "Actual Rows": 1767,
+	                "Rows Removed by Filter": 19733,
+	                "Node Type": "Hash",
+	    "Node Type": "Aggregate",
+	    "Actual Rows": 265,
+	                        "Actual Rows": 1767,
+	                        "Rows Removed by Filter": 19733,
+duration: 25.585 ms
+duration: 25.662 ms
+duration: 25.756 ms
+duration: 26.198 ms
+duration: 27.385 ms
+duration: 32.748 ms
+duration: 79.604 ms
+duration: 82.346 ms
+duration: 83.704 ms
+duration: 84.291 ms
+
+
+Step 6:
+
+ 19:43:13 up 155 days,  3:20,  1 user,  load average: 0.16, 0.23, 0.28
+
+time="2026-12-12T19:50:17Z" level=warning msg="Insufficient VUs, reached 50 active VUs and cannot initialize more" executor=constant-arrival-rate scenario=B9
+
+
+  █ THRESHOLDS
+
+    checks{bn:B1,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B10,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B2,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B3,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B4,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B5,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B6,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B7,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    checks{bn:B8,phase:measure}
+    ✓ 'rate==1' rate=100.00%
+
+    dropped_iterations{scenario:B1}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B10}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B2}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B3}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B4}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B5}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B6}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B7}
+    ✓ 'count==0' count=0
+
+    dropped_iterations{scenario:B8}
+    ✓ 'count==0' count=0
+
+    http_req_duration{bn:B1,phase:measure}
+    ✓ 'p(95)<200' p(95)=53.32ms
+
+    http_req_duration{bn:B10,phase:measure}
+    ✓ 'p(95)<200' p(95)=79.67ms
+
+    http_req_duration{bn:B2,phase:measure}
+    ✓ 'p(95)<200' p(95)=89.29ms
+
+    http_req_duration{bn:B3,phase:measure}
+    ✓ 'p(95)<200' p(95)=79.39ms
+
+    http_req_duration{bn:B4,phase:measure}
+    ✓ 'p(95)<200' p(95)=95.56ms
+
+    http_req_duration{bn:B5,phase:measure}
+    ✓ 'p(95)<200' p(95)=73.14ms
+
+    http_req_duration{bn:B6,phase:measure}
+    ✓ 'p(95)<200' p(95)=70.47ms
+
+    http_req_duration{bn:B7,phase:measure}
+    ✓ 'p(95)<200' p(95)=133.15ms
+
+    http_req_duration{bn:B8,phase:measure}
+    ✓ 'p(95)<200' p(95)=84.22ms
+
+    http_req_duration{bn:B9,phase:measure}
+    ✓ 'max>=0' max=29.46s
+
+    http_req_failed{bn:B1,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B10,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B2,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B3,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B4,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B5,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B6,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B7,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+    http_req_failed{bn:B8,phase:measure}
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......................: 14704   32.675242/s
+    checks_succeeded...................: 100.00% 14704 out of 14704
+    checks_failed......................: 0.00%   0 out of 14704
+
+    ✓ status 200
+    ✓ has results
+    ✓ similar page (B7 only)
+    ✓ near page (B10 only)
+
+    HTTP
+    http_req_duration.......................................................: med=67.19ms p(95)=124ms    max=29.46s   avg=349.15ms count=3676
+      { bn:B1,phase:measure }...............................................: med=44.74ms p(95)=53.32ms  max=80.38ms  avg=45.38ms  count=300
+      { bn:B10,phase:measure }..............................................: med=51.26ms p(95)=79.67ms  max=90.95ms  avg=59ms     count=301
+      { bn:B2,phase:measure }...............................................: med=73.99ms p(95)=89.29ms  max=102.89ms avg=74.85ms  count=301
+      { bn:B3,phase:measure }...............................................: med=63.99ms p(95)=79.39ms  max=99.05ms  avg=65.88ms  count=301
+      { bn:B4,phase:measure }...............................................: med=76.42ms p(95)=95.56ms  max=108.29ms avg=78.85ms  count=301
+      { bn:B5,phase:measure }...............................................: med=62.74ms p(95)=73.14ms  max=88.84ms  avg=62.77ms  count=300
+      { bn:B6,phase:measure }...............................................: med=64.02ms p(95)=70.47ms  max=85.56ms  avg=61.68ms  count=301
+      { bn:B7,phase:measure }...............................................: med=70.81ms p(95)=133.15ms max=163.92ms avg=91.97ms  count=301
+      { bn:B8,phase:measure }...............................................: med=72.06ms p(95)=84.22ms  max=92.89ms  avg=73.37ms  count=301
+      { bn:B9,phase:measure }...............................................: med=25.73s  p(95)=29.14s   max=29.46s   avg=25.32s   count=33
+      { expected_response:true }............................................: med=67.19ms p(95)=124ms    max=29.46s   avg=349.15ms count=3676
+    http_req_failed.........................................................: 0.00%  0 out of 3676
+      { bn:B1,phase:measure }...............................................: 0.00%  0 out of 300
+      { bn:B10,phase:measure }..............................................: 0.00%  0 out of 301
+      { bn:B2,phase:measure }...............................................: 0.00%  0 out of 301
+      { bn:B3,phase:measure }...............................................: 0.00%  0 out of 301
+      { bn:B4,phase:measure }...............................................: 0.00%  0 out of 301
+      { bn:B5,phase:measure }...............................................: 0.00%  0 out of 300
+      { bn:B6,phase:measure }...............................................: 0.00%  0 out of 301
+      { bn:B7,phase:measure }...............................................: 0.00%  0 out of 301
+      { bn:B8,phase:measure }...............................................: 0.00%  0 out of 301
+    http_reqs...............................................................: 3676   8.16881/s
+
+    EXECUTION
+    dropped_iterations......................................................: 266    0.591105/s
+      { scenario:B1 }.......................................................: 0      0/s
+      { scenario:B10 }......................................................: 0      0/s
+      { scenario:B2 }.......................................................: 0      0/s
+      { scenario:B3 }.......................................................: 0      0/s
+      { scenario:B4 }.......................................................: 0      0/s
+      { scenario:B5 }.......................................................: 0      0/s
+      { scenario:B6 }.......................................................: 0      0/s
+      { scenario:B7 }.......................................................: 0      0/s
+      { scenario:B8 }.......................................................: 0      0/s
+    iteration_duration......................................................: med=67.62ms p(95)=124.32ms max=29.46s   avg=349.64ms count=3676
+    iterations..............................................................: 3676   8.16881/s
+    vus.....................................................................: 38     min=0         max=64
+    vus_max.................................................................: 97     min=20        max=97
+
+    NETWORK
+    data_received...........................................................: 268 MB 596 kB/s
+    data_sent...............................................................: 817 kB 1.8 kB/s
+
+
+
+exit=0
+ 19:50:43 up 155 days,  3:28,  1 user,  load average: 3.19, 1.41, 0.73
+
+
+Step 7:
+
+[+] stop 2/2
+[+] remove 2/2uzbar-nginx-bench-1 Stopped                                                                                                                                                                                                                 0.2s
+ ✔ Container muzbar-nginx-bench-1 Removed                                                                                                                                                                                                                 0.5s
+ ✔ Container muzbar-app-bench-1   Removed                                                                                                                                                                                                                 0.3s
+muzbar_bench_public
+muzbar_bench
+ -----------
+  datname
+ -----------
+  postgres
+  muzbar
+  template1
+  template0
+ -----------
+
+logout
+

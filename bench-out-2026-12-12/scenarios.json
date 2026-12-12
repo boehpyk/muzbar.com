@@ -1,0 +1,88 @@
+{
+    "B1": [
+        "/browse"
+    ],
+    "B2": [
+        "/browse?category=01a26bab-b693-7ac8-8220-940a9efd9262",
+        "/browse?category=01a26bab-bb71-78a0-95a4-870f5a0cfa0d",
+        "/browse?category=01a26bab-c1bd-7368-b865-690c0edb8e03",
+        "/browse?category=01a26bab-c6b0-77ef-9c4a-9d52b0d28f72",
+        "/browse?category=01a26bab-cc14-7f8e-ab56-54c50c5451f4"
+    ],
+    "B3": [
+        "/browse?category=01a26bab-b88f-7d61-b848-0751f779c248&f%5B01a26bab-b69d-7d5e-8fec-a165e4979334%5D%5B%5D=01a26bab-b6a0-718d-aae2-e1a8ccfcec2b",
+        "/browse?category=01a26bab-bdd5-7546-9e3f-88f07a462e5f&f%5B01a26bab-bb7d-7e1c-b070-ed97726805f9%5D%5B%5D=01a26bab-bb7f-7c66-92ad-1fc79ac9caa4",
+        "/browse?category=01a26bab-c2b9-78ae-8bee-b4dc63aa1ae3&f%5B01a26bab-c1d2-7e8f-bc3c-e218d9a6d38f%5D%5B%5D=01a26bab-c1d3-70ba-a3c1-75d20fb71199",
+        "/browse?category=01a26bab-c7b7-77c6-a80e-b20f5379e7bb&f%5B01a26bab-c6c7-7336-a884-19ff549174db%5D%5B%5D=01a26bab-c6c7-754e-a884-19ff54bf650d",
+        "/browse?category=01a26bab-cd2d-73cc-baaa-31098033c7da&f%5B01a26bab-cc2d-7746-89c5-61e3db3d1c49%5D%5B%5D=01a26bab-cc2d-797e-89c5-61e3dc296492",
+        "/browse?category=01a26bab-b989-728f-ae32-77f5ba3b8e83&f%5B01a26bab-b69d-7d5e-8fec-a165e4979334%5D%5B%5D=01a26bab-b6a0-718d-aae2-e1a8ccfcec2b",
+        "/browse?category=01a26bab-be31-7030-8d1f-a0636731bd28&f%5B01a26bab-bb7d-7e1c-b070-ed97726805f9%5D%5B%5D=01a26bab-bb7f-7c66-92ad-1fc79ac9caa4",
+        "/browse?category=01a26bab-c318-76eb-9dbc-adfe99e433dc&f%5B01a26bab-c1d2-7e8f-bc3c-e218d9a6d38f%5D%5B%5D=01a26bab-c1d3-70ba-a3c1-75d20fb71199",
+        "/browse?category=01a26bab-cd92-7a99-bebb-a2b1ef7d20e0&f%5B01a26bab-cc2d-7746-89c5-61e3db3d1c49%5D%5B%5D=01a26bab-cc2d-797e-89c5-61e3dc296492",
+        "/browse?category=01a26bab-c81d-76b2-8413-2a4bbe4a718c&f%5B01a26bab-c6c7-7336-a884-19ff549174db%5D%5B%5D=01a26bab-c6c7-754e-a884-19ff54bf650d"
+    ],
+    "B4": [
+        "/browse?category=01a26bab-b88f-7d61-b848-0751f779c248&f%5B01a26bab-b803-7b6e-889f-dfff20e52db0%5D%5B%5D=01a26bab-b803-7c36-889f-dfff219689f3&f%5B01a26bab-b834-7149-a18a-12fc96f870d8%5D%5B%5D=no&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmin%5D=1992&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmax%5D=2002",
+        "/browse?category=01a26bab-bdd5-7546-9e3f-88f07a462e5f&f%5B01a26bab-bd1d-7f3f-9590-c3dc00e53f57%5D%5B%5D=01a26bab-bd1e-7079-974c-81d293caccfb&f%5B01a26bab-bd87-7457-aeaa-c0db61f03327%5D%5B%5D=no&r%5B01a26bab-bd4f-7f6b-9bd9-4d1347069dcb%5D%5Bmin%5D=1973&r%5B01a26bab-bd4f-7f6b-9bd9-4d1347069dcb%5D%5Bmax%5D=1983",
+        "/browse?category=01a26bab-c2b9-78ae-8bee-b4dc63aa1ae3&f%5B01a26bab-c216-7530-9e19-9a14ab11645e%5D%5B%5D=01a26bab-c216-765c-9e19-9a14ad132205&f%5B01a26bab-c273-7c7f-99e0-5f4e5814944f%5D%5B%5D=no&r%5B01a26bab-c243-7870-bea8-e53cee74844a%5D%5Bmin%5D=2008&r%5B01a26bab-c243-7870-bea8-e53cee74844a%5D%5Bmax%5D=2018",
+        "/browse?category=01a26bab-c7b7-77c6-a80e-b20f5379e7bb&f%5B01a26bab-c709-784d-95be-4f0eed11b945%5D%5B%5D=01a26bab-c709-7909-95be-4f0eef5e7708&f%5B01a26bab-c76b-7f06-a275-085f1d1411db%5D%5B%5D=no&r%5B01a26bab-c738-7a2f-bfde-bf9ba1801873%5D%5Bmin%5D=2002&r%5B01a26bab-c738-7a2f-bfde-bf9ba1801873%5D%5Bmax%5D=2012",
+        "/browse?category=01a26bab-cd2d-73cc-baaa-31098033c7da&f%5B01a26bab-cc71-7bc2-8df9-46b024d57f1b%5D%5B%5D=01a26bab-cc71-7c9e-8df9-46b0275615ca&f%5B01a26bab-ccdf-7540-b866-6a1134cdbf0f%5D%5B%5D=no&r%5B01a26bab-ccac-726e-a946-a9c2603822e5%5D%5Bmin%5D=1948&r%5B01a26bab-ccac-726e-a946-a9c2603822e5%5D%5Bmax%5D=1958",
+        "/browse?category=01a26bab-b989-728f-ae32-77f5ba3b8e83&f%5B01a26bab-b803-7b6e-889f-dfff20e52db0%5D%5B%5D=01a26bab-b803-7c52-889f-dfff22cfb383&f%5B01a26bab-b834-7149-a18a-12fc96f870d8%5D%5B%5D=no&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmin%5D=1989&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmax%5D=1999",
+        "/browse?category=01a26bab-be31-7030-8d1f-a0636731bd28&f%5B01a26bab-bd1d-7f3f-9590-c3dc00e53f57%5D%5B%5D=01a26bab-bd1e-7065-974c-81d29363bebd&f%5B01a26bab-bd87-7457-aeaa-c0db61f03327%5D%5B%5D=no&r%5B01a26bab-bd4f-7f6b-9bd9-4d1347069dcb%5D%5Bmin%5D=1973&r%5B01a26bab-bd4f-7f6b-9bd9-4d1347069dcb%5D%5Bmax%5D=1983",
+        "/browse?category=01a26bab-c318-76eb-9dbc-adfe99e433dc&f%5B01a26bab-c216-7530-9e19-9a14ab11645e%5D%5B%5D=01a26bab-c216-765c-9e19-9a14ad132205&f%5B01a26bab-c273-7c7f-99e0-5f4e5814944f%5D%5B%5D=no&r%5B01a26bab-c243-7870-bea8-e53cee74844a%5D%5Bmin%5D=1974&r%5B01a26bab-c243-7870-bea8-e53cee74844a%5D%5Bmax%5D=1984",
+        "/browse?category=01a26bab-cd92-7a99-bebb-a2b1ef7d20e0&f%5B01a26bab-cc71-7bc2-8df9-46b024d57f1b%5D%5B%5D=01a26bab-cc71-7c9e-8df9-46b0275615ca&f%5B01a26bab-ccdf-7540-b866-6a1134cdbf0f%5D%5B%5D=no&r%5B01a26bab-ccac-726e-a946-a9c2603822e5%5D%5Bmin%5D=1978&r%5B01a26bab-ccac-726e-a946-a9c2603822e5%5D%5Bmax%5D=1988",
+        "/browse?category=01a26bab-c81d-76b2-8413-2a4bbe4a718c&f%5B01a26bab-c709-784d-95be-4f0eed11b945%5D%5B%5D=01a26bab-c709-78d9-95be-4f0eedaefab5&f%5B01a26bab-c76b-7f06-a275-085f1d1411db%5D%5B%5D=no&r%5B01a26bab-c738-7a2f-bfde-bf9ba1801873%5D%5Bmin%5D=2018&r%5B01a26bab-c738-7a2f-bfde-bf9ba1801873%5D%5Bmax%5D=2028"
+    ],
+    "B5": [
+        "/browse?category=01a26bab-b693-7ac8-8220-940a9efd9262&price%5Bcurrency%5D=EUR&price%5Bmin%5D=711&price%5Bmax%5D=2846",
+        "/browse?category=01a26bab-b693-7ac8-8220-940a9efd9262&price%5Bcurrency%5D=EUR&price%5Bmin%5D=1423&price%5Bmax%5D=1923",
+        "/browse?category=01a26bab-bb71-78a0-95a4-870f5a0cfa0d&price%5Bcurrency%5D=EUR&price%5Bmin%5D=194&price%5Bmax%5D=778",
+        "/browse?category=01a26bab-bb71-78a0-95a4-870f5a0cfa0d&price%5Bcurrency%5D=EUR&price%5Bmin%5D=389&price%5Bmax%5D=889",
+        "/browse?category=01a26bab-c1bd-7368-b865-690c0edb8e03&price%5Bcurrency%5D=EUR&price%5Bmin%5D=237&price%5Bmax%5D=948",
+        "/browse?category=01a26bab-c1bd-7368-b865-690c0edb8e03&price%5Bcurrency%5D=EUR&price%5Bmin%5D=474&price%5Bmax%5D=974",
+        "/browse?category=01a26bab-c6b0-77ef-9c4a-9d52b0d28f72&price%5Bcurrency%5D=EUR&price%5Bmin%5D=4487&price%5Bmax%5D=17950",
+        "/browse?category=01a26bab-c6b0-77ef-9c4a-9d52b0d28f72&price%5Bcurrency%5D=EUR&price%5Bmin%5D=8975&price%5Bmax%5D=9475",
+        "/browse?category=01a26bab-cc14-7f8e-ab56-54c50c5451f4&price%5Bcurrency%5D=EUR&price%5Bmin%5D=4963&price%5Bmax%5D=19852",
+        "/browse?category=01a26bab-cc14-7f8e-ab56-54c50c5451f4&price%5Bcurrency%5D=EUR&price%5Bmin%5D=9926&price%5Bmax%5D=10426"
+    ],
+    "B6": [
+        "/browse?q=starfinder",
+        "/browse?q=moonraker",
+        "/browse?q=nightwatch",
+        "/browse?q=silverline",
+        "/browse?q=goldcrest",
+        "/browse?q=thunderbay",
+        "/browse?q=riverstone",
+        "/browse?q=ironforge",
+        "/browse?q=skylancer",
+        "/browse?q=wildflower",
+        "/browse?q=zephyrine"
+    ],
+    "B7": [
+        "/browse?q=starfindre",
+        "/browse?q=moonrakre",
+        "/browse?q=nightwathc",
+        "/browse?q=silverlien",
+        "/browse?q=goldcrets",
+        "/browse?q=thunderbya",
+        "/browse?q=riverstoen",
+        "/browse?q=ironforeg",
+        "/browse?q=skylancre",
+        "/browse?q=wildflowre"
+    ],
+    "B8": [
+        "/browse?category=01a26bab-b693-7ac8-8220-940a9efd9262&page=50",
+        "/browse?category=01a26bab-bb71-78a0-95a4-870f5a0cfa0d&page=50",
+        "/browse?category=01a26bab-c1bd-7368-b865-690c0edb8e03&page=50",
+        "/browse?category=01a26bab-c6b0-77ef-9c4a-9d52b0d28f72&page=50",
+        "/browse?category=01a26bab-cc14-7f8e-ab56-54c50c5451f4&page=50"
+    ],
+    "B9": [
+        "/browse?category=01a26bab-b88f-7d61-b848-0751f779c248&f%5B01a26bab-b69d-7d5e-8fec-a165e4979334%5D%5B%5D=01a26bab-b6a0-7351-aae2-e1a8ceabbd45&f%5B01a26bab-b803-7b6e-889f-dfff20e52db0%5D%5B%5D=01a26bab-b803-7c36-889f-dfff219689f3&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmin%5D=1997&r%5B01a26bab-b81b-730d-a4cd-09f6ecb5f48d%5D%5Bmax%5D=1997&f%5B01a26bab-b834-7149-a18a-12fc96f870d8%5D%5B%5D=no&f%5B01a26bab-b83f-7297-aa9a-27a1581791bf%5D%5B%5D=01a26bab-b83f-7393-aa9a-27a15c3ed070&r%5B01a26bab-b86a-79de-b228-68a0a19c2a8e%5D%5Bmin%5D=2&r%5B01a26bab-b86a-79de-b228-68a0a19c2a8e%5D%5Bmax%5D=2&f%5B01a26bab-b877-7b66-b1cb-3185082cf54c%5D%5B%5D=01a26bab-b877-7c4a-b1cb-31850aa202bb&f%5B01a26bab-b89c-74fe-b5e1-52e8ce669d44%5D%5B%5D=01a26bab-b89c-75ba-b5e1-52e8cf8289e1&f%5B01a26bab-b8b3-7589-b8aa-b402b659b4bf%5D%5B%5D=01a26bab-b8b3-7631-b8aa-b402b7f7202e&f%5B01a26bab-b8cb-7953-9c54-7d0e969870f6%5D%5B%5D=01a26bab-b8cb-79e7-9c54-7d0e969a5ccd&f%5B01a26bab-b8e2-7f8c-ac4a-69835d2a8a36%5D%5B%5D=01a26bab-b8e3-70af-a3b4-1db56258e34c&f%5B01a26bab-b8fa-71ff-a0ce-ca5d2403d1a2%5D%5B%5D=01a26bab-b8fa-72c7-a0ce-ca5d266b526d&f%5B01a26bab-b911-7395-9c6a-bc689f468747%5D%5B%5D=01a26bab-b911-7481-9c6a-bc68a3d60007&f%5B01a26bab-b92b-7e2f-98fe-df2971298750%5D%5B%5D=no&f%5B01a26bab-b93c-7f4c-aec1-ee29774346c6%5D%5B%5D=no&f%5B01a26bab-b94b-725a-b49c-979e97f4d495%5D%5B%5D=yes&f%5B01a26bab-b958-7097-b8c2-fb4f3e45ac4f%5D%5B%5D=yes&r%5B01a26bab-b964-753f-9ebf-983f235cf350%5D%5Bmin%5D=20&r%5B01a26bab-b964-753f-9ebf-983f235cf350%5D%5Bmax%5D=20&r%5B01a26bab-b970-7e05-8024-a80752944b01%5D%5Bmin%5D=678&r%5B01a26bab-b970-7e05-8024-a80752944b01%5D%5Bmax%5D=678&r%5B01a26bab-b97d-7460-987e-8d53adf22f4d%5D%5Bmin%5D=45&r%5B01a26bab-b97d-7460-987e-8d53adf22f4d%5D%5Bmax%5D=45&q=thunderbay&price%5Bcurrency%5D=USD&price%5Bmin%5D=102&price%5Bmax%5D=103"
+    ],
+    "B10": [
+        "/browse?near%5Blat%5D=59.00&near%5Blng%5D=17.75&near%5Bkm%5D=25",
+        "/browse?near%5Blat%5D=59.00&near%5Blng%5D=17.75&near%5Bkm%5D=250",
+        "/browse?category=01a26bab-b693-7ac8-8220-940a9efd9262&near%5Blat%5D=59.00&near%5Blng%5D=17.75&near%5Bkm%5D=50"
+    ]
+}
