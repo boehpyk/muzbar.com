@@ -208,13 +208,13 @@ final class SearchAlertController extends AbstractController
     }
 
     /**
-     * "Basses · Brand: Fender · Strings: 5–6 strings · Price: up to 800 EUR · “jazz”" — category,
-     * then each attribute in canonical (id) order, price, text.
+     * "Basses · Brand: Fender · Strings: 5–6 strings · Price: up to 800 EUR · Within 25 km of 59.35,
+     * 18.05 · “jazz”" — category, then each attribute in canonical (id) order, price, near, text.
      *
-     * @param array{category?: string, f?: array<string, list<string>>, r?: array<string, array{min?: string, max?: string}>, price?: array{currency: string, min?: string, max?: string}, q?: string} $query
-     * @param array<string, string>                                                                                                                                                                    $categories
-     * @param array<string, array{label: string, unit: ?string}>                                                                                                                                       $attributes
-     * @param array<string, string>                                                                                                                                                                    $options
+     * @param array{category?: string, f?: array<string, list<string>>, r?: array<string, array{min?: string, max?: string}>, price?: array{currency: string, min?: string, max?: string}, q?: string, near?: array{lat: string, lng: string, km: string}} $query
+     * @param array<string, string>                                                                                                                                                                                                                        $categories
+     * @param array<string, array{label: string, unit: ?string}>                                                                                                                                                                                           $attributes
+     * @param array<string, string>                                                                                                                                                                                                                        $options
      */
     private static function description(array $query, array $categories, array $attributes, array $options): string
     {
@@ -247,6 +247,10 @@ final class SearchAlertController extends AbstractController
             $parts[] = 'Price: '.(isset($price['min']) || isset($price['max'])
                 ? self::bounds($price, ' '.$price['currency'])
                 : 'in '.$price['currency']);
+        }
+
+        if (isset($query['near'])) {
+            $parts[] = 'Within '.$query['near']['km'].' km of '.$query['near']['lat'].', '.$query['near']['lng'];
         }
 
         if (isset($query['q'])) {

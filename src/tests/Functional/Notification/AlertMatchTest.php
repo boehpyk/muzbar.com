@@ -101,14 +101,14 @@ final class AlertMatchTest extends WebTestCase
      *
      * @param array<string, string> $details
      */
-    private function sell(User $seller, string $title, string $action, ?Category $category = null, array $details = [], string $price = '500.00'): string
+    private function sell(User $seller, string $title, string $action, ?Category $category = null, array $details = [], string $price = '500.00', string $latitude = '', string $longitude = ''): string
     {
         $category ??= $this->basses;
         $this->signInAs($seller);
         $token = $this->client->request('GET', '/sell')->filter('input[name="listing_form[_token]"]')->attr('value');
         self::assertNotNull($token);
         $this->client->request('POST', '/sell', [
-            'listing_form' => $this->fields($title, $category, $details, $price) + ['details_for' => $category->id()->toString(), '_token' => $token],
+            'listing_form' => $this->fields($title, $category, $details, $price) + ['latitude' => $latitude, 'longitude' => $longitude, 'details_for' => $category->id()->toString(), '_token' => $token],
             'action' => $action,
         ]);
         self::assertResponseStatusCodeSame(303);
@@ -313,6 +313,32 @@ final class AlertMatchTest extends WebTestCase
             self::assertResponseStatusCodeSame(200);
             self::assertSame($expected, $page->filter('a[href="/listings/'.$listing.'"]')->count() > 0, 'The /browse page disagrees with the alert for: '.$name);
         }
+    }
+
+    // ---------------------------------------------------------------- search-near AC-21, AC-22
+
+    public function testANearAlertIsMailedOnlyForListingsInsideItsRadius(): void
+    {
+        $near = $this->member();
+        $this->holdAlert($near, $this->basses() + ['near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => '25']]);
+
+        $this->sell($this->bob, 'Bass far away', 'publish', $this->basses, $this->lDetails(), '500.00', '59.60', '18.05');
+        $this->sell($this->bob, 'Bass with no location', 'publish', $this->basses, $this->lDetails());
+        self::assertSame(0, $this->mailsTo($near), '≈ 27.8 km, and no location: nothing.');
+        self::assertSame(0, $this->notices());
+
+        $this->sell($this->bob, 'Bass nearby', 'publish', $this->basses, $this->lDetails(), '500.00', '59.50', '18.05');
+        self::assertSame(1, $this->mailsTo($near), '≈ 16.7 km: once.');
+    }
+
+    public function testAnAlertWithAForgedRadiusMatchesNothing(): void
+    {
+        $this->holdAlert($this->ann, $this->basses() + ['near' => ['lat' => '59.35', 'lng' => '18.05', 'km' => '7']]);
+
+        $this->sell($this->bob, 'Bass at the centre', 'publish', $this->basses, $this->lDetails(), '500.00', '59.35', '18.05');
+
+        self::assertSame(0, $this->mailsTo($this->ann), 'Dormant (N-9): its surviving query, Basses alone, would match.');
+        self::assertSame(0, $this->notices());
     }
 
     // ---------------------------------------------------------------- AC-9: dormant matches nothing

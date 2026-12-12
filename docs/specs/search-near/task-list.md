@@ -28,7 +28,7 @@
 - [x] T7: `BrowseController` + `browse.html.twig` — `near`/`radii` vars, `searchParams.near`, D9's
   `carried` in all eight links, the Near fieldset, the hidden locate button. With
   `BrowseNearPageTest` (AC-10–AC-14, AC-16).
-- [ ] T8: `SearchAlertController` — pass `near`; `description()` "Within … km of …";
+- [x] T8: `SearchAlertController` — pass `near`; `description()` "Within … km of …";
   `pausedReason()` `near` arm. With `SubscribeToSearchTest`/`PausedAlertTest`/`SearchAlertListTest`
   near cases (AC-19–AC-21) and the `AlertMatchTest` near case (AC-22).
 - [ ] T9: `search_controller.js` — `locate` target + `locateTargetConnected()`, `locate()` (snap,
