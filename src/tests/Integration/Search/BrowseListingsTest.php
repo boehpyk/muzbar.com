@@ -76,7 +76,7 @@ final class BrowseListingsTest extends KernelTestCase
         $handler = self::getContainer()->get(BrowseListingsHandler::class);
         self::assertInstanceOf(BrowseListingsHandler::class, $handler);
 
-        return $handler(new BrowseListings($category, $filters, [], ['currency' => null, 'min' => null, 'max' => null], null, $page));
+        return $handler(new BrowseListings($category, $filters, [], ['currency' => null, 'min' => null, 'max' => null], null, [], $page));
     }
 
     /**
@@ -597,7 +597,7 @@ final class BrowseListingsTest extends KernelTestCase
             $handler = self::getContainer()->get(BrowseListingsHandler::class);
             self::assertInstanceOf(BrowseListingsHandler::class, $handler);
 
-            return $handler(new BrowseListings($this->instruments->id()->toString(), [], [], $price, null, 1));
+            return $handler(new BrowseListings($this->instruments->id()->toString(), [], [], $price, null, [], 1));
         };
 
         $this->assertL2Invisible($this->twinsAround($query));
@@ -622,7 +622,7 @@ final class BrowseListingsTest extends KernelTestCase
         $handler = self::getContainer()->get(BrowseListingsHandler::class);
         self::assertInstanceOf(BrowseListingsHandler::class, $handler);
 
-        return $handler(new BrowseListings(null, [], [], ['currency' => null, 'min' => null, 'max' => null], $text, 1));
+        return $handler(new BrowseListings(null, [], [], ['currency' => null, 'min' => null, 'max' => null], $text, [], 1));
     }
 
     public function testSearchAsksTheClockExactlyOncePerCallAndEveryStatementBindsThatInstant(): void
@@ -633,7 +633,7 @@ final class BrowseListingsTest extends KernelTestCase
         $pdo = $this->db->getNativeConnection();
         self::assertInstanceOf(\PDO::class, $pdo);
         // Several selections and a text: hits, total and one count statement per selected facet.
-        $query = new BrowseListings($this->guitars->id()->toString(), [$this->brand->id()->toString() => [$this->brandOption('Fender')], $this->fretboardWood => [$this->wood('Rosewood')]], [], ['currency' => 'EUR', 'min' => '1', 'max' => '99999'], 'fender', 1);
+        $query = new BrowseListings($this->guitars->id()->toString(), [$this->brand->id()->toString() => [$this->brandOption('Fender')], $this->fretboardWood => [$this->wood('Rosewood')]], [], ['currency' => 'EUR', 'min' => '1', 'max' => '99999'], 'fender', [], 1);
         $now = $this->clock->now();
         $this->clock->at($now);
         $this->clock->advancingBy(1); // a second read would hand out a different instant

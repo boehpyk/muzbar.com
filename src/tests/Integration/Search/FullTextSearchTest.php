@@ -47,7 +47,7 @@ final class FullTextSearchTest extends KernelTestCase
         $handler = self::getContainer()->get(BrowseListingsHandler::class);
         self::assertInstanceOf(BrowseListingsHandler::class, $handler);
 
-        return $handler(new BrowseListings($category?->id()->toString(), $filters, [], $price ?? ['currency' => null, 'min' => null, 'max' => null], $text, 1));
+        return $handler(new BrowseListings($category?->id()->toString(), $filters, [], $price ?? ['currency' => null, 'min' => null, 'max' => null], $text, [], 1));
     }
 
     /**

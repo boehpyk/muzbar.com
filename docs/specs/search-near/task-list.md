@@ -16,7 +16,7 @@
   (AC-17, AC-18 incl. Q0's literal, droppedFrom).
 
 ## Application
-- [ ] T4: `BrowseListings` + handler and `SubscribeToSearch` + handler gain `near` (no default);
+- [x] T4: `BrowseListings` + handler and `SubscribeToSearch` + handler gain `near` (no default);
   phpdoc `dropped` unions gain `'near'`.
 
 ## Infrastructure

@@ -17,6 +17,7 @@ final readonly class BrowseListings
      * @param array<string, array{min: ?string, max: ?string}>     $ranges   `r[<attribute id>][min|max]=<whole number>`
      * @param array{currency: ?string, min: ?string, max: ?string} $price    `price[currency|min|max]`, bounds in whole units
      * @param ?string                                              $text     `q`, the search text as typed, null for none
+     * @param array{lat?: ?string, lng?: ?string, km?: ?string}    $near     `near[lat|lng|km]`, as typed; `[]` for none
      */
     public function __construct(
         public ?string $category,
@@ -24,6 +25,7 @@ final readonly class BrowseListings
         public array $ranges,
         public array $price,
         public ?string $text,
+        public array $near,
         public int $page,
     ) {
     }

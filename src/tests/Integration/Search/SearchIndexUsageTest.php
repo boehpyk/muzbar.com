@@ -81,7 +81,7 @@ final class SearchIndexUsageTest extends KernelTestCase
 
         QueryRecordingStatement::install($pdo);
         try {
-            $handler(new BrowseListings($this->guitars->id()->toString(), [$this->brand->id()->toString() => [$this->optionIdOf($this->brand, 'Gibson')]], [], ['currency' => null, 'min' => null, 'max' => null], null, 1));
+            $handler(new BrowseListings($this->guitars->id()->toString(), [$this->brand->id()->toString() => [$this->optionIdOf($this->brand, 'Gibson')]], [], ['currency' => null, 'min' => null, 'max' => null], null, [], 1));
         } finally {
             $statements = QueryRecordingStatement::uninstallWithValues($pdo);
         }
@@ -229,6 +229,7 @@ final class SearchIndexUsageTest extends KernelTestCase
                 [$this->strings->id()->toString() => ['min' => '1', 'max' => null]],
                 ['currency' => null, 'min' => null, 'max' => null],
                 null,
+                [],
                 1,
             ));
         } finally {
@@ -280,7 +281,7 @@ final class SearchIndexUsageTest extends KernelTestCase
 
         QueryRecordingStatement::install($pdo);
         try {
-            $handler(new BrowseListings(null, [], [], ['currency' => null, 'min' => null, 'max' => null], $text, 1));
+            $handler(new BrowseListings(null, [], [], ['currency' => null, 'min' => null, 'max' => null], $text, [], 1));
         } finally {
             $statements = QueryRecordingStatement::uninstallWithValues($pdo);
         }

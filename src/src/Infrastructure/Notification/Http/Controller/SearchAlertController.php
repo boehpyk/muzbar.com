@@ -110,7 +110,7 @@ final class SearchAlertController extends AbstractController
         }
 
         try {
-            $subscribeToSearch(new SubscribeToSearch($user->id(), $params->category, $params->filters, $params->ranges, $params->price, $params->text));
+            $subscribeToSearch(new SubscribeToSearch($user->id(), $params->category, $params->filters, $params->ranges, $params->price, $params->text, []));
             $this->addFlash('success', self::SUBSCRIBED);
         } catch (SearchAlertAlreadyExists) {
             $this->addFlash('success', self::ALREADY);

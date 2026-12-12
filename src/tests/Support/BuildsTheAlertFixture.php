@@ -162,12 +162,14 @@ trait BuildsTheAlertFixture
         $f = $query['f'] ?? [];
         $r = $query['r'] ?? [];
         $price = $query['price'] ?? [];
+        $near = $query['near'] ?? [];
         self::assertIsArray($f);
+        self::assertIsArray($near);
         self::assertIsArray($r);
         self::assertIsArray($price);
         $category = $query['category'] ?? null;
         $text = $query['q'] ?? null;
-        $handler(new SubscribeToSearch($subscriber->id()->toString(), \is_string($category) ? $category : null, $f, $r, $price, \is_string($text) ? $text : null));
+        $handler(new SubscribeToSearch($subscriber->id()->toString(), \is_string($category) ? $category : null, $f, $r, $price, \is_string($text) ? $text : null, $near));
 
         $id = $this->db->fetchOne('SELECT id FROM notification_search_alert WHERE subscriber_id = ? ORDER BY created_at DESC, id DESC LIMIT 1', [$subscriber->id()->toString()]);
         self::assertIsString($id);
