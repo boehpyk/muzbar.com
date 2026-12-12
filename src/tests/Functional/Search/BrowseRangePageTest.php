@@ -164,7 +164,7 @@ final class BrowseRangePageTest extends WebTestCase
         self::assertSame('4 listings', $unfiltered);
         self::assertSame($unfiltered, $this->total($submitted));
         self::assertStringContainsString('r%5B'.$this->stringsId().'%5D%5Bmin%5D=', (string) $this->client->getRequest()->getRequestUri(), 'Control: the blank range fields were really submitted.');
-        self::assertCount(0, $submitted->filter('option[selected][value!=""]'));
+        self::assertCount(0, $submitted->filter('#search-price-currency option[selected][value!=""]'));
     }
 
     public function testABlankMinimumWithAMaximumFiltersOnTheMaximumOnly(): void
@@ -322,7 +322,7 @@ final class BrowseRangePageTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertCount(0, $atGuitars->filter('input[name^="r["]'));
-        self::assertSame(['EUR'], $atGuitars->filter('option[selected]')->each(static fn (Crawler $o): string => (string) $o->attr('value')));
+        self::assertSame(['EUR'], $atGuitars->filter('#search-price-currency option[selected]')->each(static fn (Crawler $o): string => (string) $o->attr('value')));
         self::assertSame('3 listings', $this->total($atGuitars), 'The price filter narrows (EUR: N6a, N6b, N0); the dropped range does not.');
         foreach ($atGuitars->filter('main a')->each(static fn (Crawler $a): string => (string) $a->attr('href')) as $href) {
             $query = $this->queryOf($href);

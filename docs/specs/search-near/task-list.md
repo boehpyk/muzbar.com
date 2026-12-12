@@ -25,7 +25,7 @@
   `SearchHitTest` near case.
 - [x] T6: `BrowseParameters` — `near` in `fromArray()`, `wellShaped`, `survivingOf()` (`%.2F`, int km);
   `SearchCriteriaForNotification::resolve()` and `AlertCriteriaType` pass it.
-- [ ] T7: `BrowseController` + `browse.html.twig` — `near`/`radii` vars, `searchParams.near`, D9's
+- [x] T7: `BrowseController` + `browse.html.twig` — `near`/`radii` vars, `searchParams.near`, D9's
   `carried` in all eight links, the Near fieldset, the hidden locate button. With
   `BrowseNearPageTest` (AC-10–AC-14, AC-16).
 - [ ] T8: `SearchAlertController` — pass `near`; `description()` "Within … km of …";

@@ -13,7 +13,9 @@
     {# The surviving query — what every link carries — built once: `<main>`'s `data-search-url` (the
        address bar after an enhanced update, search-ui D3) and the alert slot read the same array.
        Never the raw query string: that echoes hostile, unknown and empty parameters. #}
-    {% set searchParams = {category: categoryId, f: f, r: r, price: price, q: q}|merge(query.page > 1 ? {page: query.page} : {})|filter(v => v is not empty) %}
+    {% set searchParams = {category: categoryId, f: f, r: r, price: price, q: q, near: near}|merge(query.page > 1 ? {page: query.page} : {})|filter(v => v is not empty) %}
+    {# What every filter-carrying link keeps, in one place (search-near D9) — a new filter is added here once. #}
+    {% set carried = {f: f, r: r, price: price, q: q, near: near} %}
     {# Progressive enhancement (search-ui, ADR-0028): the `search` controller re-requests this same
        URL and swaps `<main>`. The status line lives outside `<main>` so it survives every swap. #}
     {# Never bind a keystroke event here: typing never searches (search-ui D4, AC-12). #}
@@ -24,9 +26,9 @@
 
         {% if breadcrumb is not empty %}
             <nav class="search-breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ path('app_browse', {f: f, r: r, price: price, q: q}) }}">All categories</a>
+                <a href="{{ path('app_browse', carried) }}">All categories</a>
                 {% for crumb in breadcrumb %}
-                    › <a href="{{ path('app_browse', {category: crumb.id, f: f, r: r, price: price, q: q}) }}">{{ crumb.name }}</a>
+                    › <a href="{{ path('app_browse', {category: crumb.id}|merge(carried)) }}">{{ crumb.name }}</a>
                 {% endfor %}
             </nav>
         {% endif %}
@@ -34,7 +36,7 @@
         {% if children is not empty %}
             <ul class="search-categories">
                 {% for child in children %}
-                    <li><a href="{{ path('app_browse', {category: child.id, f: f, r: r, price: price, q: q}) }}">{{ child.name }}</a></li>
+                    <li><a href="{{ path('app_browse', {category: child.id}|merge(carried)) }}">{{ child.name }}</a></li>
                 {% endfor %}
             </ul>
         {% endif %}
@@ -100,6 +102,24 @@
                 </label>
                 <p>Choosing a currency hides listings priced in other currencies.</p>
             </fieldset>
+            {# search-near (ADR-0040): text inputs, no min/max/pattern — `Near` is the only parser. The
+               inputs show the snapped centre, never what was typed. The locate button is revealed by the
+               `search` controller only where geolocation exists; without JS the inputs are the path. #}
+            <fieldset class="search-near">
+                <legend>Near</legend>
+                <label for="search-near-lat">Latitude</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="search-near-lat" name="near[lat]" value="{{ near.lat ?? '' }}">
+                <label for="search-near-lng">Longitude</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="search-near-lng" name="near[lng]" value="{{ near.lng ?? '' }}">
+                <label for="search-near-km">Within</label>
+                <select id="search-near-km" name="near[km]">
+                    {% for km in radii %}
+                        <option value="{{ km }}"{% if km == (near.km ?? 25) %} selected{% endif %}>{{ km }} km</option>
+                    {% endfor %}
+                </select>
+                <button type="button" id="search-near-locate" hidden data-search-target="locate" data-action="search#locate">Use my location</button>
+                <p>The centre is rounded to about 5 km. While this is on, only listings with a location are shown.</p>
+            </fieldset>
             <button type="submit">Apply filters</button>
             <a href="{{ path('app_browse', {category: categoryId}) }}">Clear filters</a>
         </form>
@@ -118,12 +138,12 @@
                     {% if q %}
                         <p>Nothing matched your search for “{{ q }}”.</p>
                     {% endif %}
-                    {% if f or r or price or q %}
+                    {% if f or r or price or q or near %}
                         <p><a href="{{ path('app_browse', {category: categoryId}) }}">Clear filters</a></p>
                     {% endif %}
-                    {# Category-bound `f`/`r` do not survive leaving the category; text and price do. #}
+                    {# Category-bound `f`/`r` do not survive leaving the category; text, price and near do. #}
                     {% if categoryId %}
-                        <p><a href="{{ path('app_browse', {q: q, price: price}) }}">Search all categories</a></p>
+                        <p><a href="{{ path('app_browse', {q: q, price: price, near: near}) }}">Search all categories</a></p>
                     {% endif %}
                     <div data-search-alert-slot>{% include 'search/_alert_slot.html.twig' with {search: searchParams} only %}</div>
                 </section>
@@ -145,12 +165,12 @@
             {% if query.page > 1 or hasNext %}
                 <nav class="search-pager" aria-label="Pages">
                     {% if query.page > 1 and result.hits is empty %}
-                        <a href="{{ path('app_browse', {category: categoryId, f: f, r: r, price: price, q: q}) }}">First page</a>
+                        <a href="{{ path('app_browse', {category: categoryId}|merge(carried)) }}">First page</a>
                     {% elseif query.page > 1 %}
-                        <a href="{{ path('app_browse', {category: categoryId, f: f, r: r, price: price, q: q, page: query.page - 1}) }}" rel="prev">Previous</a>
+                        <a href="{{ path('app_browse', {category: categoryId}|merge(carried)|merge({page: query.page - 1})) }}" rel="prev">Previous</a>
                     {% endif %}
                     {% if hasNext %}
-                        <a href="{{ path('app_browse', {category: categoryId, f: f, r: r, price: price, q: q, page: query.page + 1}) }}" rel="next">Next</a>
+                        <a href="{{ path('app_browse', {category: categoryId}|merge(carried)|merge({page: query.page + 1})) }}" rel="next">Next</a>
                     {% endif %}
                 </nav>
             {% endif %}
