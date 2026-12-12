@@ -31,7 +31,7 @@
 - [x] T8: `SearchAlertController` — pass `near`; `description()` "Within … km of …";
   `pausedReason()` `near` arm. With `SubscribeToSearchTest`/`PausedAlertTest`/`SearchAlertListTest`
   near cases (AC-19–AC-21) and the `AlertMatchTest` near case (AC-22).
-- [ ] T9: `search_controller.js` — `locate` target + `locateTargetConnected()`, `locate()` (snap,
+- [x] T9: `search_controller.js` — `locate` target + `locateTargetConnected()`, `locate()` (snap,
   `toFixed(2)`, `update()`), near inputs submit-only and in `fieldValues()`. `SearchUiScanTest`
   assertions (AC-15). No Dockerfile/deploy change (D8) — confirm in review.
 
