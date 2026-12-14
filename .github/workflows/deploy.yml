@@ -166,6 +166,14 @@ jobs:
                   exit 1 ;;
               esac
             done
+            # Old images (2026-12-14): every deploy left one ~850 MB image behind. Keep the two newest
+            # (this one + the previous, for a quick rollback) and whatever is running; every SHA stays
+            # in GHCR, so a rollback to an older one just pulls it. Scoped to our repository — the box
+            # also hosts samolit, so never `docker image prune -a`. `rmi` without -f refuses an image
+            # a container still uses (e.g. app-bench). Cleanup never fails a deploy that got this far.
+            docker images "ghcr.io/${GITHUB_REPOSITORY}" --format '{{.Repository}}:{{.Tag}}' \
+              | tail -n +3 | grep -vxF "$MUZBAR_IMAGE" | xargs -r docker rmi \
+              || echo "::warning::Old image cleanup did not finish; harmless, check 'docker images' on the box."
 
       - name: Smoke check
         run: |
