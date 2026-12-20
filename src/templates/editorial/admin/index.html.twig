@@ -1,0 +1,52 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Articles{% endblock %}
+
+{% block body %}
+    <h1>Articles</h1>
+
+    <p><a href="{{ path('admin_article_new') }}">New article</a></p>
+
+    <form method="get" action="{{ path('admin_article_index') }}">
+        <label>
+            Kind
+            <select name="kind">
+                <option value="">All kinds</option>
+                {% for option in kinds %}
+                    <option value="{{ option.value }}"{% if option == kind %} selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            Status
+            <select name="status">
+                <option value="">All statuses</option>
+                {% for option in statuses %}
+                    <option value="{{ option.value }}"{% if option == status %} selected{% endif %}>{{ option.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Filter</button>
+    </form>
+
+    {% if articles is empty %}
+        <p>No articles.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Title</th><th>Kind</th><th>Status</th><th>First published</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for article in articles %}
+                    <tr>
+                        <td>{{ article.title }}</td>
+                        <td>{{ article.kind.label }}</td>
+                        <td>{{ article.status.name }}</td>
+                        <td>{% if article.publishedAt is not null %}<time datetime="{{ article.publishedAt|date('c') }}">{{ article.publishedAt|date('Y-m-d') }}</time>{% endif %}</td>
+                        <td><a href="{{ path('admin_article_edit', {id: article.id}) }}">Edit</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

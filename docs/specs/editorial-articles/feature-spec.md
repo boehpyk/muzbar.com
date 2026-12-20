@@ -172,7 +172,7 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
       `"Title\0"` is refused with the title message.
 - [ ] **AC-14 (slug taken, E-6 — refused, never suffixed)** — with a **news** article `store`
       present, creating another news article with slug `store` → 422 on `slug`: *"“store” is
-      already used by another News article."*; **no `INSERT` is issued** (the pre-check answered —
+      already used by another news article."*; **no `INSERT` is issued** (the pre-check answered —
       `QueryRecordingStatement`); still one row. Creating a **brand** article with slug `store`
       succeeds (unique per kind). Revising a draft's slug to a taken one → the same 422.
 - [ ] **AC-15 (slug race — the index is the backstop)** — with the repository's pre-check made to
@@ -318,7 +318,7 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
 | Text blank / control chars / invalid UTF-8 | `InvalidArticleText` → 422 on `text`: *"Write the article text."* / *"The text contains characters that aren't allowed."* | user error |
 | Slug malformed / > 100 | `InvalidArticleSlug` → 422 on `slug`: *"Use lower-case letters, digits and single hyphens (max 100)."* | user error |
 | Slug blank and underivable | 422 on `slug`: *"Enter a slug: one could not be derived from this title."*; no command sent | user error |
-| Slug taken within the kind | `ArticleSlugTaken` → 422 on `slug`: *"“{slug}” is already used by another {Kind label} article."* — never suffixed | user error |
+| Slug taken within the kind | `ArticleSlugTaken` → 422 on `slug`: *"“{slug}” is already used by another {kind} article."* with the lower-case kind word (*news*, *brand*, *model*); for General just *"…by another article."* (never *"another Article article"*) — worded by the controller; never suffixed | user error |
 | Slug taken — lost race at the index | Same 422; the EM is closed, so the page re-renders from `DbalArticles` + the submitted form | race |
 | Slug changed after first publish (tampered POST past the disabled field) | The disabled field ignores it; a direct handler call → `ArticleSlugFrozen` → 422 on `slug`: *"The address is fixed once an article has been published."* | tampering |
 | Unknown kind (tampered radio) | `ChoiceType` refuses → 422 on `kind`: *"Choose news, article, brand or model."* | tampering |

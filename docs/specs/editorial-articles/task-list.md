@@ -58,7 +58,7 @@
 - [x] **T11:** `ArticleSlugDeriver` (copied, max 100) + its `services.yaml` entry with its own
       `AsciiSlugger('en', [])`; `ArticleFormType` (`with_kind`, `slug_frozen` options, `trim: false`,
       `allow_extra_fields`, save/publish).
-- [ ] **T12:** `ArticleAdminController` (index with filters, new, edit + preview, unpublish, delete;
+- [x] **T12:** `ArticleAdminController` (index with filters, new, edit + preview, unpublish, delete;
       CSRF 403 first; refusal → field mapping; re-render via `DbalArticles`) + `editorial/admin/*.html.twig`
       extending `admin/layout.html.twig` + `editorial/_article.html.twig`.
 - [ ] **T13:** `ArticleSection` + `ArticlesController` (index + article; canonical-slug check before
