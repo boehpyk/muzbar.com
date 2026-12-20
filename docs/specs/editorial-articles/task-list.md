@@ -37,7 +37,7 @@
       `unpublish()`, `assertDeletable()`, readers, `wasEverPublished()`) + `ArticleSlugTaken`,
       `ArticleSlugFrozen`, `ArticleNotFound`, `ArticleNotPublished`, `ArticleNotDeletable`;
       docblock E-1…E-12.
-- [ ] **T5:** Port `ArticleRepository` (`nextIdentity`, `find`, `isSlugTaken`, `save`, `remove`).
+- [x] **T5:** Port `ArticleRepository` (`nextIdentity`, `find`, `isSlugTaken`, `save`, `remove`).
 
 ## Application
 - [ ] **T6:** `DraftArticle`, `ReviseArticle` (no kind, `publish` without default),
