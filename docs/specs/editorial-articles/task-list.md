@@ -53,7 +53,7 @@
       `ponytail:` index), `forAdmin()`, `findForAdmin()`; one `@phpstan-type` per shape.
 - [x] **T9:** `make migration.make` → `editorial_article`; migrate dev + test; a second
       `migration.make` is empty. Persistence round-trip test lands here.
-- [ ] **T10:** `ArticleMarkdown` Twig extension + `ImageAsAltTextRenderer` (plan D6 config) and
+- [x] **T10:** `ArticleMarkdown` Twig extension + `ImageAsAltTextRenderer` (plan D6 config) and
       `ArticleMarkdownTest` (AC-22) in the same commit — a security path ships with its check.
 - [ ] **T11:** `ArticleSlugDeriver` (copied, max 100) + its `services.yaml` entry with its own
       `AsciiSlugger('en', [])`; `ArticleFormType` (`with_kind`, `slug_frozen` options, `trim: false`,
