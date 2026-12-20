@@ -1,0 +1,72 @@
+/*
+ * Admin stylesheet (ADR-0006): Tailwind v4, loaded only by templates/admin/layout.html.twig.
+ * Built by `tailwind:build` into var/tailwind/; AssetMapper serves it as admin-<digest>.css.
+ *
+ * Sources are the admin templates only, so no public template can pull utilities in, and the brand
+ * tokens come from tokens.css (the one palette). Element styles live in `@layer base` so the existing
+ * admin templates — plain tables, forms and buttons — look right without a class on every tag.
+ *
+ * Contrast (tokens.css): accent is a background under ink text (5.7:1), never text on a light surface.
+ */
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+
+@source "../../templates/admin";
+@source "../../templates/catalog/admin";
+@source "../../templates/editorial/admin";
+
+@theme inline {
+    --color-ink: var(--ink);
+    --color-paper: var(--paper);
+    --color-accent: var(--accent);
+    --color-surface: var(--surface);
+    --color-rule: var(--rule);
+}
+
+@layer base {
+    body { @apply bg-stone-100 text-stone-900 antialiased; }
+    h1 { @apply mb-6 text-2xl font-semibold tracking-tight; }
+    h2 { @apply mt-8 mb-3 text-lg font-semibold; }
+    p { @apply my-3; }
+
+    main a { @apply text-stone-900 underline decoration-stone-400 underline-offset-2 hover:decoration-stone-900; }
+    :focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+    main table { @apply my-4 w-full border-collapse overflow-hidden rounded-md bg-white text-sm shadow-sm ring-1 ring-stone-200; }
+    main th { @apply border-b border-stone-200 bg-stone-50 px-3 py-2 text-left text-xs font-semibold tracking-wide text-stone-600 uppercase; }
+    main td { @apply border-b border-stone-100 px-3 py-2 align-top; }
+    main tr:last-child td { @apply border-b-0; }
+    /* Row actions: links and one-button POST forms side by side. */
+    main td > a, main td > form { @apply mr-2 inline-block; }
+
+    main form[name] { @apply my-4; }
+    main label { @apply mb-1 block text-sm font-medium text-stone-700; }
+    main input:not([type="checkbox"], [type="radio"], [type="hidden"]), main select, main textarea {
+        @apply block w-full max-w-xl rounded-md border border-stone-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-stone-500;
+    }
+    main textarea { @apply min-h-40 max-w-3xl font-mono; }
+    main input[type="checkbox"], main input[type="radio"] { @apply mr-2 align-middle accent-ink; }
+    main :is(input[type="checkbox"], input[type="radio"]) + label { @apply mr-4 inline-block font-normal; }
+    /* Symfony's default form theme renders a field's help as `<div id="<field>_help">`. */
+    main [id$="_help"] { @apply mt-1 text-xs text-stone-500; }
+    main form > div, main fieldset > div { @apply mb-4; }
+    main fieldset { @apply my-4 rounded-md border border-stone-200 bg-white p-4; }
+    main legend { @apply px-1 text-sm font-semibold; }
+    main ul li { @apply text-sm; }
+    /* Symfony's default form theme renders field errors as a <ul> before the widget. */
+    main form ul:has(+ input, + select, + textarea), main form > ul { @apply mb-2 text-sm text-red-700; }
+
+    main button, main input[type="submit"] {
+        @apply cursor-pointer rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-stone-50;
+    }
+    main td button { @apply px-2 py-1 text-xs; }
+    /* Primary = the submit of a Symfony form (form_start() emits `name=`); bare one-button POST forms stay plain. */
+    main form[name] > button[type="submit"]:last-of-type { @apply border-ink bg-accent text-ink hover:brightness-95; }
+
+    /* One-line action rows: option lists and the bare "add" forms (input + button). */
+    main li { @apply my-2 flex flex-wrap items-center gap-2; }
+    main li > form { @apply flex items-center gap-2; }
+    main form:not([name]):has(> input[type="text"]) { @apply my-3 flex items-center gap-2; }
+    main form:not([name]) input[type="text"] { @apply w-64; }
+    main ul.active-options, main ul.archived-options { @apply my-4; }
+}

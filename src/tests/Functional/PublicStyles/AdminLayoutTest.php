@@ -49,7 +49,55 @@ final class AdminLayoutTest extends WebTestCase
                 self::assertStringNotContainsString('/assets/styles/public-', $href, $path);
                 self::assertStringNotContainsString('/assets/styles/app-', $href, $path);
             }
+
+            // admin-styles: its own document — the Tailwind stylesheet, the admin menu, no public chrome.
+            self::assertCount(1, $page->filter('link[rel="stylesheet"][href*="/assets/styles/admin-"]'), $path);
+            self::assertCount(0, $page->filter('.site-header, .site-nav'), $path);
+            self::assertCount(0, $page->filter('link[href*="/assets/fonts/"]'), $path);
+            self::assertCount(1, $page->filter('nav[aria-label="Admin"]'), $path);
         }
+    }
+
+    public function testTheAdminMenuLinksEverySectionAndMarksTheCurrentOne(): void
+    {
+        $this->registerUserWithKnownCredentials('admin@example.com', self::PASSWORD, verified: true, admin: true);
+        $this->signInThroughTheLoginForm($this->client, 'admin@example.com', self::PASSWORD);
+
+        $page = $this->client->request('GET', '/admin/articles?kind=brand');
+        $menu = $page->filter('nav[aria-label="Admin"] a');
+        self::assertSame(
+            ['/admin/categories', '/admin/articles', '/admin/articles?kind=news', '/admin/articles?kind=general', '/admin/articles?kind=brand', '/admin/articles?kind=model'],
+            $menu->each(static fn ($a): string => (string) $a->attr('href')),
+        );
+        self::assertSame(['/admin/articles?kind=brand'], $page->filter('nav[aria-label="Admin"] a[aria-current="page"]')->each(static fn ($a): string => (string) $a->attr('href')));
+    }
+
+    public function testAMalformedKindStillRendersTheMenu(): void
+    {
+        $this->registerUserWithKnownCredentials('admin@example.com', self::PASSWORD, verified: true, admin: true);
+        $this->signInThroughTheLoginForm($this->client, 'admin@example.com', self::PASSWORD);
+
+        $page = $this->client->request('GET', '/admin/articles?kind[]=news');
+        self::assertResponseIsSuccessful();
+        self::assertCount(6, $page->filter('nav[aria-label="Admin"] a'));
+    }
+
+    public function testAdminRedirectsAnAdminToCategories(): void
+    {
+        $this->registerUserWithKnownCredentials('admin@example.com', self::PASSWORD, verified: true, admin: true);
+        $this->signInThroughTheLoginForm($this->client, 'admin@example.com', self::PASSWORD);
+
+        $this->client->request('GET', '/admin');
+        self::assertResponseRedirects('/admin/categories');
+    }
+
+    public function testAdminIsClosedToANonAdmin(): void
+    {
+        $this->registerUserWithKnownCredentials('member@example.com', self::PASSWORD, verified: true);
+        $this->signInThroughTheLoginForm($this->client, 'member@example.com', self::PASSWORD);
+
+        $this->client->request('GET', '/admin');
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testEveryAdminTemplateExtendsTheAdminLayout(): void

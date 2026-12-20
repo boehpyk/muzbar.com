@@ -95,6 +95,11 @@ jobs:
       - name: Build Sass
         run: php bin/console sass:build
 
+      # Admin pages link admin.css; unbuilt, AssetMapper reads the source and cannot resolve its
+      # `@import "tailwindcss"` — every admin render throws, strict mode or not (admin-styles).
+      - name: Build Tailwind
+        run: php bin/console tailwind:build
+
       - name: Tests (PHPUnit)
         env:
           APP_ENV: test

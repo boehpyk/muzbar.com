@@ -494,6 +494,12 @@ Docker Compose · Traefik · Nginx.
 > mutations bit — two first-pass survivors were test flaws, not code gaps. 4410 tests.
 > [ADR-0041](./docs/adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md) + ADR-0006/0036 amendments.
 > **Migrate before or with the code** (`Version20261220193949`).
+> `admin-styles` (2026-12-21) — the deferred admin half of ADR-0006: **Tailwind v4** via
+> `symfonycasts/tailwind-bundle`, `assets/styles/admin.css` (palette from `tokens.css`, sources = admin
+> template dirs only, elements styled in `@layer base` so no admin template changed). `admin/layout.html.twig`
+> is now **its own document** — never extends `base.html.twig` — with a left menu (Categories; Articles +
+> one link per `ArticleKind`) and "View site"/"Sign out". `/admin` redirects to Categories. The image
+> builds and `ls`-asserts `admin-*.css`. ADR-0006 amendment.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -822,6 +828,8 @@ make deptrac                   # layer boundary check (--fail-on-uncovered: an u
 make test.db                   # create + migrate muzbar_test (run automatically by `make test`)
 make sass                      # compile public.scss into var/sass/ (run automatically by `make test`)
 make sass.watch                # recompile on save while styling (foreground)
+make tailwind                  # compile admin.css (Tailwind) into var/tailwind/ — admin pages 500 without it (run by `make test`)
+make tailwind.watch            # recompile admin.css on save (foreground)
 make test                      # phpunit  (opts: filter=, file=)
 make check                     # cs + stan + deptrac + test — run before every commit
 
@@ -1248,6 +1256,13 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   missing asset** (it renders the `<link>`, nobody fetches it): prod 404'd every asset for months
   while green. The Dockerfile `ls` and `deploy.yml`'s stylesheet fetch are the guards.
 - **`url()` in a Sass partial resolves relative to the entry file** (`public.scss`), not the partial.
+- **No `var/tailwind/` = a 500 on every admin page, in every env including `test`** (AssetMapper
+  cannot resolve `@import "tailwindcss"` in the source). CI and `make test` build it; a local green run
+  proves nothing if `var/tailwind/` is left over — delete it to reproduce CI.
+- **Admin styling is Tailwind, public is SCSS — never cross them.** `admin.css` scans only the admin
+  template dirs (a new one adds an `@source` line) and only `admin/layout.html.twig` links it. A new
+  admin section adds its link to that layout's menu. Read `kind` (or any query value) there with
+  `query.all()`, never `query.get()` — `?kind[]=x` 500'd every admin page until a test caught it.
 - **A page under `base.html.twig` gets Umami.** A page with a token in its URL, or a custom error page,
   must empty `{% block analytics %}`. A new admin template must extend `admin/layout.html.twig`.
 

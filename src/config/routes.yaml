@@ -9,3 +9,11 @@
 
 controllers:
     resource: routing.controllers
+
+# /admin has no page of its own (admin-styles): it sends the admin to the first menu item.
+# Guarded by access_control `^/admin(/|$)` like every admin route.
+admin_home:
+    path: /admin
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController
+    defaults:
+        route: admin_category_index
