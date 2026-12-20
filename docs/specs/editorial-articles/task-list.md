@@ -81,7 +81,7 @@
 - [x] **T19:** Mutations (a)–(aa) from AC-33, each run and recorded in the commit message.
 
 ## Docs
-- [ ] **T20:** `CLAUDE.md` status entry + a short "Editorial" footgun block (*no cross-context port;
+- [x] **T20:** `CLAUDE.md` status entry + a short "Editorial" footgun block (*no cross-context port;
       lifecycle copied, `published_at` frozen; E-10 on "ever published"; refuse-not-suffix + DBAL
       re-render; the one `is_safe` filter and its config — strip, unsafe links, images as alt text,
       `rel="noopener"` only; non-canonical slug → 404 with no statement; migrate before or with the

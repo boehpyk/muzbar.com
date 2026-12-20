@@ -640,7 +640,9 @@ only if something inside calls it.
 **Editorial** *(added 2026-12-20 by the owner — not in the PRD; depends on nothing, placed before
 Billing so content has time to be indexed before launch)*:
 
-- [ ] 5b. `editorial-articles` — the **`Editorial`** context's first slice (a new context:
+- [x] 5b. `editorial-articles` *(implemented 2026-12-20 — `Editorial` context, one `Article` with a
+      kind, lifecycle copied with `published_at` frozen at first publish, slugs unique per kind and
+      frozen, Markdown rendered in Infrastructure through `article_markdown`; ADR-0041.)* — the **`Editorial`** context's first slice (a new context:
       Constitution §4 amendment + a new ADR). One `Article` aggregate with a **`kind`** enum —
       `News | General | Brand | Model` — and one structure: **title** (≤ 150), **lede** (≤ 300),
       **text** (Markdown, non-empty, no cap), **slug**, `published_at`. Decisions taken at the
