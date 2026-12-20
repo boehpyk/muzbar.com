@@ -52,6 +52,7 @@ services:
     App\Domain\Notification\Port\SearchAlertRepository: '@App\Infrastructure\Notification\Persistence\Doctrine\DoctrineSearchAlertRepository'
     App\Domain\Notification\Port\AlertNotices: '@App\Infrastructure\Notification\Persistence\Dbal\DbalAlertNotices'
     App\Domain\Directory\Port\ServiceProviderRepository: '@App\Infrastructure\Directory\Persistence\Doctrine\DoctrineServiceProviderRepository'
+    App\Domain\Editorial\Port\ArticleRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineArticleRepository'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
     # port is implemented in Catalog's Infrastructure.
     App\Domain\Listing\Port\Categories: '@App\Infrastructure\Catalog\Integration\CategoriesForListing'
@@ -78,6 +79,14 @@ services:
     # Its own slugger instance: no `&` -> `and` symbol map and no request-locale dependence, so a
     # name always derives the same slug (AC-25: "Bass & Guitars" -> bass-guitars).
     App\Infrastructure\Catalog\Form\CategorySlugDeriver:
+        arguments:
+            $slugger: !service
+                class: Symfony\Component\String\Slugger\AsciiSlugger
+                arguments: ['en', []]
+
+    # Editorial's copy (ADR-0041 decision 4), with its own slugger for the same reason: "Bass &
+    # Guitars" -> bass-guitars, never bass-and-guitars (AC-12).
+    App\Infrastructure\Editorial\Form\ArticleSlugDeriver:
         arguments:
             $slugger: !service
                 class: Symfony\Component\String\Slugger\AsciiSlugger

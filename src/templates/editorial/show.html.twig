@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ article.title }} — muzbar{% endblock %}
+
+{# Indexable on purpose (ADR-0041 decision 10): no `noindex`, a canonical built from the route (one
+   URL per article — the controller 404s every other spelling), the lede as the description. #}
+{% block head %}
+    <meta name="description" content="{{ article.lede }}">
+    <meta property="og:title" content="{{ article.title }}">
+    <meta property="og:description" content="{{ article.lede }}">
+    <link rel="canonical" href="{{ url('app_article', {section: section, slug: article.slug}) }}">
+{% endblock %}
+
+{% block body %}
+    <main class="article-page">
+        {{ include('editorial/_article.html.twig') }}
+        <p class="article-back"><a href="{{ path('app_articles', {section: section}) }}">All {{ section }}</a></p>
+    </main>
+{% endblock %}

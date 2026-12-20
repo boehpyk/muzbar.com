@@ -1,0 +1,40 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Edit {{ article.title }}{% endblock %}
+
+{% block body %}
+    <h1>Edit “{{ article.title }}”</h1>
+
+    <p>{{ article.kind.label }} · {{ article.status.name }}
+        {% if article.status.value == 'published' %}
+            · <a href="{{ path('app_article', {section: section, slug: article.slug}) }}">View</a>
+        {% endif %}
+    </p>
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+    {{ form_end(form) }}
+
+    {% if article.status.value == 'published' %}
+        <form method="post" action="{{ path('admin_article_unpublish', {id: article.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('unpublish-article-' ~ article.id) }}">
+            <button type="submit">Unpublish</button>
+        </form>
+    {% endif %}
+
+    {% if article.status.value == 'draft' %}
+        <form method="post" action="{{ path('admin_article_delete', {id: article.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-article-' ~ article.id) }}">
+            <button type="submit">Delete</button>
+        </form>
+    {% endif %}
+
+    <p><a href="{{ path('admin_article_index') }}">Back to articles</a></p>
+
+    {# The saved version, through the public page's own partial — never the refused input. #}
+    <section class="article-preview" aria-label="Preview">
+        <h2>Preview</h2>
+        {{ include('editorial/_article.html.twig') }}
+    </section>
+{% endblock %}

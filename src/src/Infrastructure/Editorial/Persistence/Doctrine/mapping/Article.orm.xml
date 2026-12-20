@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Doctrine mapping for `Article`, the Editorial context's one aggregate (ADR-0041).
+
+    ADR-0007 applies unchanged: XML, explicit table and column names, `<generator strategy="NONE"/>`
+    (ids minted by `ArticleRepository::nextIdentity()`). No owner, no author, no FK: the table holds
+    no personal data and is not on the erasure list.
+
+    `uniq_editorial_article_kind_slug` is E-6's guarantee (every status — a draft holds its slug, an
+    unpublished article's URL stays reserved) and the article page's lookup. The handlers' pre-check
+    only makes the common refusal clean; a lost race surfaces from `save()` as `ArticleSlugTaken`.
+    No other index (plan D7, `ponytail:` in `DbalArticles`), no CHECK (the aggregate is the only
+    writer), no `version` (one admin, last write wins — plan D8).
+-->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Editorial\Entity\Article" table="editorial_article">
+
+        <unique-constraints>
+            <unique-constraint name="uniq_editorial_article_kind_slug" columns="kind,slug"/>
+        </unique-constraints>
+
+        <id name="id" type="editorial_article_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <!-- E-1: fixed at birth; half of the public URL and of the uniqueness key. -->
+        <field name="kind" column="kind" type="string" length="16" nullable="false"
+               enum-type="App\Domain\Editorial\ValueObject\ArticleKind"/>
+
+        <!-- Lengths mirror the VOs' `MAX_LENGTH`; the VOs own the rules (E-2…E-5). -->
+        <field name="title" column="title" type="editorial_article_title" length="150" nullable="false"/>
+        <field name="slug" column="slug" type="editorial_article_slug" length="100" nullable="false"/>
+        <field name="lede" column="lede" type="editorial_article_lede" length="300" nullable="false"/>
+        <!-- Markdown source, no cap (E-4); rendered on read, never stored as HTML (D6). -->
+        <field name="text" column="text" type="editorial_article_text" nullable="false"/>
+
+        <field name="status" column="status" type="string" length="16" nullable="false"
+               enum-type="App\Domain\Editorial\ValueObject\ArticleStatus"/>
+
+        <!-- E-9: null exactly until the first publish, then never moves; whole seconds (ADR-0007). -->
+        <field name="publishedAt" column="published_at" type="datetimetz_immutable" nullable="true"/>
+
+    </entity>
+
+</doctrine-mapping>

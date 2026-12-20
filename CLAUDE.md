@@ -470,6 +470,30 @@ Docker Compose · Traefik · Nginx.
 > (removed). 4 201 tests. [ADR-0040](./docs/adr/0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)
 > + ADR-0023/0026/0028/0033/0039 amendments. **Box B10 run (AC-24) PASS 2026-12-12**: B1–B8 + B10
 > load p95 53–133 ms, B10 80 ms (a seq scan over all 21 500 rows); roadmap item 5 ticked.
+> `editorial-articles` (2026-12-20, **passed `/verify` 2026-12-20 first time** — 2 MINORs fixed anyway: the spec now says `ArticleSlugTaken::in()` words the slug-taken message, and the form's frozen-slug help is pinned to `ArticleSlugFrozen::MESSAGE`) — Phase 3 item 5b, and a **fifth bounded context, `Editorial`, that
+> is content, not commerce**: news, general articles, brand and model pages written by the admin in
+> Markdown. **One aggregate with a `kind`** (`News | General | Brand | Model`, fixed at birth — half
+> the URL and half the uniqueness key), not four: one concept filed in four sections. **No
+> cross-context port, no event, no lock, no `version`, no limiter** (one admin; every save is a whole
+> valid state). The lifecycle is `Listing`'s **copied a third time** (`Draft → Published ⇄
+> Unpublished`, own `ArticleStatus`, no gate) with one new difference: **`published_at` is set by the
+> first publish and never moves** (E-9) — here it is a public fact, the date on a news item and the
+> order of `/news`. **Slugs are unique per kind (`UNIQUE (kind, slug)`, every status), refused never
+> suffixed, and frozen once ever published** (E-10 keys on `publishedAt`, not the status — an
+> unpublished URL may already be linked), so no redirect table. Pre-check for the clean 422; the index
+> is the guarantee, and a lost race re-renders through `DbalArticles` (the EM is closed). Only drafts
+> may be hard-deleted (E-11, `assertDeletable()` — deletion here has a rule). **Markdown is rendered
+> in Infrastructure, on read** (`league/commonmark` 2.10.15, core only): E-13 — *what HTML may reach a
+> browser* — is a presentation rule with no Domain port; one Twig filter, `article_markdown`, is the
+> only `is_safe` output under `templates/editorial/` (`html_input: strip`, no unsafe links, images as
+> alt text, `rel="noopener"` on foreign hosts only). Public `/{news|articles|brands|models}[/{slug}]`:
+> one statement each, `status = 'published'` in SQL, one 404 for draft/unpublished/unknown/wrong-kind/
+> malformed — admins too; a non-canonical slug is a 404 with **no** statement. Indexable (meta
+> description, `og:*`, canonical), Umami on, one "News" nav link. Admin under `/admin/articles`
+> (ADR-0005's two locks), preview of the stored row through the public partial. All 27 AC-33
+> mutations bit — two first-pass survivors were test flaws, not code gaps. 4410 tests.
+> [ADR-0041](./docs/adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md) + ADR-0006/0036 amendments.
+> **Migrate before or with the code** (`Version20261220193949`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1636,6 +1660,36 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   suite: no in-process test computes CSS). `PublicLayoutTest` pins the rule; never drop `!important`.
 - **Benchmark locations come from `crc32b`, never `mt_rand`** — drawing from the stream would change
   B1–B9 for a seed.
+
+**Editorial** ([ADR-0041](./docs/adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)):
+
+- **Editorial imports nothing from another context** — no port, no foreign VO, no lock
+  (`EditorialIsolationTest`). A Brand/Model ↔ option link would be Editorial's own port into Catalog.
+- **The lifecycle is a third copy — never share it.** No gate (every field required at birth), and
+  `published_at` is set **once**: a republish after a typo fix must not bump an old story up `/news`.
+- **E-10 keys on "ever published" (`publishedAt !== null`), never on the status**, and refuses before
+  any assignment. A published slug is forever — a URL fix means a new article.
+- **A taken slug is refused, never suffixed.** `isSlugTaken()` is the pre-check; the unique index
+  decides; a violation closes the EM, so every admin page re-renders from `DbalArticles`, never the EM.
+- **The slug-taken wording lives in `ArticleSlugTaken::in()`, once** — General's label is "Article",
+  so "another Article article" was the naive message. Don't rebuild it in the controller.
+- **`article_markdown` is the only `is_safe` output under `templates/editorial/`**; `|raw` and
+  `autoescape false` there fail `EditorialIsolationTest`. Its config is E-13: `html_input: strip` (not
+  `escape`), `allow_unsafe_links: false`, images as alt text (renderer above core's priority),
+  `ExternalLinkExtension` with `rel="noopener"` only — no `nofollow`, no new window. Any change or
+  `league/commonmark` upgrade re-runs `ArticleMarkdownTest`.
+- **CommonMark emits `rel` before `href`** (`<a rel="noopener" href=…>`) — match the attribute, not
+  the order. A `<javascript:…>` autolink renders with **no** `href`; assert no `href` carries the
+  scheme, not that the text is gone.
+- **The slug is parsed and must equal its canonical form before any statement** — upper-case, padded
+  or malformed is the same 404 with zero queries. No route `requirements`.
+- **Removing `#[IsGranted]` alone survives** — `access_control ^/admin(/|$)` still guards. A test of
+  "the admin wall" must remove both locks (mutation (w)).
+- **An ordering test needs a fixture the wrong order would break** — brands published in alphabetical
+  order made date order and title order agree, so mutation (s) survived until the fixture was inverted.
+- **`editorial_article` holds no personal data** (no author column) — not on the erasure list.
+- **Migrate before or with the code** (`Version20261220193949`); until then the four sections and
+  `/admin/articles` are 500s.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

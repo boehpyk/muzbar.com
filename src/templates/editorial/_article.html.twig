@@ -1,0 +1,12 @@
+{# One article, as the public page shows it — and as the admin edit page previews it (ADR-0041
+   decision 9: what you preview is what is public, one template). `article` is a `DbalArticles` row.
+   The body leaves only through `article_markdown`, the one safe output under editorial/ (E-13,
+   AC-23); everything else is autoescaped. Never `raw` here. #}
+<article class="article">
+    <h1>{{ article.title }}</h1>
+    {% if article.kind.value in ['news', 'general'] and article.publishedAt is not null %}
+        <p class="article-date"><time datetime="{{ article.publishedAt|date('c') }}">{{ article.publishedAt|date('j F Y') }}</time></p>
+    {% endif %}
+    <p class="article-lede">{{ article.lede }}</p>
+    <div class="article-body">{{ article.text|article_markdown }}</div>
+</article>

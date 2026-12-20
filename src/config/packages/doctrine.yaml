@@ -98,6 +98,12 @@ doctrine:
             directory_website_url: App\Infrastructure\Directory\Persistence\Doctrine\Type\WebsiteUrlType
             # Added by `directory-rooms-equipment` (ADR-0037 D3): a place's rooms, jsonb, one encoder.
             directory_room_list: App\Infrastructure\Directory\Persistence\Doctrine\Type\RoomListType
+            # Added by `editorial-articles` (ADR-0041): the Editorial context's one aggregate, `Article`.
+            editorial_article_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleIdType
+            editorial_article_title: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleTitleType
+            editorial_article_slug: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleSlugType
+            editorial_article_lede: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleLedeType
+            editorial_article_text: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleTextType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -163,6 +169,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Infrastructure/Directory/Persistence/Doctrine/embeddable'
                 prefix: 'App\Domain\Directory\ValueObject'
                 alias: DirectoryValueObjects
+            Editorial:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Editorial/Persistence/Doctrine/mapping'
+                prefix: 'App\Domain\Editorial\Entity'
+                alias: Editorial
 
 when@test:
     doctrine:

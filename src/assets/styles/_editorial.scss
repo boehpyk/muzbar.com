@@ -1,0 +1,63 @@
+// Editorial (ADR-0041): an article page, its section index. Minimal, additive.
+
+.article {
+    max-width: 42rem;
+}
+
+.article-date {
+    color: var(--faint);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+}
+
+.article-lede {
+    font-size: var(--step-1);
+}
+
+.article-body {
+    margin-top: var(--space-4);
+
+    h2,
+    h3,
+    h4 {
+        margin-top: var(--space-5);
+    }
+
+    blockquote {
+        margin-left: 0;
+        padding-left: var(--space-3);
+        border-left: 3px solid var(--rule);
+        color: var(--faint);
+    }
+
+    pre {
+        overflow-x: auto;
+        padding: var(--space-3);
+        background: var(--surface);
+    }
+
+    code {
+        font-family: ui-monospace, monospace;
+    }
+}
+
+.article-list {
+    padding: 0;
+    list-style: none;
+}
+
+.article-list-item {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--rule);
+
+    h2 {
+        margin: 0;
+        font-size: var(--step-1);
+    }
+}
+
+.article-pager {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+}

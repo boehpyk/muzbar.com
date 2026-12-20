@@ -81,3 +81,11 @@ it was carried out.
    root) and FPM (cwd = `public/`) disagreed on the file name and every dev page was a 500.
    `public/index.php` now `chdir()`s to the project root first, as `bin/console` effectively runs.
    Remove it when the bundle fixes the hash.
+
+## Amendment, 2026-12-20 — the admin-template scan covers `templates/editorial/admin/`
+
+Recorded by `editorial-articles` ([ADR-0041](./0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)).
+The article admin pages live in `templates/editorial/admin/` and extend `admin/layout.html.twig`
+like every `catalog/admin/*` template; `AdminLayoutTest` now scans that directory too, so a new
+admin template there that extends the public layout (public CSS, Umami) fails the build. The admin
+half stays unstyled — the article preview included — until `admin-styles`.
