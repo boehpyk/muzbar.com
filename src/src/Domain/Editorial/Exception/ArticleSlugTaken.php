@@ -30,8 +30,10 @@ final class ArticleSlugTaken extends \DomainException
      */
     public static function in(ArticleKind $kind, ArticleSlug $slug, ?\Throwable $previous = null): self
     {
+        // General's label is "Article": "another Article article" would read wrong.
+        $what = ArticleKind::General === $kind ? 'article' : strtolower($kind->label()).' article';
         $exception = new self(
-            \sprintf('“%s” is already used by another %s article.', $slug->toString(), $kind->label()),
+            \sprintf('“%s” is already used by another %s.', $slug->toString(), $what),
             0,
             $previous,
         );

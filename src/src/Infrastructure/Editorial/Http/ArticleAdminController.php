@@ -50,7 +50,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *   AC-15). The edit page's row is read once, before the handler, and serves the form, the kind
  *   label and the preview.
  * - **Domain refusals are not logged.** They are user errors, shown on their field in the failure
- *   contract's words (the Domain messages are those words, bar one — `slugTaken()`).
+ *   contract's words (the Domain messages are those words).
  */
 #[Route('/admin/articles')]
 #[IsGranted('ROLE_ADMIN')]
@@ -237,21 +237,13 @@ final class ArticleAdminController extends AbstractController
             $e instanceof InvalidArticleKind => ['kind', $e->getMessage()],
             $e instanceof InvalidArticleTitle => ['title', $e->getMessage()],
             $e instanceof InvalidArticleSlug, $e instanceof ArticleSlugFrozen => ['slug', $e->getMessage()],
-            $e instanceof ArticleSlugTaken => ['slug', self::slugTaken($e)],
+            $e instanceof ArticleSlugTaken => ['slug', $e->getMessage()],
             $e instanceof InvalidArticleLede => ['lede', $e->getMessage()],
             $e instanceof InvalidArticleText => ['text', $e->getMessage()],
             default => throw $e,
         };
 
         $form->get($field)->addError(new FormError($message));
-    }
-
-    /** Refused, never suffixed (E-6). Worded here so General reads "another article", not "another Article article". */
-    private static function slugTaken(ArticleSlugTaken $e): string
-    {
-        $what = ArticleKind::General === $e->kind() ? 'article' : strtolower($e->kind()->label()).' article';
-
-        return \sprintf('“%s” is already used by another %s.', $e->slug()->toString(), $what);
     }
 
     /** @param FormInterface<array<string, mixed>> $form */
