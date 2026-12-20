@@ -55,7 +55,7 @@
       `migration.make` is empty. Persistence round-trip test lands here.
 - [x] **T10:** `ArticleMarkdown` Twig extension + `ImageAsAltTextRenderer` (plan D6 config) and
       `ArticleMarkdownTest` (AC-22) in the same commit — a security path ships with its check.
-- [ ] **T11:** `ArticleSlugDeriver` (copied, max 100) + its `services.yaml` entry with its own
+- [x] **T11:** `ArticleSlugDeriver` (copied, max 100) + its `services.yaml` entry with its own
       `AsciiSlugger('en', [])`; `ArticleFormType` (`with_kind`, `slug_frozen` options, `trim: false`,
       `allow_extra_fields`, save/publish).
 - [ ] **T12:** `ArticleAdminController` (index with filters, new, edit + preview, unpublish, delete;

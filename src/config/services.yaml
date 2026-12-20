@@ -84,6 +84,14 @@ services:
                 class: Symfony\Component\String\Slugger\AsciiSlugger
                 arguments: ['en', []]
 
+    # Editorial's copy (ADR-0041 decision 4), with its own slugger for the same reason: "Bass &
+    # Guitars" -> bass-guitars, never bass-and-guitars (AC-12).
+    App\Infrastructure\Editorial\Form\ArticleSlugDeriver:
+        arguments:
+            $slugger: !service
+                class: Symfony\Component\String\Slugger\AsciiSlugger
+                arguments: ['en', []]
+
     # Redis client (Predis) built from REDIS_URL; aliased for autowiring by interface.
     Predis\Client:
         arguments: ['%env(REDIS_URL)%']
