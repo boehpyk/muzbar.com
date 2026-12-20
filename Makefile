@@ -81,7 +81,7 @@ test.db: ## Create + migrate the dedicated test database (muzbar_test)
 	$(DC_DEV) exec -T -e APP_ENV=test app php bin/console doctrine:database:create --if-not-exists --no-interaction
 	$(DC_DEV) exec -T -e APP_ENV=test app php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
-test: test.db sass ## Run the test suite (opts: filter=, file=) — provisions muzbar_test and builds Sass first
+test: test.db sass tailwind ## Run the test suite (opts: filter=, file=) — provisions muzbar_test and builds Sass and Tailwind first
 	$(DC_DEV) exec -T -e APP_ENV=test app php vendor/bin/phpunit $(if $(filter),--filter=$(filter)) $(file)
 
 check: cs.check stan deptrac test ## Run all quality gates (the Definition-of-Done chain)

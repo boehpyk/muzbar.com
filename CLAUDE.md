@@ -828,7 +828,7 @@ make deptrac                   # layer boundary check (--fail-on-uncovered: an u
 make test.db                   # create + migrate muzbar_test (run automatically by `make test`)
 make sass                      # compile public.scss into var/sass/ (run automatically by `make test`)
 make sass.watch                # recompile on save while styling (foreground)
-make tailwind                  # compile admin.css (Tailwind) into var/tailwind/ — dev admin pages 500 without it
+make tailwind                  # compile admin.css (Tailwind) into var/tailwind/ — admin pages 500 without it (run by `make test`)
 make tailwind.watch            # recompile admin.css on save (foreground)
 make test                      # phpunit  (opts: filter=, file=)
 make check                     # cs + stan + deptrac + test — run before every commit
@@ -1256,6 +1256,9 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   missing asset** (it renders the `<link>`, nobody fetches it): prod 404'd every asset for months
   while green. The Dockerfile `ls` and `deploy.yml`'s stylesheet fetch are the guards.
 - **`url()` in a Sass partial resolves relative to the entry file** (`public.scss`), not the partial.
+- **No `var/tailwind/` = a 500 on every admin page, in every env including `test`** (AssetMapper
+  cannot resolve `@import "tailwindcss"` in the source). CI and `make test` build it; a local green run
+  proves nothing if `var/tailwind/` is left over — delete it to reproduce CI.
 - **Admin styling is Tailwind, public is SCSS — never cross them.** `admin.css` scans only the admin
   template dirs (a new one adds an `@source` line) and only `admin/layout.html.twig` links it. A new
   admin section adds its link to that layout's menu. Read `kind` (or any query value) there with

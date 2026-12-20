@@ -118,5 +118,8 @@ choices the owner made (2026-12-21).
    a `RedirectController` route in `config/routes.yaml`, under the same `^/admin(/|$)` rule.
 7. **The image runs `tailwind:build --minify` before `asset-map:compile` and `ls`-asserts
    `admin-*.css`.** `deploy.yml` cannot fetch it (admin is behind login), so the `ls` is the only
-   guard. tailwind-bundle's strict mode is off in `test`, so the suite does not need the build; in
-   `dev` an admin page 500s until `make tailwind` has run once.
+   guard. **Every environment needs the build, `test` included**: unbuilt, AssetMapper serves the
+   source and cannot resolve `@import "tailwindcss"`, so every admin render throws — tailwind-bundle's
+   test-env non-strict mode does not help. CI and `make test` run `tailwind:build` beside `sass:build`;
+   a fresh dev checkout needs `make tailwind`. (First pushed without the CI step: 110 red tests, while
+   a dev box with a stale `var/tailwind/` was green.)
