@@ -33,7 +33,7 @@
       `ArticleStatus`.
 - [x] **T3:** `ArticleTitle`, `ArticleLede`, `ArticleText`, `ArticleSlug` + their exceptions
       (explicit trim lists, `\p{Cc}` rules, `MAX_LENGTH`s; slug docblock names its Catalog twin).
-- [ ] **T4:** `Article` aggregate (`draft()`, `revise()` with E-10 first, `publish()` with E-9,
+- [x] **T4:** `Article` aggregate (`draft()`, `revise()` with E-10 first, `publish()` with E-9,
       `unpublish()`, `assertDeletable()`, readers, `wasEverPublished()`) + `ArticleSlugTaken`,
       `ArticleSlugFrozen`, `ArticleNotFound`, `ArticleNotPublished`, `ArticleNotDeletable`;
       docblock E-1…E-12.
