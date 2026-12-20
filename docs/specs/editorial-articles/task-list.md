@@ -75,7 +75,7 @@
 - [x] **T17:** `ArticleFactory` (through the aggregate, saved via the repository, relative dates) +
       `ArticleAdminTest` (AC-12…AC-21, AC-32) + `RacingArticleRepository` / `ArticleSlugRaceTest`
       (AC-15).
-- [ ] **T18:** `PublicArticleTest` (AC-24…AC-29: meta/canonical, one 404 incl. admin and
+- [x] **T18:** `PublicArticleTest` (AC-24…AC-29: meta/canonical, one 404 incl. admin and
       wrong-kind/upper-case, exactly 1 statement each, ordering, paging, empty state) + nav case
       (AC-30).
 - [ ] **T19:** Mutations (a)–(aa) from AC-33, each run and recorded in the commit message.
