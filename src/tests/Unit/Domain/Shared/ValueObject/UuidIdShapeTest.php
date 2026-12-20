@@ -10,6 +10,7 @@ use App\Domain\Catalog\ValueObject\CategoryId as CatalogCategoryId;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\RoomId;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
+use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Identity\ValueObject\EmailVerificationRequestId;
 use App\Domain\Identity\ValueObject\PasswordResetRequestId;
 use App\Domain\Identity\ValueObject\UserId;
@@ -76,7 +77,8 @@ final class UuidIdShapeTest extends TestCase
         yield 'Directory ServiceProviderId vs OwnerId' => [ServiceProviderId::class, OwnerId::class];
         yield 'Directory OwnerId vs RoomId' => [OwnerId::class, RoomId::class];
         yield 'Directory RoomId vs ServiceProviderId' => [RoomId::class, ServiceProviderId::class];
-        yield 'Directory RoomId vs Identity UserId (closes the ring)' => [RoomId::class, UserId::class];
+        yield 'Directory RoomId vs Editorial ArticleId' => [RoomId::class, ArticleId::class];
+        yield 'Editorial ArticleId vs Identity UserId (closes the ring)' => [ArticleId::class, UserId::class];
     }
 
     /**
