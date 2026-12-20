@@ -117,6 +117,9 @@ final readonly class DbalArticles
      * Every article, newest first (UUIDv7 ids are minted in time order), optionally of one kind and
      * one status.
      *
+     * ponytail: no LIMIT — one admin, hundreds of rows; page it like the public index past a few
+     * thousand.
+     *
      * @return list<AdminArticleRow>
      */
     public function forAdmin(?ArticleKind $kind, ?ArticleStatus $status): array

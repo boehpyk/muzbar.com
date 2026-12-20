@@ -11,8 +11,11 @@ namespace App\Domain\Editorial\Exception;
  */
 final class ArticleSlugFrozen extends \DomainException
 {
+    /** Also the edit form's help text for the disabled field (`ArticleFormType::SLUG_FROZEN`). */
+    public const string MESSAGE = 'The address is fixed once an article has been published.';
+
     public static function create(): self
     {
-        return new self('The address is fixed once an article has been published.');
+        return new self(self::MESSAGE);
     }
 }

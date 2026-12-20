@@ -52,7 +52,9 @@ final readonly class ReviseArticleHandler
         $slugChanged = !$article->slug()->equals($slug);
 
         // No lock — Editorial reads no other context's fact, and one admin writes: last write wins
-        // (ADR-0041 decision 8).
+        // (ADR-0041 decision 8). revise() runs before the E-6 pre-check on purpose: E-10 (frozen slug)
+        // must answer first. A refusal below leaves the managed Article dirty for this request only —
+        // nothing flushes after a refusal, and the unique index would refuse a stray flush anyway.
         $article->revise($title, $slug, $lede, $text);
 
         // An unchanged slug is the article's own, so asking would only cost a statement.

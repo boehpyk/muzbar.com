@@ -470,7 +470,7 @@ Docker Compose · Traefik · Nginx.
 > (removed). 4 201 tests. [ADR-0040](./docs/adr/0040-search-near-a-snapped-centre-and-a-fixed-radius-haversine-in-the-one-fragment.md)
 > + ADR-0023/0026/0028/0033/0039 amendments. **Box B10 run (AC-24) PASS 2026-12-12**: B1–B8 + B10
 > load p95 53–133 ms, B10 80 ms (a seq scan over all 21 500 rows); roadmap item 5 ticked.
-> `editorial-articles` (2026-12-20) — Phase 3 item 5b, and a **fifth bounded context, `Editorial`, that
+> `editorial-articles` (2026-12-20, **passed `/verify` 2026-12-20 first time** — 2 MINORs fixed anyway: the spec now says `ArticleSlugTaken::in()` words the slug-taken message, and the form's frozen-slug help is pinned to `ArticleSlugFrozen::MESSAGE`) — Phase 3 item 5b, and a **fifth bounded context, `Editorial`, that
 > is content, not commerce**: news, general articles, brand and model pages written by the admin in
 > Markdown. **One aggregate with a `kind`** (`News | General | Brand | Model`, fixed at birth — half
 > the URL and half the uniqueness key), not four: one concept filed in four sections. **No

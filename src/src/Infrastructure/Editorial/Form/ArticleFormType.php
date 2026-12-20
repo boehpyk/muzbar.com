@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Editorial\Form;
 
+use App\Domain\Editorial\Exception\ArticleSlugFrozen;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -33,7 +34,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 final class ArticleFormType extends AbstractType
 {
     public const string KIND_INVALID = 'Choose news, article, brand or model.';
-    public const string SLUG_FROZEN = 'The address is fixed once an article has been published.';
+    public const string SLUG_FROZEN = ArticleSlugFrozen::MESSAGE;
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
