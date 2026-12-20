@@ -31,7 +31,7 @@
 ## Domain — `Editorial`
 - [x] **T2:** `ArticleId` (`UuidIdShape` + `InvalidArticleId`), `ArticleKind` (with `label()`),
       `ArticleStatus`.
-- [ ] **T3:** `ArticleTitle`, `ArticleLede`, `ArticleText`, `ArticleSlug` + their exceptions
+- [x] **T3:** `ArticleTitle`, `ArticleLede`, `ArticleText`, `ArticleSlug` + their exceptions
       (explicit trim lists, `\p{Cc}` rules, `MAX_LENGTH`s; slug docblock names its Catalog twin).
 - [ ] **T4:** `Article` aggregate (`draft()`, `revise()` with E-10 first, `publish()` with E-9,
       `unpublish()`, `assertDeletable()`, readers, `wasEverPublished()`) + `ArticleSlugTaken`,
