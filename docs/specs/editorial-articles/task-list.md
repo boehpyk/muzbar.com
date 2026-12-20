@@ -72,7 +72,7 @@
       `UuidIdShapeTest` ring +1.
 - [x] **T16:** `EditorialIsolationTest` (copied from `DirectoryIsolationTest`; AC-31) with the
       `templates/editorial` `|raw`/`autoescape false` scan (AC-23); `AdminLayoutTest` widened.
-- [ ] **T17:** `ArticleFactory` (through the aggregate, saved via the repository, relative dates) +
+- [x] **T17:** `ArticleFactory` (through the aggregate, saved via the repository, relative dates) +
       `ArticleAdminTest` (AC-12…AC-21, AC-32) + `RacingArticleRepository` / `ArticleSlugRaceTest`
       (AC-15).
 - [ ] **T18:** `PublicArticleTest` (AC-24…AC-29: meta/canonical, one 404 incl. admin and
