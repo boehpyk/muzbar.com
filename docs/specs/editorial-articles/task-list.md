@@ -22,7 +22,7 @@
 - No event, no limiter, no `version`, no lock (plan D8).
 
 ## Decisions & prerequisites
-- [ ] **T0:** `/adr` → **ADR-0041** (plan D1–D11, alternatives, consequences) + dated amendments to
+- [x] **T0:** `/adr` → **ADR-0041** (plan D1–D11, alternatives, consequences) + dated amendments to
       ADR-0036 (cross-reference: the lifecycle's third copy, `published_at` frozen) and ADR-0006
       (admin-template scan covers `editorial/admin/`); **Constitution §4** `Editorial` row. No code.
 - [ ] **T1:** `composer require league/commonmark:^2.7` (inside `app`); `make check` green;

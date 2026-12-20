@@ -187,3 +187,17 @@ context yet. Forces:
    BETWEEN …` on the two doubles. Whether a btree is needed is measured (ADR-0038, *Measured*).
 4. **The header's "`MapPort` waits for an inside caller" is answered:** there is still none (the
    browser asks nginx for tiles), so ADR-0038 decision 2 amends Constitution §3 to say so.
+
+## Amendment, 2026-12-20 — the lifecycle's third copy, with `published_at` frozen
+
+[ADR-0041](./0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)
+(`editorial-articles`) copies decision 3's lifecycle a third time, into `Editorial`'s `Article`:
+`Draft → Published ⇄ Unpublished`, own `ArticleStatus`, no base class, trait or shared enum.
+
+1. **Like this ADR, publish has no gate** — every field is required at birth and on every revise.
+2. **Unlike this ADR (and `Listing`), `published_at` never moves** (E-9): it is set by the first
+   publish and kept on unpublish and on publish-again, because there it is a public fact — the date
+   printed on a news item and the order of `/news`. D-9's "moved on publish-again" stands here; do
+   not "align" the two.
+3. The third state is called **Unpublished**, not *Withdrawn* — an article is not withdrawn from a
+   market. Same shape, other words, other owners.

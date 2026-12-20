@@ -99,6 +99,7 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
    | `Billing` | featured flags, Stripe subscriptions | `Subscription` |
    | `Notification` | saved searches + their alert mail | `SearchAlert` |
    | `Search` | the read model / faceted query port | (no aggregate — a port) |
+   | `Editorial` | editorial content — news, general articles, brand and model pages ([ADR-0041](./adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)) | `Article` |
 
    Ubiquitous language: keep a glossary in each context's spec. A "listing" is never a "product" and
    never an "ad" in code — pick the word and hold the line.
