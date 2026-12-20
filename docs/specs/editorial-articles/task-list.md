@@ -46,7 +46,7 @@
       comment).
 
 ## Infrastructure
-- [ ] **T7:** Five DBAL types + `Article.orm.xml` (unique constraint `uniq_editorial_article_kind_slug`)
+- [x] **T7:** Five DBAL types + `Article.orm.xml` (unique constraint `uniq_editorial_article_kind_slug`)
       + `doctrine.yaml` (mapping block, types) + `DoctrineArticleRepository` (unique violation →
       `ArticleSlugTaken`) + `services.yaml` alias.
 - [ ] **T8:** `DbalArticles` — `findPublished()`, `published()` (`COUNT(*) OVER ()`, per-kind order,
