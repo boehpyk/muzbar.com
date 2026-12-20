@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% set heading = {news: 'News', articles: 'Articles', brands: 'Brands', models: 'Models'}[section] %}
+{% set description = {
+    news: 'News from muzbar: shops, events and the musical-instrument trade.',
+    articles: 'Articles from muzbar about buying, selling and playing musical instruments.',
+    brands: 'Musical-instrument brands, A to Z: who makes what, and what to look for.',
+    models: 'Musical-instrument models, A to Z: what they are and what to look for.',
+}[section] %}
+{% set dated = kind.value in ['news', 'general'] %}
+
+{% block title %}{{ heading }}{% if page > 1 %} — page {{ page }}{% endif %} — muzbar{% endblock %}
+
+{% block head %}
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ page > 1 ? url('app_articles', {section: section, page: page}) : url('app_articles', {section: section}) }}">
+{% endblock %}
+
+{% block body %}
+    {# One template for the four sections (ADR-0041 decision 7). Autoescaping only — no `raw` in editorial/. #}
+    <main class="article-index">
+        <h1>{{ heading }}</h1>
+
+        {% if articles is empty %}
+            <p class="article-empty">Nothing here yet.</p>
+        {% else %}
+            <ul class="article-list">
+                {% for card in articles %}
+                    <li class="article-list-item">
+                        <h2><a href="{{ path('app_article', {section: section, slug: card.slug}) }}">{{ card.title }}</a></h2>
+                        {% if dated %}
+                            <p class="article-date"><time datetime="{{ card.publishedAt|date('c') }}">{{ card.publishedAt|date('j F Y') }}</time></p>
+                        {% endif %}
+                        <p class="article-lede">{{ card.lede }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            {% if page > 1 or hasNext %}
+                <nav class="article-pager" aria-label="Pages">
+                    {% if page > 1 %}
+                        <a href="{{ page > 2 ? path('app_articles', {section: section, page: page - 1}) : path('app_articles', {section: section}) }}" rel="prev">{{ dated ? 'Newer' : 'Previous' }}</a>
+                    {% endif %}
+                    {% if hasNext %}
+                        <a href="{{ path('app_articles', {section: section, page: page + 1}) }}" rel="next">{{ dated ? 'Older' : 'Next' }}</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
+    </main>
+{% endblock %}

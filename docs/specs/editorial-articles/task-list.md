@@ -61,7 +61,7 @@
 - [x] **T12:** `ArticleAdminController` (index with filters, new, edit + preview, unpublish, delete;
       CSRF 403 first; refusal → field mapping; re-render via `DbalArticles`) + `editorial/admin/*.html.twig`
       extending `admin/layout.html.twig` + `editorial/_article.html.twig`.
-- [ ] **T13:** `ArticleSection` + `ArticlesController` (index + article; canonical-slug check before
+- [x] **T13:** `ArticleSection` + `ArticlesController` (index + article; canonical-slug check before
       any statement; page parsing; past-the-end 404) + `editorial/show.html.twig`,
       `editorial/index.html.twig` with the `head` block (description, `og:*`, canonical) +
       `_editorial.scss`.

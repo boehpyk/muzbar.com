@@ -5,7 +5,11 @@
 {% block body %}
     <h1>Edit “{{ article.title }}”</h1>
 
-    <p>{{ article.kind.label }} · {{ article.status.name }}</p>
+    <p>{{ article.kind.label }} · {{ article.status.name }}
+        {% if article.status.value == 'published' %}
+            · <a href="{{ path('app_article', {section: section, slug: article.slug}) }}">View</a>
+        {% endif %}
+    </p>
 
     {{ form_start(form) }}
         {{ form_errors(form) }}
