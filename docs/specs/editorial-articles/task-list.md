@@ -51,7 +51,7 @@
       `ArticleSlugTaken`) + `services.yaml` alias.
 - [x] **T8:** `DbalArticles` — `findPublished()`, `published()` (`COUNT(*) OVER ()`, per-kind order,
       `ponytail:` index), `forAdmin()`, `findForAdmin()`; one `@phpstan-type` per shape.
-- [ ] **T9:** `make migration.make` → `editorial_article`; migrate dev + test; a second
+- [x] **T9:** `make migration.make` → `editorial_article`; migrate dev + test; a second
       `migration.make` is empty. Persistence round-trip test lands here.
 - [ ] **T10:** `ArticleMarkdown` Twig extension + `ImageAsAltTextRenderer` (plan D6 config) and
       `ArticleMarkdownTest` (AC-22) in the same commit — a security path ships with its check.
