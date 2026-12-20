@@ -44,6 +44,12 @@ sass: ## Compile the public SCSS once (var/sass/) — needed before any page ren
 sass.watch: ## Recompile the public SCSS on every save (foreground; Ctrl-C to stop)
 	$(DC_DEV) exec app php bin/console sass:build --watch
 
+tailwind: ## Compile the admin Tailwind CSS once (var/tailwind/) — needed before an admin page renders in dev
+	$(EXEC) php bin/console tailwind:build
+
+tailwind.watch: ## Recompile the admin Tailwind CSS on every save (foreground; Ctrl-C to stop)
+	$(DC_DEV) exec app php bin/console tailwind:build --watch
+
 composer: ## Run composer (usage: make composer cmd="require foo/bar")
 	$(EXEC) composer $(cmd)
 
@@ -96,4 +102,4 @@ help: ## Show this help
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: up.dev down.dev up.prod down.prod logs bash console migrate migration.make \
-        sass sass.watch composer db.dump cs cs.check stan deptrac test.db test check hooks.install help
+        sass sass.watch tailwind tailwind.watch composer db.dump cs cs.check stan deptrac test.db test check hooks.install help

@@ -1,0 +1,7 @@
+# Admin styling (ADR-0006): Tailwind's standalone CLI compiles assets/styles/admin.css into var/tailwind/,
+# and only templates/admin/layout.html.twig links it — public pages never load it. No Node.
+# The binary version is pinned here; upgrade with `tailwind:update` (stays within v4).
+symfonycasts_tailwind:
+    input_css:
+        - '%kernel.project_dir%/assets/styles/admin.css'
+    binary_version: 'v4.3.5'

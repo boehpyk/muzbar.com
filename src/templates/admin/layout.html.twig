@@ -1,8 +1,64 @@
-{% extends 'base.html.twig' %}
+<!DOCTYPE html>
+{# The admin layout (ADR-0006, admin-styles): its own document, sharing nothing with the public
+   base.html.twig — no public stylesheet, no fonts, no analytics, no public nav. Tailwind's admin.css
+   (built by tailwind-bundle) is the only stylesheet. importmap('app') stays for the Stimulus runtime.
+   Every template under catalog/admin/ and editorial/admin/ extends this file — AdminLayoutTest scans.
+   A new admin section adds its link to the menu below. #}
+<html lang="{{ app.request.locale }}" class="h-full">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% block title %}Admin{% endblock %} · muzbar admin</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%230f0e0c%22/><text x=%2250%22 y=%2274%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-weight=%22900%22 font-size=%2270%22 fill=%22%23f2ede4%22>M<tspan fill=%22%23ff4a1c%22>.</tspan></text></svg>">
+        <link rel="stylesheet" href="{{ asset('styles/admin.css') }}">
+        {% block importmap %}{{ importmap('app') }}{% endblock %}
+    </head>
+    <body class="h-full">
+        <a href="#admin-content" class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:p-2">Skip to content</a>
 
-{# The admin layout (ADR-0006): the public layout minus what is public about it. The public
-   stylesheet and the analytics snippet stay off admin pages; nav, flashes, the skip link and
-   importmap('app') stay on. When admin gets its own Tailwind `admin.css`, it goes in here.
-   Every template under catalog/admin/ extends this file — a scan test enforces it. #}
-{% block stylesheets %}{% endblock %}
-{% block analytics %}{% endblock %}
+        {% set route = app.current_route %}
+        {# Never InputBag's get() on a public query string: `?kind[]=x` throws (CLAUDE.md). A non-string matches no item. #}
+        {% set kind = app.request.query.all().kind ?? null %}
+        {% macro item(href, label, active, nested = false) %}
+            <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}
+               class="block rounded-md px-3 py-1.5 {{ nested ? 'ml-3 text-sm' : 'font-medium' }} {{ active ? 'bg-accent text-ink' : 'text-stone-300 hover:bg-surface hover:text-paper' }}">{{ label }}</a>
+        {% endmacro %}
+
+        <div class="flex min-h-full">
+            <aside class="w-56 shrink-0 bg-ink text-paper">
+                <div class="px-5 py-5 text-lg font-bold tracking-tight">muzbar<span class="text-accent">.</span> <span class="text-sm font-normal text-stone-400">admin</span></div>
+                <nav aria-label="Admin" class="space-y-1 px-2">
+                    <p class="px-3 pt-2 pb-1 text-xs font-semibold tracking-wider text-stone-500 uppercase">Catalog</p>
+                    {{ _self.item(path('admin_category_index'), 'Categories', route starts with 'admin_category_' or route starts with 'admin_attribute_') }}
+
+                    <p class="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-stone-500 uppercase">Editorial</p>
+                    {{ _self.item(path('admin_article_index'), 'All articles', route starts with 'admin_article_' and kind is empty) }}
+                    {% for case in enum_cases('App\\Domain\\Editorial\\ValueObject\\ArticleKind') %}
+                        {{ _self.item(path('admin_article_index', {kind: case.value}), case.label, route == 'admin_article_index' and kind == case.value, true) }}
+                    {% endfor %}
+                </nav>
+            </aside>
+
+            <div class="flex min-w-0 flex-1 flex-col">
+                <header class="flex items-center justify-end gap-4 border-b border-stone-200 bg-white px-6 py-3 text-sm">
+                    <a href="{{ path('app_browse') }}" class="text-stone-600 hover:text-stone-900">View site</a>
+                    {# A POST, never logout_path()'s tokenised GET link (see identity/account.html.twig). #}
+                    <form action="{{ path('app_logout') }}" method="post">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button type="submit" class="cursor-pointer text-stone-600 hover:text-stone-900">Sign out</button>
+                    </form>
+                </header>
+
+                <main id="admin-content" class="max-w-6xl flex-1 px-6 py-8">
+                    {% for label, messages in app.flashes %}
+                        {% for message in messages %}
+                            <p class="flash flash-{{ label }} mb-4 rounded-md border px-4 py-2 text-sm {{ label == 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800' }}">{{ message }}</p>
+                        {% endfor %}
+                    {% endfor %}
+                    {% block body %}{% endblock %}
+                </main>
+            </div>
+        </div>
+    </body>
+</html>

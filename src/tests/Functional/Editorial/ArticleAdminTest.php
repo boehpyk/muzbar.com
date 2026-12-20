@@ -857,7 +857,7 @@ final class ArticleAdminTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Stored title', $page->filter('section.article-preview h1')->text());
         self::assertStringContainsString('<strong>body</strong>', $page->filter('section.article-preview .article-body')->html());
-        self::assertStringContainsString('Article', $page->filter('p')->first()->text());
+        self::assertStringContainsString('Article', $page->filter('main p')->first()->text());
     }
 
     // ---------------------------------------------------------------- AC-32
