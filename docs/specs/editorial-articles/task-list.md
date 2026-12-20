@@ -29,7 +29,7 @@
       `composer.lock` diff is commonmark + its four dependencies only.
 
 ## Domain — `Editorial`
-- [ ] **T2:** `ArticleId` (`UuidIdShape` + `InvalidArticleId`), `ArticleKind` (with `label()`),
+- [x] **T2:** `ArticleId` (`UuidIdShape` + `InvalidArticleId`), `ArticleKind` (with `label()`),
       `ArticleStatus`.
 - [ ] **T3:** `ArticleTitle`, `ArticleLede`, `ArticleText`, `ArticleSlug` + their exceptions
       (explicit trim lists, `\p{Cc}` rules, `MAX_LENGTH`s; slug docblock names its Catalog twin).
