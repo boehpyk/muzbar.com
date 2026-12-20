@@ -49,7 +49,7 @@
 - [x] **T7:** Five DBAL types + `Article.orm.xml` (unique constraint `uniq_editorial_article_kind_slug`)
       + `doctrine.yaml` (mapping block, types) + `DoctrineArticleRepository` (unique violation →
       `ArticleSlugTaken`) + `services.yaml` alias.
-- [ ] **T8:** `DbalArticles` — `findPublished()`, `published()` (`COUNT(*) OVER ()`, per-kind order,
+- [x] **T8:** `DbalArticles` — `findPublished()`, `published()` (`COUNT(*) OVER ()`, per-kind order,
       `ponytail:` index), `forAdmin()`, `findForAdmin()`; one `@phpstan-type` per shape.
 - [ ] **T9:** `make migration.make` → `editorial_article`; migrate dev + test; a second
       `migration.make` is empty. Persistence round-trip test lands here.
