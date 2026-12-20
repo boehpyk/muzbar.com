@@ -556,7 +556,8 @@ no port without a consumer, no public state a later slice must repair, every new
 (tiles, Stripe) with its signal. Owner decisions taken at slicing:
 
 - **Order: Directory → Billing → API.** Directory depends on nothing; Billing needs places to exist
-  (the provider subscription); the API is the largest new write path and goes last.
+  (the provider subscription); the API is the largest new write path and goes last. *(2026-12-20: Editorial, item 5b, inserted
+  before Billing — it depends on nothing.)*
 - **Listings get a location** — "ranks first in *local* search" is read literally. That adds a
   listing-location slice and a radius filter on `/browse`, both after the map slice, so the geo
   machinery (point VO, pin picker, distance query) is built once, in Directory, and reused.
@@ -635,6 +636,44 @@ only if something inside calls it.
       criterion too (`AlertCriteria` and `BrowseParameters` move together — ADR-0033's footgun: a
       shape change is a change to stored alerts). **Re-run the benchmark with a radius scenario**
       (B9+); B7 is already the watch item.
+
+**Editorial** *(added 2026-12-20 by the owner — not in the PRD; depends on nothing, placed before
+Billing so content has time to be indexed before launch)*:
+
+- [ ] 5b. `editorial-articles` — the **`Editorial`** context's first slice (a new context:
+      Constitution §4 amendment + a new ADR). One `Article` aggregate with a **`kind`** enum —
+      `News | General | Brand | Model` — and one structure: **title** (≤ 150), **lede** (≤ 300),
+      **text** (Markdown, non-empty, no cap), **slug**, `published_at`. Decisions taken at the
+      2026-12-20 grilling (Q1–Q30):
+      - **Admin only** (`ROLE_ADMIN`, `/admin/articles`): a table filterable by kind and status, one
+        JS-free form (kind, title, slug, lede, text), the rendered Markdown **preview under the form**
+        on the edit page through the public template's partial. Every field required at birth, so a
+        draft is always complete. No author column (no byline, nothing to erase). English only.
+      - **Lifecycle `Draft → Published ⇄ Unpublished`** — `Listing`'s, **copied, not shared**; publish
+        has no gate. `published_at` is set on the **first** publish and never moves (no backdating, no
+        scheduling). Edits to a published article go live at once; last write wins, no `version`
+        (one admin). Only **drafts** may be hard-deleted; a published article can only be unpublished.
+        No domain event (no consumer — add it with its first listener).
+      - **Kind is fixed at creation.** Brand/Model articles are **free-standing** — no reference to a
+        Catalog option (Model options do not exist yet, ADR-0017 D14); a nullable link is a later slice.
+      - **URLs per kind:** `/news/{slug}`, `/articles/{slug}`, `/brands/{slug}`, `/models/{slug}`, each
+        with an index at the bare path. Slug from the title via the existing `AsciiSlugger('en', [])`,
+        editable until first publish, then **frozen** (no redirect table); `^[a-z0-9]+(-[a-z0-9]+)*$`,
+        ≤ 100; `UNIQUE (kind, slug)`. A taken slug is **refused** as a form error, never suffixed
+        (pre-check + index backstop; a unique violation closes the EM — re-render through DBAL).
+      - **Public pages are indexable** (unlike `/browse`): lede → `<meta name="description">`,
+        `og:title`/`og:description`, `<link rel="canonical">`; Umami on (base layout). Draft,
+        unpublished, unknown and malformed are **one 404, for everyone** — admins preview on the edit
+        page. Article page **1 statement**; index **1 statement** (`COUNT(*) OVER ()`, like `/places`),
+        20 per page — News/General newest first with the date, Brands/Models A–Z without it. An empty
+        index is a 200 "Nothing here yet". No rate limiter, no HTTP cache.
+      - **Markdown:** `league/commonmark` (new dependency), `html_input: strip`,
+        `allow_unsafe_links: false`, images disabled, no extensions; external links `rel="noopener"`,
+        no `nofollow`. **No images at all in v1** (no file storage exists — its own slice).
+      - **Nav:** one "News" link in the public layout; the other sections are reachable by URL and get
+        nav links once they have content. `/` stays the coming-soon stub.
+      - **Out:** articles are not in `/browse`, full-text search or alerts; no sitemap.xml or RSS
+        (`ponytail:` sitemap when the index pages stop being enough for crawlers).
 
 **Billing** (US-4, FR-5):
 
