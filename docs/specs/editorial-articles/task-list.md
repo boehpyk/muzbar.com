@@ -70,7 +70,7 @@
 ## Tests (qa)
 - [x] **T15:** Domain unit — the four VO tests, `ArticleKindTest`, `ArticleTest` (AC-1…AC-11);
       `UuidIdShapeTest` ring +1.
-- [ ] **T16:** `EditorialIsolationTest` (copied from `DirectoryIsolationTest`; AC-31) with the
+- [x] **T16:** `EditorialIsolationTest` (copied from `DirectoryIsolationTest`; AC-31) with the
       `templates/editorial` `|raw`/`autoescape false` scan (AC-23); `AdminLayoutTest` widened.
 - [ ] **T17:** `ArticleFactory` (through the aggregate, saved via the repository, relative dates) +
       `ArticleAdminTest` (AC-12…AC-21, AC-32) + `RacingArticleRepository` / `ArticleSlugRaceTest`

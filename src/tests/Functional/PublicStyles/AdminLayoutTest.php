@@ -40,7 +40,7 @@ final class AdminLayoutTest extends WebTestCase
         AttributeFactory::new()->inCategory($category)->create();
         $this->signInThroughTheLoginForm($this->client, 'admin@example.com', self::PASSWORD);
 
-        foreach (['/admin/categories', '/admin/categories/'.$category->id()->toString().'/attributes'] as $path) {
+        foreach (['/admin/categories', '/admin/categories/'.$category->id()->toString().'/attributes', '/admin/articles', '/admin/articles/new'] as $path) {
             $page = $this->client->request('GET', $path);
             self::assertResponseStatusCodeSame(200, $path);
             self::assertGreaterThan(0, $page->filter('body')->count(), $path);
@@ -54,13 +54,16 @@ final class AdminLayoutTest extends WebTestCase
 
     public function testEveryAdminTemplateExtendsTheAdminLayout(): void
     {
-        $dir = self::getContainer()->getParameter('kernel.project_dir').'/templates/catalog/admin';
-        $files = glob($dir.'/*.twig');
-        self::assertIsArray($files);
-        self::assertGreaterThanOrEqual(6, \count($files), 'The scan must have seen the admin templates.');
+        $root = self::getContainer()->getParameter('kernel.project_dir');
+        // editorial-articles AC-31: the scan covers editorial/admin too (ADR-0006 amendment).
+        foreach (['catalog/admin' => 6, 'editorial/admin' => 3] as $dir => $atLeast) {
+            $files = glob($root.'/templates/'.$dir.'/*.twig');
+            self::assertIsArray($files);
+            self::assertGreaterThanOrEqual($atLeast, \count($files), 'The scan must have seen the admin templates of '.$dir.'.');
 
-        foreach ($files as $file) {
-            self::assertStringStartsWith("{% extends 'admin/layout.html.twig' %}", (string) file_get_contents($file), $file);
+            foreach ($files as $file) {
+                self::assertStringStartsWith("{% extends 'admin/layout.html.twig' %}", (string) file_get_contents($file), $file);
+            }
         }
     }
 }
