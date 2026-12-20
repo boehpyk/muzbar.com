@@ -117,48 +117,48 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
 
 ### Value objects (Domain unit, no kernel)
 
-- [ ] **AC-1 (`ArticleTitle`, E-2)** — accepts 1 and 150 characters (`mb_strlen`; 150 Cyrillic
+- [x] **AC-1 (`ArticleTitle`, E-2)** — accepts 1 and 150 characters (`mb_strlen`; 150 Cyrillic
       letters accepted, 151 refused), `"  Title "` stored `Title` (`trim($raw, ' ')`); refuses blank,
       `"   "`, any `\p{Cc}` (`\t`, `\n`, `\0` — `"Title\0"` **refused, not trimmed**), invalid UTF-8
       (`"T\xC3"`). Fixed messages, no input echoed.
-- [ ] **AC-2 (`ArticleLede`, E-3)** — the same rules at 1–300; a lede with `\n` or `\r` is refused
+- [x] **AC-2 (`ArticleLede`, E-3)** — the same rules at 1–300; a lede with `\n` or `\r` is refused
       (one line — it is the meta description).
-- [ ] **AC-3 (`ArticleText`, E-4)** — accepts a 1-character text and a 200 000-character text (no
+- [x] **AC-3 (`ArticleText`, E-4)** — accepts a 1-character text and a 200 000-character text (no
       cap); `\t`, `\n`, `\r` kept; leading/trailing `" \t\n\r"` trimmed; refuses `""`, `" \n\t "`,
       `"# Hi\0"`, `"\x07"`, invalid UTF-8. The stored value is the Markdown **source**, byte-equal to
       the trimmed input (`<script>` inside it is accepted here — rendering is AC-22's job).
-- [ ] **AC-4 (`ArticleSlug`, E-5)** — accepts `a`, `fender-stratocaster`, `2026-winter-namm`, a
+- [x] **AC-4 (`ArticleSlug`, E-5)** — accepts `a`, `fender-stratocaster`, `2026-winter-namm`, a
       100-character slug, ` Fender-Strat ` (stored `fender-strat`); refuses `""`, `-a`, `a-`,
       `a--b`, `a_b`, `å`, `a b`, `a/b`, 101 characters, `"abc\0"` (**refused, not trimmed**),
       `"abc\n"`. `MAX_LENGTH = 100` is the column width.
-- [ ] **AC-5 (kind, status)** — `ArticleKind` has exactly `News = 'news'`, `General = 'general'`,
+- [x] **AC-5 (kind, status)** — `ArticleKind` has exactly `News = 'news'`, `General = 'general'`,
       `Brand = 'brand'`, `Model = 'model'` with `label()` *News*, *Article*, *Brand*, *Model*;
       `ArticleStatus` exactly `Draft`, `Published`, `Unpublished`. An unknown kind string →
       `InvalidArticleKind` in the handler.
 
 ### Aggregate (Domain unit)
 
-- [ ] **AC-6 (draft, E-7)** — `Article::draft(id, kind, title, slug, lede, text)` yields a `Draft`
+- [x] **AC-6 (draft, E-7)** — `Article::draft(id, kind, title, slug, lede, text)` yields a `Draft`
       with those values and `publishedAt() === null`. There is no other constructor and no setter
       for kind (E-1).
-- [ ] **AC-7 (lifecycle, E-8)** — `publish($t1)` on a draft → `Published`; again → no-op;
+- [x] **AC-7 (lifecycle, E-8)** — `publish($t1)` on a draft → `Published`; again → no-op;
       `unpublish()` → `Unpublished`; again → no-op; `publish($t2)` → `Published`. `unpublish()` on a
       draft throws `ArticleNotPublished` and changes nothing. No method returns an article to
       `Draft`.
-- [ ] **AC-8 (first published never moves, E-9)** — after the sequence in AC-7, `publishedAt()` is
+- [x] **AC-8 (first published never moves, E-9)** — after the sequence in AC-7, `publishedAt()` is
       **`$t1`**, never `$t2`; it is set by the first `publish()` and by nothing else.
-- [ ] **AC-9 (revise)** — `revise(title, slug, lede, text)` replaces all four at once in every
+- [x] **AC-9 (revise)** — `revise(title, slug, lede, text)` replaces all four at once in every
       status; it never changes kind, status or `publishedAt`.
-- [ ] **AC-10 (slug frozen, E-10)** — on a published article and on an **unpublished** one,
+- [x] **AC-10 (slug frozen, E-10)** — on a published article and on an **unpublished** one,
       `revise()` with a different slug throws `ArticleSlugFrozen` **before anything is assigned**
       (title, lede, text unchanged); with the same slug it succeeds. On a draft any valid slug is
       accepted.
-- [ ] **AC-11 (delete guard, E-11)** — `assertDeletable()` passes on a draft and throws
+- [x] **AC-11 (delete guard, E-11)** — `assertDeletable()` passes on a draft and throws
       `ArticleNotDeletable` on a published and on an unpublished article.
 
 ### Application / Feature (real DB, DAMA)
 
-- [ ] **AC-12 (create)** — Ada `POST /admin/articles/new` with the valid input → 303 to
+- [x] **AC-12 (create)** — Ada `POST /admin/articles/new` with the valid input → 303 to
       `/admin/articles/{id}/edit`, flash *"Article saved as a draft."*; one `editorial_article` row:
       `kind = 'news'`, `slug = 'fender-opens-a-gothenburg-store'` (derived by
       `AsciiSlugger('en', [])`), `status = 'draft'`, `published_at` NULL, `text` byte-equal to the
@@ -166,41 +166,41 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
       derives `bass-guitars` (never `bass-and-guitars`). A typed slug `Fender-Store` is stored
       `fender-store`. A title deriving no slug (`"!!!"`) with a blank slug → 422 on `slug`, *"Enter a
       slug: one could not be derived from this title."*, nothing written.
-- [ ] **AC-13 (refusals re-render)** — each refusal in the failure contract → **422**, the form
+- [x] **AC-13 (refusals re-render)** — each refusal in the failure contract → **422**, the form
       re-rendered with Ada's input intact and the error on the named field; no row written or
       changed. Every text field reaches its VO **untrimmed by the form** (`trim: false`):
       `"Title\0"` is refused with the title message.
-- [ ] **AC-14 (slug taken, E-6 — refused, never suffixed)** — with a **news** article `store`
+- [x] **AC-14 (slug taken, E-6 — refused, never suffixed)** — with a **news** article `store`
       present, creating another news article with slug `store` → 422 on `slug`: *"“store” is
       already used by another news article."*; **no `INSERT` is issued** (the pre-check answered —
       `QueryRecordingStatement`); still one row. Creating a **brand** article with slug `store`
       succeeds (unique per kind). Revising a draft's slug to a taken one → the same 422.
-- [ ] **AC-15 (slug race — the index is the backstop)** — with the repository's pre-check made to
+- [x] **AC-15 (slug race — the index is the backstop)** — with the repository's pre-check made to
       answer "free" while a conflicting row is inserted first (a `RacingArticleRepository` fixture,
       raw DBAL on the same connection): the create → the **same** 422 as AC-14 (re-rendered without
       the closed EntityManager — through `DbalArticles`), never a 500; the edit → likewise.
-- [ ] **AC-16 (publish, edit live, unpublish, republish)** — Ada edits a draft with **Save and
+- [x] **AC-16 (publish, edit live, unpublish, republish)** — Ada edits a draft with **Save and
       publish** → 303 to the edit page, flash *"Article published."*, `status = 'published'`,
       `published_at` = the `Clock`'s now (one flush). Editing the published article's title with
       **Save** changes the public page on the next GET. `POST …/unpublish` → 303, flash *"Article
       unpublished."*, public page 404. **Save and publish** again → public, **`published_at`
       unchanged**.
-- [ ] **AC-17 (slug read-only after first publish)** — the edit page of a published and of an
+- [x] **AC-17 (slug read-only after first publish)** — the edit page of a published and of an
       unpublished article renders the slug **disabled** with the help *"The address is fixed once an
       article has been published."*; a POST carrying another `slug` leaves the stored slug unchanged
       (the disabled field keeps the model value; the Domain's own refusal is AC-10). A draft's slug
       field is editable and a change is saved.
-- [ ] **AC-18 (kind fixed)** — the edit form has no kind field; a POST carrying
+- [x] **AC-18 (kind fixed)** — the edit form has no kind field; a POST carrying
       `article_form[kind]=brand` for a news article is ignored (`allow_extra_fields`), kind stays
       `news`. `ReviseArticle` has no kind.
-- [ ] **AC-19 (delete — drafts only)** — `POST /admin/articles/{id}/delete` on a draft → 303 to
+- [x] **AC-19 (delete — drafts only)** — `POST /admin/articles/{id}/delete` on a draft → 303 to
       `/admin/articles`, flash *"Article deleted."*, row gone. On a published or unpublished article
       → 303 to its edit page, flash *"Only drafts can be deleted. Unpublish it instead."*, row
       unchanged. The Delete button renders only on drafts; Unpublish only on published articles.
-- [ ] **AC-20 (admin wall)** — anonymous `GET`/`POST` on every `/admin/articles…` route →
+- [x] **AC-20 (admin wall)** — anonymous `GET`/`POST` on every `/admin/articles…` route →
       `/login` (entry point); Bob → **403**; nothing written. Unknown or malformed `{id}` → 404.
       Unpublish/delete with a bad CSRF token → **403 before the lookup**, nothing changed.
-- [ ] **AC-21 (admin table and budgets)** — `/admin/articles` lists every article, newest first
+- [x] **AC-21 (admin table and budgets)** — `/admin/articles` lists every article, newest first
       (`id DESC`), with kind label, status and first-published date; `?kind=brand` and
       `?status=draft` filter, combinable; `?kind=x`/`?status[]=y` are dropped (200, unfiltered).
       Statement budgets (user refresh excluded): admin index **1**, edit GET **1** (the preview is
@@ -208,7 +208,7 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
 
 ### Rendering (Infrastructure, `ArticleMarkdown`)
 
-- [ ] **AC-22 (Markdown safety, E-13)** — rendering each input gives:
+- [x] **AC-22 (Markdown safety, E-13)** — rendering each input gives:
       - `<script>alert(1)</script>` (an HTML block) → output contains neither `<script` nor
         `&lt;script` nor `alert(1)` (**stripped**, not escaped);
       - `Hi <b onclick="x()">there</b>` → `<p>Hi there</p>` (inline HTML stripped, text kept);
@@ -223,14 +223,14 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
         `https://muzbar.com/…` links carry no `rel`;
       - `## Opening day` → `<h2>`; `**b**` → `<strong>`; a fenced code block with `<b>` inside →
         `&lt;b&gt;` in `<pre><code>`.
-- [ ] **AC-23 (one escape hatch)** — under `templates/editorial/` nothing uses `|raw` or
+- [x] **AC-23 (one escape hatch)** — under `templates/editorial/` nothing uses `|raw` or
       `autoescape false`; the article body is output only through the `article_markdown` filter
       (the one `is_safe: ['html']`); title and lede are autoescaped (`<b>Title</b>` as a title shows
       `&lt;b&gt;`). A scan test.
 
 ### Public pages
 
-- [ ] **AC-24 (article page)** — anonymous `GET /news/fender-opens-a-gothenburg-store` of the
+- [x] **AC-24 (article page)** — anonymous `GET /news/fender-opens-a-gothenburg-store` of the
       published fixture → 200; `<h1>` = title; the lede in `p.article-lede`; the date
       `<time datetime="2026-…">` (News and General only — a Brand/Model page has no date); the
       rendered body; `<title>` = *"{title} — muzbar"*; `<meta name="description" content="{lede}">`;
@@ -238,40 +238,40 @@ blank, lede `The first Fender-run shop in Scandinavia opens on Saturday.`, text
       content="{lede}">`; `<link rel="canonical" href="https://…/news/fender-opens-a-gothenburg-store">`
       (absolute, from the route); **no** `noindex`; the Umami snippet present when configured.
       A lede containing `"` is attribute-escaped.
-- [ ] **AC-25 (one 404, E-12)** — a draft, an unpublished, an unknown, a wrong-kind
+- [x] **AC-25 (one 404, E-12)** — a draft, an unpublished, an unknown, a wrong-kind
       (`/brands/<a news slug>`), an upper-case (`/news/Fender-Opens…`) and a malformed slug
       (`/news/a--b`, `/news/a_b`, a 101-char slug) → **one identical 404** (normalised like
       `ReadsListingPages`) for anonymous, for Bob **and for Ada**; a malformed or upper-case slug
       issues **no** statement. The slug route has no `requirements` on `{slug}`.
-- [ ] **AC-26 (article budget)** — the article page is **exactly 1** statement (user refresh
+- [x] **AC-26 (article budget)** — the article page is **exactly 1** statement (user refresh
       excluded); it filters `status = 'published'`, `kind` and `slug` in SQL.
-- [ ] **AC-27 (indexes)** — `/news` lists published News only, **newest first by `published_at`**
+- [x] **AC-27 (indexes)** — `/news` lists published News only, **newest first by `published_at`**
       (ties by `id DESC`), each with title link, lede and date; `/articles` likewise for General;
       `/brands` and `/models` **A–Z by `lower(title)`** without dates. Drafts, unpublished and other
       kinds never appear. 20 per page; `?page=2` shows 21–40 with "Newer"/"Older" (or "Previous"/
       "Next") links; a bad `page` (`0`, `x`, `page[]=1`, `51`) is dropped to page 1 (200); a
       well-formed page past the end → 404. An empty section → 200 *"Nothing here yet."* Canonical:
       the bare path on page 1, `?page=n` otherwise; a fixed meta description per section.
-- [ ] **AC-28 (index budget)** — each index is **exactly 1** statement (`COUNT(*) OVER ()` for the
+- [x] **AC-28 (index budget)** — each index is **exactly 1** statement (`COUNT(*) OVER ()` for the
       total — no second count query).
-- [ ] **AC-29 (public GETs write nothing)** — no public article or index GET issues
+- [x] **AC-29 (public GETs write nothing)** — no public article or index GET issues
       `INSERT`/`UPDATE`/`DELETE`.
-- [ ] **AC-30 (nav)** — the public layout has exactly one `a[href="/news"]` with text *News*, for
+- [x] **AC-30 (nav)** — the public layout has exactly one `a[href="/news"]` with text *News*, for
       anonymous and signed-in visitors; no nav link to `/articles`, `/brands`, `/models`. The admin
       layout's pages render it too (layout inherited) — harmless. Existing nav tests stay green.
 
 ### Cross-cutting
 
-- [ ] **AC-31 (context isolation)** — `EditorialIsolationTest`: nothing under `Domain/Editorial` or
+- [x] **AC-31 (context isolation)** — `EditorialIsolationTest`: nothing under `Domain/Editorial` or
       `Application/Editorial` references another context (only `Editorial\` and `Shared\`);
       `editorial_` table names appear only under `Infrastructure/Editorial` and `migrations/`;
       `Infrastructure/Editorial` names no `identity_`, `listing_`, `catalog_`, `directory_`,
       `notification_`, `search_` table; every scan asserts it read > 0 files. `AdminLayoutTest` scans
       `templates/editorial/admin/` too (every file extends `admin/layout.html.twig`).
-- [ ] **AC-32 (silence)** — every refusal above is a 4xx and logs nothing at `error` — except the
+- [x] **AC-32 (silence)** — every refusal above is a 4xx and logs nothing at `error` — except the
       framework's own `request.ERROR` line for the bad-CSRF 403 and Bob's 403 (directory-provider-
       profile AC-27's precedent); `RecordingSentryTransport` receives nothing a test did not expect.
-- [ ] **AC-33 (tests bite)** — each mutation fails a named test (recorded in the commit message):
+- [x] **AC-33 (tests bite)** — each mutation fails a named test (recorded in the commit message):
       - (a) `publish()` moves `publishedAt` on republish → AC-8 / AC-16
       - (b) `unpublish()` allowed on a draft → AC-7
       - (c) E-10 dropped from `revise()` → AC-10
