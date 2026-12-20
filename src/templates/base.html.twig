@@ -36,6 +36,8 @@
                 <a href="{{ path('app_browse') }}">Browse</a>
                 {# The public directory (directory-map, ADR-0038): public like Browse, for everyone. #}
                 <a href="{{ path('app_places') }}">Places</a>
+                {# Editorial (ADR-0041 decision 11): one link, for everyone. The other sections get links when they have content. #}
+                <a href="{{ path('app_articles', {section: 'news'}) }}">News</a>
 
                 {# Overlay triggers (ADR-0015): an ordinary link to `/login?_target_path=<intended action>` that
                    works without JS, which assets/app.js upgrades to a dialog when it can. The target comes

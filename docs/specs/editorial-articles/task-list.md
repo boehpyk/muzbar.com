@@ -65,7 +65,7 @@
       any statement; page parsing; past-the-end 404) + `editorial/show.html.twig`,
       `editorial/index.html.twig` with the `head` block (description, `og:*`, canonical) +
       `_editorial.scss`.
-- [ ] **T14:** "News" link in `base.html.twig`'s nav.
+- [x] **T14:** "News" link in `base.html.twig`'s nav.
 
 ## Tests (qa)
 - [ ] **T15:** Domain unit — the four VO tests, `ArticleKindTest`, `ArticleTest` (AC-1…AC-11);
