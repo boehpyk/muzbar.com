@@ -40,7 +40,7 @@
 - [x] **T5:** Port `ArticleRepository` (`nextIdentity`, `find`, `isSlugTaken`, `save`, `remove`).
 
 ## Application
-- [ ] **T6:** `DraftArticle`, `ReviseArticle` (no kind, `publish` without default),
+- [x] **T6:** `DraftArticle`, `ReviseArticle` (no kind, `publish` without default),
       `UnpublishArticle`, `DeleteArticle` + handlers (form-order parsing; pre-check only on a
       changed slug, after `revise()`; publish in the same flush; `ponytail:` on delete, D5; "no lock"
       comment).
