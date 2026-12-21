@@ -1,0 +1,8 @@
+{# The admin pager (admin-users D7) — places, listings and users include it with `route`, `filters`
+   (the surviving query, without `page`), `page`, `perPage` and `total`. Page 1 carries no `page`. #}
+{% if page > 1 or page * perPage < total %}
+    <nav aria-label="Pages" class="flex gap-4 text-sm">
+        {% if page > 1 %}<a href="{{ path(route, filters|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>{% endif %}
+        {% if page * perPage < total %}<a href="{{ path(route, filters|merge({page: page + 1})) }}" rel="next">Older</a>{% endif %}
+    </nav>
+{% endif %}

@@ -12,7 +12,7 @@
         <dt class="font-medium text-stone-600">Status</dt><dd class="admin-place-status">{{ place.status.label }}</dd>
         <dt class="font-medium text-stone-600">Published</dt><dd>{{ place.publishedAt ? place.publishedAt|date('Y-m-d H:i T') : '—' }}</dd>
         <dt class="font-medium text-stone-600">Taken down</dt><dd>{{ place.takenDownAt ? place.takenDownAt|date('Y-m-d H:i T') : '—' }}</dd>
-        <dt class="font-medium text-stone-600">Owner id</dt><dd><a href="{{ path('admin_place_index', {owner: place.ownerId}) }}" class="font-mono text-xs">{{ place.ownerId }}</a></dd>
+        <dt class="font-medium text-stone-600">Owner id</dt><dd><a href="{{ path('admin_user_show', {id: place.ownerId}) }}" class="font-mono text-xs">{{ place.ownerId }}</a></dd>
         <dt class="font-medium text-stone-600">Address</dt><dd>{{ place.address }}</dd>
         <dt class="font-medium text-stone-600">Point</dt><dd>{{ place.latitude }}, {{ place.longitude }}</dd>
         <dt class="font-medium text-stone-600">Phone</dt><dd>{{ place.phone ?? '—' }}</dd>

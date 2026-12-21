@@ -27,7 +27,7 @@
       variable; roles read-only + the `grant-role` console line; links to `?seller=`/`?owner=`).
 - [ ] T5: `templates/admin/layout.html.twig` — **Members → Users** menu item, header comment lists
       `identity/admin/`; `assets/styles/admin.css` — `@source "../../templates/identity/admin";`.
-- [ ] T6: `templates/admin/_pager.html.twig` (include: `route`, `filters`, `page`, `perPage`, `total`);
+- [x] T6: `templates/admin/_pager.html.twig` (include: `route`, `filters`, `page`, `perPage`, `total`);
       use it in `templates/directory/admin/index.html.twig`, `templates/listing/admin/index.html.twig` and
       `templates/identity/admin/index.html.twig` (drop both `ponytail:` comments);
       `templates/directory/admin/show.html.twig:15` and `templates/listing/admin/show.html.twig:17` — id →

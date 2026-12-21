@@ -41,10 +41,5 @@
         </table>
     {% endif %}
 
-    {% if page > 1 or page * perPage < total %}
-        <nav aria-label="Pages" class="flex gap-4 text-sm">
-            {% if page > 1 %}<a href="{{ path('admin_user_index', filters|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>{% endif %}
-            {% if page * perPage < total %}<a href="{{ path('admin_user_index', filters|merge({page: page + 1})) }}" rel="next">Older</a>{% endif %}
-        </nav>
-    {% endif %}
+    {{ include('admin/_pager.html.twig', {route: 'admin_user_index', filters: filters, page: page, perPage: perPage, total: total}) }}
 {% endblock %}
