@@ -223,7 +223,36 @@ final class AdminListingsTest extends WebTestCase
         self::assertResponseStatusCodeSame(200);
     }
 
+    public function testTwentyOnAPageAndThePagerCarriesTheFilters(): void
+    {
+        $this->signInAsAda();
+        for ($i = 0; $i < 21; ++$i) {
+            $this->listing('published', \sprintf('L%02d', $i));
+        }
+
+        $first = $this->client->request('GET', '/admin/listings?status=published');
+        self::assertCount(20, $this->titlesIn($first));
+        self::assertCount(0, $first->filter('nav a[rel="prev"]'));
+        $next = $first->filter('nav a[rel="next"]')->attr('href');
+        self::assertSame('/admin/listings?status=published&page=2', $next);
+        $second = $this->client->request('GET', (string) $next);
+        self::assertCount(1, $this->titlesIn($second));
+        self::assertSame('/admin/listings?status=published', $second->filter('nav a[rel="prev"]')->attr('href'));
+    }
+
     // ---------------------------------------------------------------- AC-6, AC-7
+
+    public function testTheSellerIdOnTheDetailPageLinksToTheAccount(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing();
+        $seller = $this->db->fetchOne('SELECT seller_id FROM listing_listing WHERE id = ?', [$id]);
+        self::assertIsString($seller);
+
+        $page = $this->client->request('GET', '/admin/listings/'.$id);
+
+        self::assertCount(1, $page->filter('main a[href="/admin/users/'.$seller.'"]'));
+    }
 
     public function testTheDetailPageIsAtMostTwoStatementsAndLinksThePublicPageOnlyWhenLive(): void
     {

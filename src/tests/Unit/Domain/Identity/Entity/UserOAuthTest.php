@@ -152,6 +152,20 @@ final class UserOAuthTest extends TestCase
         self::assertTrue($events[1]->passwordDiscarded());
     }
 
+    public function testLinkingToAPasswordlessAdminCreatedAccountDiscardsNothing(): void
+    {
+        $user = User::registerByAdmin(UserId::fromString(self::ID), Email::fromString(self::EMAIL), $this->registeredAt);
+        $user->releaseEvents();
+
+        $user->linkOAuthIdentity($this->google('sub-1'), $this->linkedAt);
+
+        $events = $user->releaseEvents();
+        self::assertCount(2, $events);
+        self::assertInstanceOf(UserOAuthIdentityLinked::class, $events[1]);
+        self::assertFalse($events[1]->passwordDiscarded());
+        self::assertTrue($user->isUsable());
+    }
+
     public function testDiscardingAnUnprovenPasswordIsNotAPasswordChange(): void
     {
         $user = $this->passwordUser(verified: false);

@@ -34,7 +34,7 @@
       `path('admin_user_show', …)`.
 
 ## Tests
-- [ ] T7: `tests/Functional/Admin/AdminUsersTest.php` (AC-1…AC-3, AC-10 GETs),
+- [x] T7: `tests/Functional/Admin/AdminUsersTest.php` (AC-1…AC-3, AC-10 GETs),
       `AdminCreateUserTest.php` (AC-4…AC-7, one-client end-to-end), `AdminUserActionsTest.php` (AC-8…AC-10),
       `AdminUserPrivacyTest.php` (AC-11); extend `tests/Functional/PublicStyles/AdminLayoutTest.php`
       (`identity/admin` ≥ 3, menu cases) and `tests/Functional/Admin/AdminPlacesTest.php` /
