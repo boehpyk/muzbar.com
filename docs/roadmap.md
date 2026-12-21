@@ -539,6 +539,13 @@ launch is not a Phase 2 item.
 - [x] `admin-styles` *(unnumbered; done 2026-12-21 — ADR-0006 amendment)* — Tailwind via
       `symfonycasts/tailwind-bundle`, `admin.css` on `admin/layout.html.twig`, theme read from
       `tokens.css` (ADR-0006 and its 2026-11-26 amendment). Not a gate item.
+- [x] `admin-moderation` *(unnumbered; done 2026-12-21, `/verify` PASS first time — ADR-0042)* — admin pages for places
+      (all / per kind) and listings: browse, inspect, **take down** (a `TakenDown` status the owner
+      cannot publish out of), reinstate (→ `Withdrawn`, never public). Slice 1 of 3 of the admin work.
+- [ ] `admin-users` *(unnumbered; planned — [spec](./specs/admin-users/feature-spec.md))* — browse /
+      create / edit accounts. ADR-0043.
+- [ ] `identity-erasure` *(unnumbered; planned — [spec](./specs/identity-erasure/feature-spec.md))* —
+      delete a user and everything they own. ADR-0044.
 - **Gate — Search Latency Benchmark** — **MET 2026-12-06** (box, `adc2ee2`, 10 000 live + 10 000
       expired, B1–B8 load p95 61–152 ms; ADR-0026 2026-12-06 amendment) (PRD metric + validation #1): seed 10k+ mock listings; prove
       **p95 < 200 ms per scenario at 10 req/s arriving** (ADR-0026 as amended 2026-11-25), with the

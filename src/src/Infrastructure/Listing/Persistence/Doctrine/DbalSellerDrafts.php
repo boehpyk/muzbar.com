@@ -10,6 +10,7 @@ use App\Domain\Listing\Exception\InvalidSellerId;
 use App\Domain\Listing\ValueObject\Currency;
 use App\Domain\Listing\ValueObject\EnquiryId;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\ListingStatus;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Port\Clock;
@@ -45,7 +46,7 @@ use Doctrine\DBAL\Connection;
  * parameter — never `now()` or `CURRENT_TIMESTAMP`** (D4): the database's clock has microseconds, is
  * frozen at transaction start, and no test can move it.
  *
- * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float, status: string, publishedAt: ?string, expiresAt: ?string, expired: bool}
+ * @phpstan-type DraftRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float, status: string, statusLabel: string, publishedAt: ?string, expiresAt: ?string, expired: bool}
  * @phpstan-type PublicRow array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, latitude: ?float, longitude: ?float, publishedAt: string, phone: ?string, telegram: ?string}
  * @phpstan-type EnquiryRow array{id: string, listingId: string, title: string, sentAt: string, answeredAt: ?string, reportedAt: ?string}
  * @phpstan-type ContactsRow array{phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool}
@@ -268,6 +269,8 @@ final readonly class DbalSellerDrafts
     {
         return self::toRow($row) + [
             'status' => $row['status'],
+            // The UI word (AC-19) — never the raw backing string, `taken_down` least of all.
+            'statusLabel' => ListingStatus::from($row['status'])->label(),
             'publishedAt' => null === $row['published_at'] ? null : self::isoDate($row['published_at']),
             'expiresAt' => null === $row['expires_at'] ? null : self::isoDate($row['expires_at']),
             // NULL is a published row the backfill missed: not live either (D3); the runbook finds it.

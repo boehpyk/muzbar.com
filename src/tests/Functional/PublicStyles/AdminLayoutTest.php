@@ -66,7 +66,7 @@ final class AdminLayoutTest extends WebTestCase
         $page = $this->client->request('GET', '/admin/articles?kind=brand');
         $menu = $page->filter('nav[aria-label="Admin"] a');
         self::assertSame(
-            ['/admin/categories', '/admin/articles', '/admin/articles?kind=news', '/admin/articles?kind=general', '/admin/articles?kind=brand', '/admin/articles?kind=model'],
+            ['/admin/categories', '/admin/articles', '/admin/articles?kind=news', '/admin/articles?kind=general', '/admin/articles?kind=brand', '/admin/articles?kind=model', '/admin/places', '/admin/places?kind=studio', '/admin/places?kind=rehearsal_space', '/admin/places?kind=shop', '/admin/listings'],
             $menu->each(static fn ($a): string => (string) $a->attr('href')),
         );
         self::assertSame(['/admin/articles?kind=brand'], $page->filter('nav[aria-label="Admin"] a[aria-current="page"]')->each(static fn ($a): string => (string) $a->attr('href')));
@@ -77,9 +77,11 @@ final class AdminLayoutTest extends WebTestCase
         $this->registerUserWithKnownCredentials('admin@example.com', self::PASSWORD, verified: true, admin: true);
         $this->signInThroughTheLoginForm($this->client, 'admin@example.com', self::PASSWORD);
 
-        $page = $this->client->request('GET', '/admin/articles?kind[]=news');
-        self::assertResponseIsSuccessful();
-        self::assertCount(6, $page->filter('nav[aria-label="Admin"] a'));
+        foreach (['/admin/articles', '/admin/places', '/admin/listings'] as $path) {
+            $page = $this->client->request('GET', $path.'?kind[]=news');
+            self::assertResponseIsSuccessful($path);
+            self::assertCount(11, $page->filter('nav[aria-label="Admin"] a'), $path);
+        }
     }
 
     public function testAdminRedirectsAnAdminToCategories(): void
@@ -103,8 +105,11 @@ final class AdminLayoutTest extends WebTestCase
     public function testEveryAdminTemplateExtendsTheAdminLayout(): void
     {
         $root = self::getContainer()->getParameter('kernel.project_dir');
-        // editorial-articles AC-31: the scan covers editorial/admin too (ADR-0006 amendment).
-        foreach (['catalog/admin' => 6, 'editorial/admin' => 3] as $dir => $atLeast) {
+        // editorial-articles AC-31: the scan covers editorial/admin too (ADR-0006 amendment);
+        // admin-moderation AC-21: directory/admin and listing/admin too, each with its @source line.
+        $css = (string) file_get_contents($root.'/assets/styles/admin.css');
+        foreach (['catalog/admin' => 6, 'editorial/admin' => 3, 'directory/admin' => 2, 'listing/admin' => 2] as $dir => $atLeast) {
+            self::assertStringContainsString('@source "../../templates/'.$dir.'";', $css, $dir);
             $files = glob($root.'/templates/'.$dir.'/*.twig');
             self::assertIsArray($files);
             self::assertGreaterThanOrEqual($atLeast, \count($files), 'The scan must have seen the admin templates of '.$dir.'.');

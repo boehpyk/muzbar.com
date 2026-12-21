@@ -1,0 +1,382 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Admin;
+
+use App\Application\Listing\Command\TakeDownListing;
+use App\Application\Listing\Handler\TakeDownListingHandler;
+use App\Domain\Identity\Entity\User;
+use App\Domain\Listing\Entity\Listing;
+use App\Domain\Listing\Port\ListingRepository;
+use App\Domain\Listing\ValueObject\ListingId;
+use App\Tests\Factory\CategoryFactory;
+use App\Tests\Factory\ListingFactory;
+use App\Tests\Fixture\MovableClock;
+use App\Tests\Fixture\QueryRecordingStatement;
+use App\Tests\Support\ClearsRateLimiters;
+use App\Tests\Support\MintsCsrfTokens;
+use App\Tests\Support\RegistersAUserWithKnownCredentials;
+use App\Tests\Support\SignsInThroughTheLoginForm;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * admin-moderation over HTTP for listings: AC-1, AC-3, AC-5…AC-11, AC-14, AC-20. Ada is an admin
+ * (granted before sign-in). Rows read through DBAL.
+ */
+final class AdminListingsTest extends WebTestCase
+{
+    use ClearsRateLimiters;
+    use MintsCsrfTokens;
+    use RegistersAUserWithKnownCredentials;
+    use SignsInThroughTheLoginForm;
+
+    private const string PASSWORD = 'a-correct-password-1';
+    private const string UNKNOWN_ID = '018f5b2a-0000-7000-8000-00000000dead';
+
+    private KernelBrowser $client;
+    private Connection $db;
+    private MovableClock $clock;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        $this->clock = MovableClock::install(self::getContainer());
+        $this->clearRateLimiterPool();
+        $db = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $db);
+        $this->db = $db;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private function signInAsAda(): User
+    {
+        $ada = $this->registerUserWithKnownCredentials('ada@example.com', self::PASSWORD, verified: true, admin: true);
+        $this->signInThroughTheLoginForm($this->client, 'ada@example.com', self::PASSWORD);
+
+        return $ada;
+    }
+
+    private function listing(string $state = 'published', string $title = 'Fender Precision V'): string
+    {
+        $factory = ListingFactory::new()->inCategory(CategoryFactory::createOne())->titled($title);
+        $factory = match ($state) {
+            'draft' => $factory,
+            'published' => $factory->published(),
+            'expired' => $factory->published(ListingFactory::defaultPublishedAt()->modify('-40 days')),
+            'withdrawn' => $factory->withdrawn(),
+            'taken_down' => $factory->takenDown(),
+            default => throw new \LogicException($state),
+        };
+
+        return $factory->create()->id()->toString();
+    }
+
+    /** @return array<string, mixed> */
+    private function row(string $id): array
+    {
+        $row = $this->db->fetchAssociative('SELECT status, taken_down_at, title FROM listing_listing WHERE id = ?', [$id]);
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    private function post(string $id, string $action, ?string $token = null): void
+    {
+        $this->client->request('POST', '/admin/listings/'.$id.'/'.$action, ['_token' => $token ?? $this->mintCsrfToken($this->client, $action.'-listing-'.$id)]);
+    }
+
+    /** @return list<string> */
+    private function titlesIn(Crawler $page): array
+    {
+        return $page->filter('main table tbody tr td:first-child')->each(static fn (Crawler $td): string => $td->text());
+    }
+
+    /** @return list<string> */
+    private function recorded(string $path): array
+    {
+        $pdo = $this->db->getNativeConnection();
+        self::assertInstanceOf(\PDO::class, $pdo);
+        QueryRecordingStatement::install($pdo);
+        try {
+            $this->client->request('GET', $path);
+        } finally {
+            $sql = QueryRecordingStatement::uninstall($pdo);
+        }
+
+        return array_values(array_filter($sql, static fn (string $s): bool => !str_contains($s, 'identity_user')));
+    }
+
+    private function flashes(): string
+    {
+        return $this->client->followRedirect()->filter('main .flash')->text('');
+    }
+
+    private function takeDownHandler(): TakeDownListingHandler
+    {
+        $handler = self::getContainer()->get(TakeDownListingHandler::class);
+        self::assertInstanceOf(TakeDownListingHandler::class, $handler);
+
+        return $handler;
+    }
+
+    /** The moderator's load, taken now and served from the identity map at the handler's `get()`. */
+    private function loadAsTheModerator(string $id): Listing
+    {
+        $repository = self::getContainer()->get(ListingRepository::class);
+        self::assertInstanceOf(ListingRepository::class, $repository);
+
+        return $repository->get(ListingId::fromString($id));
+    }
+
+    // ---------------------------------------------------------------- AC-1
+
+    public function testAnonymousVisitorsAreSentToLoginAndAMemberGetsA403OnEveryRoute(): void
+    {
+        $id = $this->listing();
+        $routes = [['GET', '/admin/listings'], ['GET', '/admin/listings/{id}'], ['POST', '/admin/listings/{id}/take-down'], ['POST', '/admin/listings/{id}/reinstate']];
+
+        foreach ($routes as [$method, $path]) {
+            $this->client->request($method, str_replace('{id}', $id, $path));
+            self::assertResponseRedirects('http://localhost/login', 302, $method.' '.$path);
+        }
+        $this->registerUserWithKnownCredentials('bob@example.com', self::PASSWORD, verified: true);
+        $this->signInThroughTheLoginForm($this->client, 'bob@example.com', self::PASSWORD);
+        foreach ($routes as [$method, $path]) {
+            $this->client->request($method, str_replace('{id}', $id, $path));
+            self::assertResponseStatusCodeSame(403, $method.' '.$path);
+        }
+        self::assertSame('published', $this->row($id)['status']);
+    }
+
+    // ---------------------------------------------------------------- AC-3, AC-5
+
+    public function testTheListShowsEveryStatusNewestFirstFlagsExpiredAndIsOneStatement(): void
+    {
+        $this->signInAsAda();
+        $this->listing('draft', 'A draft');
+        $this->listing('published', 'B live');
+        $this->listing('expired', 'C expired');
+        $this->listing('withdrawn', 'D withdrawn');
+        $this->listing('taken_down', 'E taken down');
+
+        $page = $this->client->request('GET', '/admin/listings');
+
+        self::assertSame(['E taken down', 'D withdrawn', 'C expired', 'B live', 'A draft'], $this->titlesIn($page));
+        $expired = $page->filter('main table tbody tr')->reduce(static fn (Crawler $tr): bool => $tr->filter('.admin-listing-expired')->count() > 0);
+        self::assertSame(['C expired'], $expired->each(static fn (Crawler $tr): string => $tr->filter('td')->first()->text()));
+        self::assertStringContainsString('Taken down by a moderator', $page->filter('main table')->text());
+
+        $sql = $this->recorded('/admin/listings?status=published&seller=018f5b2a-0000-7000-8000-000000000001&page=3');
+        self::assertCount(1, $sql, implode(' | ', $sql));
+        self::assertDoesNotMatchRegularExpression('/\bnow\(\)|CURRENT_TIMESTAMP/i', $sql[0]);
+    }
+
+    public function testExpiredFollowsTheClockNotTheDatabase(): void
+    {
+        $this->signInAsAda();
+        $this->listing('published', 'Live today');
+        $this->clock->at(ListingFactory::defaultPublishedAt()->modify('+31 days'));
+
+        self::assertCount(1, $this->client->request('GET', '/admin/listings')->filter('.admin-listing-expired'));
+    }
+
+    public function testStatusAndSellerFiltersCombine(): void
+    {
+        $this->signInAsAda();
+        $ann = $this->registerUserWithKnownCredentials('ann@example.com', self::PASSWORD, verified: true);
+        ListingFactory::new()->inCategory(CategoryFactory::createOne())->soldBy($ann)->titled('Ann live')->published()->create();
+        ListingFactory::new()->inCategory(CategoryFactory::createOne())->soldBy($ann)->titled('Ann draft')->create();
+        $this->listing('published', 'Other live');
+
+        self::assertSame(['Ann live'], $this->titlesIn($this->client->request('GET', '/admin/listings?status=published&seller='.$ann->id()->toString())));
+        self::assertSame(['Ann draft', 'Ann live'], $this->titlesIn($this->client->request('GET', '/admin/listings?seller='.$ann->id()->toString())));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function badFilters(): iterable
+    {
+        yield 'status array' => ['status[]=draft'];
+        yield 'unknown status' => ['status=nope'];
+        yield 'bad seller' => ['seller=not-a-uuid'];
+        yield 'seller array' => ['seller[]=x'];
+        yield 'kind array' => ['kind[]=x'];
+        yield 'negative page' => ['page=-1'];
+        yield 'word page' => ['page=x'];
+        yield 'page array' => ['page[]=1'];
+    }
+
+    #[DataProvider('badFilters')]
+    public function testABadFilterIsDroppedAndThePageRenders(string $query): void
+    {
+        $this->signInAsAda();
+        $this->listing('published', 'One');
+        $this->listing('draft', 'Two');
+
+        self::assertCount(2, $this->titlesIn($this->client->request('GET', '/admin/listings?'.$query)));
+        self::assertResponseStatusCodeSame(200);
+    }
+
+    // ---------------------------------------------------------------- AC-6, AC-7
+
+    public function testTheDetailPageIsAtMostTwoStatementsAndLinksThePublicPageOnlyWhenLive(): void
+    {
+        $this->signInAsAda();
+        $live = $this->listing('published');
+        $expired = $this->listing('expired');
+
+        $sql = $this->recorded('/admin/listings/'.$live);
+        self::assertLessThanOrEqual(2, \count($sql), implode(' | ', $sql));
+        self::assertCount(1, $this->client->request('GET', '/admin/listings/'.$live)->filter('a[href="/listings/'.$live.'"]'));
+        self::assertCount(0, $this->client->request('GET', '/admin/listings/'.$expired)->filter('a[href="/listings/'.$expired.'"]'));
+
+        foreach ([self::UNKNOWN_ID, 'not-a-uuid'] as $id) {
+            $this->client->request('GET', '/admin/listings/'.$id);
+            self::assertResponseStatusCodeSame(404, $id);
+        }
+    }
+
+    // ---------------------------------------------------------------- AC-8 … AC-10, AC-20
+
+    public function testTakingDownALiveListingHidesItEverywhereAndStampsTheClocksNow(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('published');
+        $this->client->request('GET', '/listings/'.$id);
+        self::assertResponseIsSuccessful();
+
+        $this->post($id, 'take-down');
+
+        self::assertResponseRedirects('/admin/listings/'.$id, 303);
+        self::assertSame('Taken down.', $this->flashes());
+        $row = $this->row($id);
+        self::assertSame('taken_down', $row['status']);
+        self::assertIsString($row['taken_down_at']);
+        self::assertEquals($this->clock->now(), new \DateTimeImmutable($row['taken_down_at']));
+        foreach (['/listings/'.$id, '/listings/'.$id.'/contact'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseStatusCodeSame(404, $path);
+        }
+        self::assertStringNotContainsString($id, (string) $this->client->request('GET', '/browse')->html());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function wasPublic(): iterable
+    {
+        yield 'withdrawn' => ['withdrawn'];
+        yield 'expired' => ['expired'];
+    }
+
+    #[DataProvider('wasPublic')]
+    public function testAWithdrawnOrExpiredListingCanBeTakenDown(string $state): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing($state);
+
+        $this->post($id, 'take-down');
+
+        self::assertSame('taken_down', $this->row($id)['status']);
+    }
+
+    public function testADraftIsRefusedWithAFlashAndNothingWritten(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('draft');
+
+        $this->post($id, 'take-down');
+
+        self::assertSame('Only a listing that was published can be taken down.', $this->flashes());
+        self::assertSame(['status' => 'draft', 'taken_down_at' => null, 'title' => 'Fender Precision V'], $this->row($id));
+    }
+
+    public function testASecondTakeDownIsTheSameSuccessAndKeepsTheFirstInstant(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('taken_down');
+        $before = $this->row($id);
+
+        $this->post($id, 'take-down');
+
+        self::assertSame('Taken down.', $this->flashes());
+        self::assertSame($before, $this->row($id));
+    }
+
+    public function testReinstateGoesToWithdrawnKeepsTheInstantStaysNonPublicAndNoOpsOtherwise(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('taken_down');
+        $instant = $this->row($id)['taken_down_at'];
+
+        $this->post($id, 'reinstate');
+
+        self::assertSame('Reinstated. The owner can publish it again.', $this->flashes());
+        self::assertSame(['status' => 'withdrawn', 'taken_down_at' => $instant, 'title' => 'Fender Precision V'], $this->row($id));
+        $this->client->request('GET', '/listings/'.$id);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->post($id, 'reinstate');
+        self::assertSame('Reinstated. The owner can publish it again.', $this->flashes());
+        self::assertSame('withdrawn', $this->row($id)['status']);
+    }
+
+    // ---------------------------------------------------------------- AC-11
+
+    public function testABadTokenIsThe403BeforeAnyLookupAndTokensArePerId(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('published');
+        $other = $this->listing('published');
+
+        foreach (['take-down', 'reinstate'] as $action) {
+            foreach ([$id, self::UNKNOWN_ID] as $target) {
+                $this->post($target, $action, 'wrong');
+                self::assertResponseStatusCodeSame(403, $action.' '.$target);
+            }
+            $this->client->request('GET', '/admin/listings/'.$id.'/'.$action);
+            self::assertResponseStatusCodeSame(405, $action);
+        }
+        $this->post($id, 'take-down', $this->mintCsrfToken($this->client, 'take-down-listing-'.$other));
+        self::assertResponseStatusCodeSame(403);
+        $this->post(self::UNKNOWN_ID, 'take-down');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('published', $this->row($id)['status']);
+    }
+
+    // ---------------------------------------------------------------- AC-14
+
+    /** (a) A seller's edit committed between the moderator's load and write is not reverted (mutation (j)). */
+    public function testASellersEditBetweenTheLoadAndTheClaimSurvives(): void
+    {
+        $id = $this->listing('published');
+        $this->loadAsTheModerator($id);
+        $this->db->executeStatement("UPDATE listing_listing SET title = 'Seller edit' WHERE id = ?", [$id]);
+        $this->db->executeStatement(
+            'INSERT INTO listing_attribute_value (listing_id, attribute_id, value_text) VALUES (?, ?, ?)',
+            [$id, '018f5b2a-0000-7000-8000-00000000a0a0', 'SN-1'],
+        );
+
+        self::assertTrue(($this->takeDownHandler())(new TakeDownListing($id)));
+
+        self::assertSame('taken_down', $this->row($id)['status']);
+        self::assertSame('Seller edit', $this->row($id)['title']);
+        self::assertEquals(1, $this->db->fetchOne('SELECT count(*) FROM listing_attribute_value WHERE listing_id = ?', [$id]));
+    }
+
+    /** (b) A status changed between the load and the claim → nothing written (mutation (k)). */
+    public function testAStatusChangedBetweenTheLoadAndTheClaimWritesNothing(): void
+    {
+        $id = $this->listing('published');
+        $this->loadAsTheModerator($id);
+        $this->db->executeStatement("UPDATE listing_listing SET status = 'withdrawn' WHERE id = ?", [$id]);
+
+        self::assertFalse(($this->takeDownHandler())(new TakeDownListing($id)));
+
+        self::assertSame(['status' => 'withdrawn', 'taken_down_at' => null, 'title' => 'Fender Precision V'], $this->row($id));
+    }
+}

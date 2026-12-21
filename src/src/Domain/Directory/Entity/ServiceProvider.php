@@ -9,6 +9,7 @@ use App\Domain\Directory\Exception\NotTheOwner;
 use App\Domain\Directory\Exception\RoomNameTaken;
 use App\Domain\Directory\Exception\RoomNotFound;
 use App\Domain\Directory\Exception\ServiceProviderNotPublished;
+use App\Domain\Directory\Exception\ServiceProviderTakenDown;
 use App\Domain\Directory\Exception\TooManyRooms;
 use App\Domain\Directory\Exception\TooManyServiceProviders;
 use App\Domain\Directory\ValueObject\GeoPoint;
@@ -49,7 +50,7 @@ use App\Domain\Directory\ValueObject\WebsiteUrl;
  *   is null exactly when the place was never published, kept on withdraw, moved on publish-again.
  * - D-10, a place is public iff `Published` (no expiry: a business profile is not a 30-day ad) —
  *   kept by the one public read, in SQL.
- * - D-11, an owner holds at most `MAX_PLACES` places, every status counted — decided by
+ * - D-11, an owner holds at most `MAX_PLACES` places, every status counted (`TakenDown` too) — decided by
  *   `register()` on a count read without a lock (a member racing themselves may overshoot by one).
  * - D-12, no public read selects the owner — kept by the read model.
  * - D-13, a save never lands on a load another save has overtaken — kept by `$version` (below),
@@ -61,9 +62,19 @@ use App\Domain\Directory\ValueObject\WebsiteUrl;
  *   refuses the second).
  * - D-16, room names are unique within the place by `RoomName::key()`; a revise excludes the room
  *   itself. Own state again — no index, no lock (C-17's contrast: options were separate aggregates).
- * - D-17, room writes are allowed in every status and never change the status, `publishedAt` or a
+ * - D-17, room writes are allowed in every status (`TakenDown` too) and never change the status, `publishedAt` or a
  *   place field; `publish()` stays gate-free (a place with zero rooms — a shop — publishes).
  * - D-18, removing a room not in the list is a no-op: nothing is reassigned, so nothing is written.
+ * - D-23, a moderator takes a published or withdrawn place down (`TakenDown`, `takenDownAt` set);
+ *   a draft is refused (never public); a repeat is a no-op keeping the first instant.
+ * - D-24, the owner can never leave `TakenDown`: `publish()` refuses, `withdraw()` is a no-op (it
+ *   must not launder the status into `Withdrawn`); `revise()` and room writes keep the status.
+ * - D-25, a moderator's reinstate goes to `Withdrawn`, **never `Published`** — a moderator never
+ *   makes anything public (ADR-0042 D3). `takenDownAt` is kept.
+ *
+ * D-23…D-25 are `Listing`'s L-36…L-38, **copied** (ADR-0042). The moderator's methods take no
+ * `OwnerId`: ownership is a fact about this object (D-2), the role is a fact about the session,
+ * checked at the door (ADR-0005's two locks).
  *
  * Every room method checks D-2 **first**, then its own rules (ADR-0037 D7).
  *
@@ -92,6 +103,8 @@ final class ServiceProvider
     private ProviderStatus $status = ProviderStatus::Draft;
 
     private ?\DateTimeImmutable $publishedAt = null;
+
+    private ?\DateTimeImmutable $takenDownAt = null;
 
     /**
      * Doctrine's optimistic-lock token (`version="true"`, ADR-0036 decision 10), not a domain value:
@@ -205,15 +218,20 @@ final class ServiceProvider
 
     /**
      * Makes a draft or a withdrawn place public; on a published place a no-op (`publishedAt` stays).
-     * **No completeness gate** — see the class docblock. Order: D-2 → no-op → assign.
+     * **No completeness gate** — see the class docblock. Order: D-2 → D-24 → no-op → assign.
      *
      * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
      *
-     * @throws NotTheOwner D-2
+     * @throws NotTheOwner              D-2
+     * @throws ServiceProviderTakenDown D-24
      */
     public function publish(OwnerId $by, \DateTimeImmutable $now): void
     {
         $this->assertOwnedBy($by);
+
+        if (ProviderStatus::TakenDown === $this->status) {
+            throw ServiceProviderTakenDown::cannotPublish();
+        }
 
         if (ProviderStatus::Published === $this->status) {
             return;
@@ -225,7 +243,8 @@ final class ServiceProvider
 
     /**
      * Takes a published place down; its data, `publishedAt` included, is kept. On a withdrawn place
-     * a no-op; on a draft refused — it was never public (D-9). Order: D-2 → draft → no-op → assign.
+     * a no-op; on a draft refused — it was never public (D-9); on a taken-down place a no-op (D-24).
+     * Order: D-2 → draft → no-op → assign.
      *
      * @throws NotTheOwner                 D-2 (before the status: someone else's draft is not
      *                                     "not published", it is not theirs)
@@ -239,7 +258,50 @@ final class ServiceProvider
             throw ServiceProviderNotPublished::cannotWithdraw();
         }
 
+        if (ProviderStatus::TakenDown === $this->status) {
+            return;
+        }
+
         $this->status = ProviderStatus::Withdrawn;
+    }
+
+    /**
+     * A moderator takes the place down (D-23): from `Published` or `Withdrawn`; a draft is refused.
+     * Already taken down → `false`, nothing changes (the first `takenDownAt` stays). No owner check.
+     *
+     * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
+     *
+     * @throws ServiceProviderNotPublished D-23
+     */
+    public function takeDown(\DateTimeImmutable $now): bool
+    {
+        if (ProviderStatus::Draft === $this->status) {
+            throw ServiceProviderNotPublished::cannotTakeDown();
+        }
+
+        if (ProviderStatus::TakenDown === $this->status) {
+            return false;
+        }
+
+        $this->status = ProviderStatus::TakenDown;
+        $this->takenDownAt = $now;
+
+        return true;
+    }
+
+    /**
+     * A moderator undoes a take-down (D-25): `TakenDown → Withdrawn`, **never `Published`** (ADR-0042
+     * D3). `takenDownAt` is kept. Anything else → `false`, nothing changes.
+     */
+    public function reinstate(): bool
+    {
+        if (ProviderStatus::TakenDown !== $this->status) {
+            return false;
+        }
+
+        $this->status = ProviderStatus::Withdrawn;
+
+        return true;
     }
 
     /**
@@ -416,6 +478,12 @@ final class ServiceProvider
     public function publishedAt(): ?\DateTimeImmutable
     {
         return $this->publishedAt;
+    }
+
+    /** When a moderator last took the place down; null exactly when never (D-23), kept by reinstate (D-25). */
+    public function takenDownAt(): ?\DateTimeImmutable
+    {
+        return $this->takenDownAt;
     }
 
     /**

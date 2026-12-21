@@ -148,6 +148,9 @@ final class ListingFactory extends PersistentObjectFactory
                 if (true === ($attributes['withdrawn'] ?? false)) {
                     $listing->withdraw($listing->sellerId());
                 }
+                if (true === ($attributes['takenDown'] ?? false)) {
+                    $listing->takeDown($publishedAt->modify('+1 hour'));
+                }
 
                 (new DoctrineListingRepository($manager))->save($listing);
                 $listing->releaseEvents(); // ADR-0008's Foundry hole: nobody dispatches these, nobody may see them later.
@@ -169,6 +172,12 @@ final class ListingFactory extends PersistentObjectFactory
     public function withdrawn(?\DateTimeImmutable $at = null): static
     {
         return $this->published($at)->with(['withdrawn' => true]);
+    }
+
+    /** Published, then taken down by a moderator an hour later (L-36); through the aggregate. */
+    public function takenDown(?\DateTimeImmutable $at = null): static
+    {
+        return $this->published($at)->with(['takenDown' => true]);
     }
 
     /**

@@ -1,0 +1,40 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}{{ listing.title }}{% endblock %}
+
+{% block body %}
+    {# The moderator's view (ADR-0042). No attribute values (the public page shows them while live),
+       no seller handle, no email. `live` is L-30, decided in SQL against the Clock. Autoescaping only. #}
+    <h1>{{ listing.title }}</h1>
+
+    <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt class="font-medium text-stone-600">Status</dt><dd class="admin-listing-status">{{ listing.status.label }}{% if listing.status.value == 'published' and not listing.live %} (expired){% endif %}</dd>
+        <dt class="font-medium text-stone-600">Category</dt><dd>{{ path ?? '—' }}</dd>
+        <dt class="font-medium text-stone-600">Price</dt><dd>{{ listing.price }} {{ listing.currency }}</dd>
+        <dt class="font-medium text-stone-600">Published</dt><dd>{{ listing.publishedAt ? listing.publishedAt|date('Y-m-d H:i T') : '—' }}</dd>
+        <dt class="font-medium text-stone-600">Expires</dt><dd>{{ listing.expiresAt ? listing.expiresAt|date('Y-m-d H:i T') : '—' }}</dd>
+        <dt class="font-medium text-stone-600">Taken down</dt><dd>{{ listing.takenDownAt ? listing.takenDownAt|date('Y-m-d H:i T') : '—' }}</dd>
+        <dt class="font-medium text-stone-600">Seller id</dt><dd><a href="{{ path('admin_listing_index', {seller: listing.sellerId}) }}" class="font-mono text-xs">{{ listing.sellerId }}</a></dd>
+    </dl>
+
+    {% if listing.live %}
+        <p><a href="{{ path('app_listing_show', {id: listing.id}) }}">View public page</a></p>
+    {% endif %}
+
+    <div class="my-6 flex gap-2">
+        {% if listing.status.value in ['published', 'withdrawn'] %}
+            <form method="post" action="{{ path('admin_listing_take_down', {id: listing.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('take-down-listing-' ~ listing.id) }}">
+                <button type="submit">Take down</button>
+            </form>
+        {% elseif listing.status.value == 'taken_down' %}
+            <form method="post" action="{{ path('admin_listing_reinstate', {id: listing.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('reinstate-listing-' ~ listing.id) }}">
+                <button type="submit">Reinstate</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <h2>Description</h2>
+    <div class="text-sm">{{ listing.description|nl2br }}</div>
+{% endblock %}

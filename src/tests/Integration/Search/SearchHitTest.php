@@ -121,6 +121,16 @@ final class SearchHitTest extends KernelTestCase
         self::assertFalse($this->isHit($this->query($this->electric), $this->listing['Tw']));
     }
 
+    /** admin-moderation AC-20: a taken-down listing matches neither an alert nor a results page. */
+    public function testATakenDownListingIsNotAHitNorAResult(): void
+    {
+        self::assertTrue($this->isHit($this->query($this->electric), $this->listingX), 'Control: a hit while published.');
+        $this->db->executeStatement("UPDATE listing_listing SET status = 'taken_down' WHERE id = ?", [$this->listingX]);
+
+        self::assertFalse($this->isHit($this->query($this->electric), $this->listingX));
+        self::assertSame([], array_values(array_filter($this->search->search($this->query($this->electric))->hits(), fn (ListingHit $h): bool => $h->id() === $this->listingX)));
+    }
+
     public function testAListingIsAHitAtItsExpirySecondAndNotOneSecondAfter(): void
     {
         $query = $this->query($this->electric);

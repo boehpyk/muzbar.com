@@ -57,6 +57,9 @@
         <!-- D-9: null exactly when never published; whole seconds from `Clock` (ADR-0007). -->
         <field name="publishedAt" column="published_at" type="datetimetz_immutable" nullable="true"/>
 
+        <!-- D-23/D-25 (ADR-0042 D4): when a moderator last took it down; null exactly when never. -->
+        <field name="takenDownAt" column="taken_down_at" type="datetimetz_immutable" nullable="true"/>
+
         <!--
             ADR-0037 D3/D4: the rooms, a jsonb list through `RoomListType` (the one encoder). The
             aggregate REPLACES the list on every room write, so this field changes and the same flush

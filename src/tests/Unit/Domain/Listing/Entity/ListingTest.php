@@ -1046,7 +1046,7 @@ final class ListingTest extends TestCase
         sort($methods);
 
         self::assertSame(
-            ['attributeValues', 'categoryId', 'description', 'draft', 'enquire', 'expiresAt', 'id', 'isLiveAt', 'isSoldBy', 'location', 'price', 'publish', 'publishedAt', 'releaseEvents', 'remindToRenew', 'renew', 'renewalRemindedFor', 'renewalReminderDueBy', 'revise', 'sellerId', 'status', 'title', 'withdraw'],
+            ['attributeValues', 'categoryId', 'description', 'draft', 'enquire', 'expiresAt', 'id', 'isLiveAt', 'isSoldBy', 'location', 'price', 'publish', 'publishedAt', 'reinstate', 'releaseEvents', 'remindToRenew', 'renew', 'renewalRemindedFor', 'renewalReminderDueBy', 'revise', 'sellerId', 'status', 'takeDown', 'takenDownAt', 'title', 'withdraw'],
             $methods,
         );
     }

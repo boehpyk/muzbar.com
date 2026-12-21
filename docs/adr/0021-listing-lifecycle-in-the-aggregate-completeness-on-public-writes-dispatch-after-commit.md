@@ -351,3 +351,10 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
 2. **Still dispatched after `holdSteady()` returns.** Dispatching inside it for this listener alone
    is ADR-0034's recorded cheapest upgrade, not this slice's choice.
 3. **Renew still records no event** (ADR-0031) — so renew never fires an alert, by design.
+
+### Amendment, 2026-12-21 — a fourth state, `TakenDown` ([ADR-0042](./0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md))
+
+L-12 gains `Published | Withdrawn → TakenDown` (`takeDown()`, L-36) and `TakenDown → Withdrawn`
+(`reinstate()`, L-38) — a moderator's. L-37: the seller's `publish()` refuses a taken-down listing,
+`withdraw()` is a no-op on it. `taken_down_at` is set once per take-down and kept by reinstate.
+Still nothing returns to `Draft`, and still only `Published` is public.

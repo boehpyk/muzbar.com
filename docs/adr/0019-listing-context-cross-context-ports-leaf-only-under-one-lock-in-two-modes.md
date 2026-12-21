@@ -416,3 +416,10 @@ Recorded by the `listing-location` slice ([ADR-0039](./0039-listing-location-a-g
    different name. The copy is pinned by `PinPickerScanTest`, because the one pin picker judges both
    forms by it. No port, no event, no lock change: location is written inside the existing
    `holdSteady()` closures.
+
+### Amendment, 2026-12-21 — an admin write of a `Listing` is a claim ([ADR-0042](./0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md))
+
+Generalising ADR-0032's reminder rule: **a write of a `Listing` by anyone but its seller loads it
+without excluding the seller, so it is a compare-and-set of the columns it changes, never `save()`.**
+`ListingRepository::saveModeration()` writes `status` + `taken_down_at` iff `status` still equals
+the loaded one, inside `holdSteady()`.

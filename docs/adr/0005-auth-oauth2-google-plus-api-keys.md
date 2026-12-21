@@ -203,3 +203,10 @@ ownership already grants, and would need its own granting flow. The `Role::Busin
 **left in place** (owner, Q8): deleting it is a data question — a stored `ROLE_BUSINESS` would stop
 that user loading. Optional follow-up: count such rows on the box; if 0, one fix PR deletes the case
 and `grant-role`'s acceptance of it.
+
+### Amendment, 2026-12-21 — a role permission for moderation acts ([ADR-0042](./0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md))
+
+Ownership stays the permission for every owner act. Moderation adds the first **role** permission
+on a domain write: `takeDown()`/`reinstate()` on `Listing` and `ServiceProvider` take no user id;
+`ROLE_ADMIN` is checked at the door by the same two locks (`#[IsGranted]` + `^/admin(/|$)`). The
+Domain has no "moderator" type. Before a second `ROLE_ADMIN` is granted, add `taken_down_by` (ADR-0042 D4).

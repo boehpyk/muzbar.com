@@ -123,3 +123,8 @@ choices the owner made (2026-12-21).
    test-env non-strict mode does not help. CI and `make test` run `tailwind:build` beside `sass:build`;
    a fresh dev checkout needs `make tailwind`. (First pushed without the CI step: 110 red tests, while
    a dev box with a stale `var/tailwind/` was green.)
+
+### Amendment, 2026-12-21 — two more admin template dirs ([ADR-0042](./0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md))
+
+`admin.css` gains `@source` lines for `templates/directory/admin` and `templates/listing/admin`;
+`AdminLayoutTest` scans both.

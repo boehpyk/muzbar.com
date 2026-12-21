@@ -51,6 +51,7 @@ final class ListingSchemaTest extends KernelTestCase
             'renewal_reminded_for' => ['timestamp with time zone', null, 'YES'],
             'seller_id' => ['uuid', null, 'NO'],
             'status' => ['character varying', 16, 'NO'],
+            'taken_down_at' => ['timestamp with time zone', null, 'YES'],
             'title' => ['character varying', 120, 'NO'],
         ], $actual);
     }
