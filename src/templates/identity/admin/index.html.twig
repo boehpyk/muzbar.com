@@ -1,0 +1,50 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Users{% endblock %}
+
+{% block body %}
+    {# The admin's accounts (ADR-0043): one statement (`DbalUsers::page()`). Whether a password or a
+       Google identity is set is a boolean decided in SQL — neither value is ever selected (AC-3). #}
+    <h1>Users</h1>
+
+    {% set filters = {q: q}|filter(v => v is not null) %}
+
+    <form method="get" action="{{ path('admin_user_index') }}" class="flex flex-wrap items-end gap-4">
+        <div>
+            <label for="admin-user-q">Email contains</label>
+            <input id="admin-user-q" type="search" name="q" value="{{ q }}" maxlength="180" class="w-96">
+        </div>
+        <button type="submit">Search</button>
+    </form>
+
+    <p class="text-sm text-stone-600">{{ total }} {{ total == 1 ? 'account' : 'accounts' }} · <a href="{{ path('admin_user_new') }}">New account</a></p>
+
+    {% if users is empty %}
+        <p>No accounts.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Email</th><th>Verified</th><th>Password</th><th>Google</th><th>Roles</th><th>Registered</th></tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td><a href="{{ path('admin_user_show', {id: user.id}) }}">{{ user.email }}</a></td>
+                        <td>{{ user.verified ? 'Yes' : 'No' }}</td>
+                        <td>{{ user.hasPassword ? 'Set' : '—' }}</td>
+                        <td>{{ user.hasGoogle ? 'Linked' : '—' }}</td>
+                        <td class="font-mono text-xs">{{ user.roles|join(', ') }}</td>
+                        <td><time datetime="{{ user.registeredAt|date('c') }}">{{ user.registeredAt|date('Y-m-d') }}</time></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if page > 1 or page * perPage < total %}
+        <nav aria-label="Pages" class="flex gap-4 text-sm">
+            {% if page > 1 %}<a href="{{ path('admin_user_index', filters|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>{% endif %}
+            {% if page * perPage < total %}<a href="{{ path('admin_user_index', filters|merge({page: page + 1})) }}" rel="next">Older</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

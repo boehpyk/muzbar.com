@@ -21,7 +21,7 @@
 ## Infrastructure
 - [x] T3: `src/Infrastructure/Identity/Persistence/Doctrine/DbalUsers.php` (`page()`, `find()`; escaped
       `ILIKE … ESCAPE '\'`; never selects the hash or identities). Test: `tests/Integration/Identity/DbalUsersTest.php`.
-- [ ] T4: `src/Infrastructure/Identity/Form/CreateUserFormType.php` + `CreateUserFormData.php`;
+- [x] T4: `src/Infrastructure/Identity/Form/CreateUserFormType.php` + `CreateUserFormData.php`;
       `src/Infrastructure/Identity/Http/Controller/UserAdminController.php` (five routes, `Requirement::UUID`,
       CSRF first, `q`/`page` parsing); `templates/identity/admin/{index,show,new}.html.twig` (no `kind`
       variable; roles read-only + the `grant-role` console line; links to `?seller=`/`?owner=`).

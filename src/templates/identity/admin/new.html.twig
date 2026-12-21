@@ -1,0 +1,19 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}New account{% endblock %}
+
+{% block body %}
+    {# Email only (ADR-0043, I-30): no password field — the admin never knows a member's password —
+       and no roles. The person gets the ordinary verification mail; "Send password link" on the
+       account page lets them set a password. Renders only the form: nothing here reads the EM (D5). #}
+    <h1>New account</h1>
+
+    {{ form_start(form) }}
+        {# Root-level errors (an invalid CSRF token, extra fields) land on the form, not a field. #}
+        {{ form_errors(form) }}
+        {{ form_row(form.email) }}
+        <button type="submit">Create account</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('admin_user_index') }}">Back to users</a></p>
+{% endblock %}
