@@ -500,7 +500,7 @@ Docker Compose · Traefik · Nginx.
 > is now **its own document** — never extends `base.html.twig` — with a left menu (Categories; Articles +
 > one link per `ArticleKind`) and "View site"/"Sign out". `/admin` redirects to Categories. The image
 > builds and `ls`-asserts `admin-*.css`. ADR-0006 amendment.
-> `admin-moderation` (2026-12-21) — admin pages for **places** (all + one per `ProviderKind`) and
+> `admin-moderation` (2026-12-21, **passed `/verify` 2026-12-21 first time** — 4 MINORs fixed anyway, chiefly a test for an overtaken place *reinstate* (only take-down's catch was exercised) and a rollback note that said `taken_down` rows still hydrate — they 500 under the old enum) — admin pages for **places** (all + one per `ProviderKind`) and
 > **listings**: browse (1 statement, filters dropped never refused), inspect, **take down**, reinstate.
 > **Relationship permission lives in the model, role permission at the edge:** `takeDown()`/`reinstate()`
 > take no user id; `ROLE_ADMIN` is ADR-0005's two locks. **`TakenDown` is a fourth status the owner

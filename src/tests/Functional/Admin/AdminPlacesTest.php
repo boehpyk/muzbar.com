@@ -413,10 +413,23 @@ final class AdminPlacesTest extends WebTestCase
 
     // ---------------------------------------------------------------- AC-13
 
-    public function testAnOvertakenTakeDownIsAFlashedRedirectThatWritesNothingAndReportsNothing(): void
+    /**
+     * Each door that flushes a place under the `version` needs its own answer (ADR-0036): deleting
+     * the catch on either action must fail its own case (mutation (m)).
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function overtakableActions(): iterable
+    {
+        yield 'take down' => ['take-down', 'published'];
+        yield 'reinstate' => ['reinstate', 'taken_down'];
+    }
+
+    #[DataProvider('overtakableActions')]
+    public function testAnOvertakenModerationIsAFlashedRedirectThatWritesNothingAndReportsNothing(string $action, string $state): void
     {
         $this->signInAsAda();
-        $id = $this->place('published');
+        $id = $this->place($state);
         $em = self::getContainer()->get(EntityManagerInterface::class);
         self::assertInstanceOf(EntityManagerInterface::class, $em);
         $db = $this->db;
@@ -436,12 +449,12 @@ final class AdminPlacesTest extends WebTestCase
             }
         });
 
-        $this->post($id, 'take-down');
+        $this->post($id, $action);
 
         self::assertResponseRedirects('/admin/places/'.$id, 303);
         self::assertSame([], $this->sentryEvents());
         $row = $this->row($id);
-        self::assertSame('published', $row['status']);
+        self::assertSame($state, $row['status']);
         self::assertSame('Saved first', $row['name']);
         self::assertSame('This place was changed at the same moment. Check it and try again.', $this->flashes());
     }

@@ -9,7 +9,7 @@
 - **Related PRD items:** PRD §2 persona *Admin*; owner scope addition 2026-12-21 ("users with full CRUD")
 - **Status:** Draft
 - **Date:** 2026-12-21
-- **Slice order:** 2 of 3 — after [admin-moderation](../admin-moderation/feature-spec.md) (whose
+- **Slice order:** 2 of 3 — after [admin-moderation](../archive/admin-moderation/feature-spec.md) (whose
   `?owner=` / `?seller=` filters it links to), before [identity-erasure](../identity-erasure/feature-spec.md)
   (the **D** of CRUD, its own slice — see admin-moderation's *Why three slices*).
 

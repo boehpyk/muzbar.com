@@ -11,7 +11,9 @@ use Doctrine\Migrations\AbstractMigration;
  * `admin-moderation` (ADR-0042 D4): when a moderator last took a listing or a place down. No
  * backfill (nothing was ever taken down), no index, no CHECK. The `taken_down` status itself needs
  * no DDL (`varchar(16)`). Migrate before (or with) the code: both columns are mapped. Rollback drops
- * every take-down instant; rows stay `taken_down` and still hydrate.
+ * every take-down instant, and the previous code cannot hydrate a `taken_down` row (enum
+ * `ValueError` → a 500 on that owner's pages): before rolling back the code, run
+ * `UPDATE … SET status = 'withdrawn' WHERE status = 'taken_down'` on both tables.
  */
 final class Version20261221120000 extends AbstractMigration
 {

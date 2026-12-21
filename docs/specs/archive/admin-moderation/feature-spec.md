@@ -1,7 +1,7 @@
 # Feature Spec: admin-moderation
 
 > The *what & why*. Disposable — this dies once the feature ships and its behaviour lives in tests +
-> code. Must not contradict the [Constitution](../../constitution.md) or an accepted ADR.
+> code. Must not contradict the [Constitution](../../../constitution.md) or an accepted ADR.
 
 - **Feature:** admin-moderation — admin pages for places and listings: browse, inspect, **take down**, reinstate
 - **Bounded context(s):** `Directory` (`ServiceProvider`), `Listing` (`Listing`); a UI read of `Catalog`'s
@@ -10,8 +10,8 @@
 - **Status:** Approved 2026-12-21 (owner answers to the plan's Q1–Q5: every lean accepted — `TakenDown` blocks re-publishing, "Take down", when not who, no mail, no reason, withdrawn items can be taken down); implemented 2026-12-21
 - **Date:** 2026-12-21
 - **Slice order (owner scope addition, 2026-12-21):** this is slice **1 of 3** of the admin work.
-  `admin-users` (browse / create / edit accounts, [spec](../admin-users/feature-spec.md)) and
-  `identity-erasure` (delete a user and everything they own, [spec](../identity-erasure/feature-spec.md))
+  `admin-users` (browse / create / edit accounts, [spec](../../admin-users/feature-spec.md)) and
+  `identity-erasure` (delete a user and everything they own, [spec](../../identity-erasure/feature-spec.md))
   follow, in that order. Each is deployable on its own; see *Why three slices* at the end.
 
 ## Ubiquitous language (this slice)
@@ -98,6 +98,10 @@ Take down / reinstate:
 - [ ] AC-11: CSRF is checked **before** the lookup: a bad token is the same 403 for a known, an unknown
   and a malformed id; tokens are per id (`take-down-place-<id>`, `reinstate-listing-<id>`, …). GET on
   either action route → 405.
+  *Amended 2026-12-21 at `/verify` (the code won, on purpose — technical plan, "an admin route-level
+  404 is fine"):* the action routes carry `requirements: Requirement::UUID`, so a **malformed** id is
+  the router's 404 before CSRF runs. It reveals nothing (no lookup happens); known and unknown
+  well-formed ids are the same 403.
 - [ ] AC-12: The admin place page shows a contact handle **only if its `*_shown` tick is set** (what is
   or was public) — an unticked handle never appears in the admin HTML. No admin page shows a seller
   profile handle or any email.

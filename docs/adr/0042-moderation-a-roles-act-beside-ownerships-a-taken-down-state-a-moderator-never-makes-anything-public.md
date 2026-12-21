@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
-- **Established by** the `admin-moderation` slice ([spec](../specs/admin-moderation/feature-spec.md);
-  [plan](../specs/admin-moderation/technical-plan.md) D1–D9; owner approved 2026-12-21 with every
+- **Established by** the `admin-moderation` slice ([spec](../specs/archive/admin-moderation/feature-spec.md);
+  [plan](../specs/archive/admin-moderation/technical-plan.md) D1–D9; owner approved 2026-12-21 with every
   open question at the planner's lean) — slice 1 of 3 of the admin work (`admin-users`, `identity-erasure` follow).
 - **Amends** ADR-0005 (a role permission for moderation acts), ADR-0019 (an admin write of a
   `Listing` is a claim), ADR-0021 and ADR-0036 (each lifecycle gains a state — still copied, not
@@ -53,8 +53,10 @@ the site. Forces:
    :from`, `rowCount() === 1`, then detach — inside `holdSteady()` (ADR-0019 d.5). `false` = the
    status moved since the load: nothing written, the moderator is told. **Known ceiling**
    (`ponytail:`): a seller's `withdraw()`/`publish()` loaded before the take-down and flushed after
-   it writes its status over `taken_down` — one request's window; the fix is a `version` on
-   `listing_listing` when it matters.
+   it writes its status over `taken_down` — one request's window, but it is **the one path by
+   which an owner can undo a take-down** (a seller's publish turns it live again), which breaks
+   this ADR's headline invariant. The fix is a `version` on `listing_listing` (or a row lock on
+   load); do it before moderation sees real volume.
 7. **The place write is an ordinary flush under the `version`**; the admin controller answers
    `OptimisticLockException` with a 303 + flash, unlogged (ADR-0036's "every write path catches it").
 8. **Admin reads are new methods on each context's own read model** (`DbalPlaces::forAdmin()`/

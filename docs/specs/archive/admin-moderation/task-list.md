@@ -40,7 +40,7 @@
       record which test bit each.
 
 ## Verify
-- [ ] T20: `/verify` → reviewer PASS, ACs checked; CLAUDE.md status + a short "Moderation" footgun block
+- [x] T20: `/verify` → reviewer PASS, ACs checked; CLAUDE.md status + a short "Moderation" footgun block
       (D6 claim, D3 never-public, `taken_down_by` trigger), FORboehpyk.md, roadmap (unnumbered item).
 
 ## Mutation results (T19, 2026-12-21) — all 20 bit
