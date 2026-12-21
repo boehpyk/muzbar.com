@@ -16,6 +16,7 @@
 @source "../../templates/editorial/admin";
 @source "../../templates/directory/admin";
 @source "../../templates/listing/admin";
+@source "../../templates/identity/admin";
 
 @theme inline {
     --color-ink: var(--ink);

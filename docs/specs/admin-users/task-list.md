@@ -25,7 +25,7 @@
       `src/Infrastructure/Identity/Http/Controller/UserAdminController.php` (five routes, `Requirement::UUID`,
       CSRF first, `q`/`page` parsing); `templates/identity/admin/{index,show,new}.html.twig` (no `kind`
       variable; roles read-only + the `grant-role` console line; links to `?seller=`/`?owner=`).
-- [ ] T5: `templates/admin/layout.html.twig` — **Members → Users** menu item, header comment lists
+- [x] T5: `templates/admin/layout.html.twig` — **Members → Users** menu item, header comment lists
       `identity/admin/`; `assets/styles/admin.css` — `@source "../../templates/identity/admin";`.
 - [x] T6: `templates/admin/_pager.html.twig` (include: `route`, `filters`, `page`, `perPage`, `total`);
       use it in `templates/directory/admin/index.html.twig`, `templates/listing/admin/index.html.twig` and
