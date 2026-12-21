@@ -201,3 +201,10 @@ context yet. Forces:
    not "align" the two.
 3. The third state is called **Unpublished**, not *Withdrawn* — an article is not withdrawn from a
    market. Same shape, other words, other owners.
+
+### Amendment, 2026-12-21 — a fourth state, `TakenDown`, copied again ([ADR-0042](./0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md))
+
+D-23…D-25 copy L-36…L-38: `ServiceProvider::takeDown()`/`reinstate()`, `publish()` refuses
+`TakenDown`, `withdraw()` is a no-op on it. Still copied, not shared. D-11 counts `TakenDown`;
+D-17 allows room writes in it. The admin take-down/reinstate is a new write path, so it answers
+`OptimisticLockException` (303 + flash) like every other.
