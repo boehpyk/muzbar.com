@@ -4,17 +4,17 @@
 > is merged, `3247315`). `make check` before each commit. Paths under `src/` unless they start with `docs/`.
 
 ## Decision record
-- [ ] T0: `/adr` → `docs/adr/0043-…md` (account administration on the web; roles stay on the console;
+- [x] T0: `/adr` → `docs/adr/0043-…md` (account administration on the web; roles stay on the console;
       I-30; I-27 narrowed) + amendments in `docs/adr/0005-…md` (2026-11-14 point 2: roles only) and
       `docs/adr/0014-…md` (I-27 wording, `passwordDiscarded`).
 
 ## Domain
-- [ ] T1: `src/Domain/Identity/Entity/User.php` — `registerByAdmin()` (I-30), I-27 wording in the class
+- [x] T1: `src/Domain/Identity/Entity/User.php` — `registerByAdmin()` (I-30), I-27 wording in the class
       docblock, `linkOAuthIdentity()` sets `$passwordDiscarded = $this->hasPassword()`.
       Tests: `tests/Unit/Domain/Identity/Entity/UserRegisterByAdminTest.php`, `UserOAuthTest.php` extended.
 
 ## Application
-- [ ] T2: `src/Application/Identity/Command/CreateUserAccount.php` +
+- [x] T2: `src/Application/Identity/Command/CreateUserAccount.php` +
       `src/Application/Identity/Handler/CreateUserAccountHandler.php`.
       Test: `tests/Integration/Identity/CreateUserAccountHandlerTest.php`.
 
