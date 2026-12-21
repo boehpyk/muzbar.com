@@ -22,6 +22,7 @@ use App\Domain\Directory\Exception\InvalidWebsiteUrl;
 use App\Domain\Directory\Exception\NotTheOwner;
 use App\Domain\Directory\Exception\ServiceProviderNotFound;
 use App\Domain\Directory\Exception\ServiceProviderNotPublished;
+use App\Domain\Directory\Exception\ServiceProviderTakenDown;
 use App\Domain\Directory\Exception\TooManyServiceProviders;
 use App\Domain\Directory\ValueObject\ProviderStatus;
 use App\Infrastructure\Directory\Form\ServiceProviderFormType;
@@ -132,7 +133,9 @@ final class MyPlacesController extends AbstractController
     {
         // Before the form, before the handler: not yours is the same 404 as not there (AC-15).
         $place = $this->places->findOwned($id, $user->id()) ?? throw $this->createNotFoundException();
-        $published = ProviderStatus::Published === $place['status'];
+        // No "Save and publish" where it cannot work: published is already public, and a taken-down
+        // place is the moderator's to reinstate first (D-24, AC-16).
+        $published = \in_array($place['status'], [ProviderStatus::Published, ProviderStatus::TakenDown], true);
 
         $form = $this->createForm(ServiceProviderFormType::class, [
             'kind' => $place['kind']->value,
@@ -190,6 +193,9 @@ final class MyPlacesController extends AbstractController
                 $form->addError(new FormError(self::RACED));
 
                 return $this->page($form, $place, Response::HTTP_CONFLICT);
+            } catch (ServiceProviderTakenDown $e) {
+                // D-24: a forged "Save and publish". The revise in the same request is not saved either.
+                $form->addError(new FormError($e->getMessage()));
             } catch (InvalidProviderKind|InvalidProviderName|InvalidProviderDescription|InvalidProviderAddress|InvalidGeoPoint|InvalidPhoneNumber|InvalidTelegramHandle|InvalidWebsiteUrl|ContactChannelEmpty $e) {
                 self::mapRefusal($form, $e);
             }

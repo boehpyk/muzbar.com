@@ -7,7 +7,7 @@
 
     {# The buttons depend on the status (listing-publish AC-17); the controller decides what a
        clicked `publish` may do (only from a draft or a withdrawn listing, on an unchanged category). #}
-    <p class="listing-status">Status: <strong>{{ draft.status|capitalize }}</strong>
+    <p class="listing-status">Status: <strong>{{ draft.statusLabel }}</strong>
         {% if draft.status == 'published' %}
             <a class="listing-public-link" href="{{ path('app_listing_show', {id: draft.id}) }}">View the public page</a>
         {% endif %}
@@ -15,6 +15,9 @@
 
     {% if draft.status == 'published' %}
         {% set buttons = [{label: 'Save changes', action: 'save'}] %}
+    {% elseif draft.status == 'taken_down' %}
+        {# L-37: only a moderator's reinstate lets the seller publish it again (AC-16). #}
+        {% set buttons = [{label: 'Save', action: 'save'}] %}
     {% elseif draft.status == 'withdrawn' %}
         {% set buttons = [{label: 'Save', action: 'save'}, {label: 'Save and publish again', action: 'publish'}] %}
     {% else %}

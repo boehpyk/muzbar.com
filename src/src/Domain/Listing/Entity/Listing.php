@@ -10,6 +10,7 @@ use App\Domain\Listing\Exception\CategoryIsNotALeaf;
 use App\Domain\Listing\Exception\InvalidAttributeValue;
 use App\Domain\Listing\Exception\ListingIncomplete;
 use App\Domain\Listing\Exception\ListingNotPublished;
+use App\Domain\Listing\Exception\ListingTakenDown;
 use App\Domain\Listing\Exception\NotTheSeller;
 use App\Domain\Listing\Exception\PublishedListingCannotBeRefiled;
 use App\Domain\Listing\Exception\UnknownCategory;
@@ -50,6 +51,18 @@ use App\Domain\Shared\Event\RecordsEvents;
  * `Published → Withdrawn` by `withdraw()`; nothing returns to `Draft`. A draft and a withdrawn
  * listing are private to their seller; a published one is public. `publishedAt` is null exactly when
  * the listing was never published (L-16), kept on withdraw, moved forward on publish-again.
+ *
+ * MODERATION (L-36…L-38, ADR-0042). `Published | Withdrawn → TakenDown` by `takeDown()` and
+ * `TakenDown → Withdrawn` by `reinstate()` — a moderator's acts, so **no `SellerId`**: ownership is a
+ * fact about this object and is checked here (L-6), the role is a fact about the session and is
+ * checked at the door (ADR-0005's two locks). L-36: a draft is refused (never public), a repeat is a
+ * no-op that keeps the first `takenDownAt`. L-37: the seller can never leave `TakenDown` — `publish()`
+ * refuses, `withdraw()` is a no-op (it must not launder the status into `Withdrawn`), `renew()` already
+ * refuses (not published); `revise()` is allowed and keeps the status. L-38: reinstate goes to
+ * `Withdrawn`, **never `Published`** — a moderator never makes anything public (publishing runs a gate
+ * and starts a new 30-day life, both the seller's decisions, and would fire `ListingPublished`).
+ * `takenDownAt` is null exactly when never taken down and is kept by reinstate (the audit trail).
+ * Persist both with `ListingRepository::saveModeration()`, **never `save()`** (ADR-0042 D6).
  *
  * THE L-13 CONTRACT (completeness) — an invariant whose force depends on the state. Every attribute
  * marked `required` in the category's effective schema **current at the write** must have a value
@@ -119,6 +132,8 @@ final class Listing
     private ?float $locationLatitude = null;
 
     private ?float $locationLongitude = null;
+
+    private ?\DateTimeImmutable $takenDownAt = null;
 
     private function __construct(
         private ListingId $id,
@@ -275,7 +290,11 @@ final class Listing
      * does not trust that a `revise()` just ran (ADR-0012
      * d.2: the Domain owns the part that can be wrong — the next caller may be an import).
      *
+     * L-37: a taken-down listing is refused right after L-6 — only a moderator's reinstate lets the
+     * seller publish it again.
+     *
      * @throws NotTheSeller
+     * @throws ListingTakenDown
      * @throws UnknownCategory
      * @throws CategoryIsNotALeaf
      * @throws InvalidAttributeValue
@@ -285,6 +304,10 @@ final class Listing
     {
         if (!$this->isSoldBy($by)) {
             throw NotTheSeller::of($this->id);
+        }
+
+        if (ListingStatus::TakenDown === $this->status) {
+            throw ListingTakenDown::cannotPublish();
         }
 
         if (ListingStatus::Published === $this->status) {
@@ -302,7 +325,8 @@ final class Listing
     /**
      * Takes a published listing down; its data, `publishedAt` included, is kept. On a withdrawn
      * listing a no-op; on a draft refused — it was never public (L-12). No event: nothing consumes
-     * one (plan Q3).
+     * one (plan Q3). On a taken-down listing a no-op too (L-37): a seller's withdraw must not launder
+     * a moderator's take-down into a status the seller can publish out of.
      *
      * @throws NotTheSeller
      * @throws ListingNotPublished
@@ -317,7 +341,53 @@ final class Listing
             throw ListingNotPublished::cannotWithdraw($this->id);
         }
 
+        if (ListingStatus::TakenDown === $this->status) {
+            return;
+        }
+
         $this->status = ListingStatus::Withdrawn;
+    }
+
+    /**
+     * A moderator takes the listing down (L-36): from `Published` (live or expired) or `Withdrawn`;
+     * a draft is refused — it was never public. Already taken down → `false` and nothing changes
+     * (`takenDownAt` keeps the first instant; a double-submit). No seller check (D1), no event (D5).
+     * Persist with `ListingRepository::saveModeration()`, never `save()`.
+     *
+     * @param \DateTimeImmutable $now the `Clock` port's now (whole seconds, ADR-0007)
+     *
+     * @throws ListingNotPublished L-36
+     */
+    public function takeDown(\DateTimeImmutable $now): bool
+    {
+        if (ListingStatus::Draft === $this->status) {
+            throw ListingNotPublished::cannotTakeDown($this->id);
+        }
+
+        if (ListingStatus::TakenDown === $this->status) {
+            return false;
+        }
+
+        $this->status = ListingStatus::TakenDown;
+        $this->takenDownAt = $now;
+
+        return true;
+    }
+
+    /**
+     * A moderator undoes a take-down (L-38): `TakenDown → Withdrawn` — **never `Published`** (a
+     * moderator never makes anything public, ADR-0042 D3; the seller decides whether to publish
+     * again). `takenDownAt` is kept. Anything else → `false`, nothing changes.
+     */
+    public function reinstate(): bool
+    {
+        if (ListingStatus::TakenDown !== $this->status) {
+            return false;
+        }
+
+        $this->status = ListingStatus::Withdrawn;
+
+        return true;
     }
 
     /**
@@ -481,6 +551,12 @@ final class Listing
     public function expiresAt(): ?\DateTimeImmutable
     {
         return $this->expiresAt;
+    }
+
+    /** When a moderator last took the listing down; null exactly when never (L-36), kept by reinstate (L-38). */
+    public function takenDownAt(): ?\DateTimeImmutable
+    {
+        return $this->takenDownAt;
     }
 
     /** The `expiresAt` the seller was last reminded about; null when never reminded (L-33). */

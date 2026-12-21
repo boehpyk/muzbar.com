@@ -10,6 +10,7 @@ use App\Domain\Listing\Entity\Listing;
 use App\Tests\Factory\ListingFactory;
 use App\Tests\Support\BuildsTheValuesTree;
 use App\Tests\Support\ClearsRateLimiters;
+use App\Tests\Support\MintsCsrfTokens;
 use App\Tests\Support\ReadsListingPages;
 use App\Tests\Support\ReadsSentryEvents;
 use App\Tests\Support\RegistersAUserWithKnownCredentials;
@@ -31,6 +32,7 @@ final class SellPublishTest extends WebTestCase
 {
     use BuildsTheValuesTree;
     use ClearsRateLimiters;
+    use MintsCsrfTokens;
     use ReadsListingPages;
     use ReadsSentryEvents;
     use RegistersAUserWithKnownCredentials;
@@ -647,5 +649,76 @@ final class SellPublishTest extends WebTestCase
         }
         self::assertSame($before, $this->tables(), 'Bob changed Ann\'s listing.');
         $this->assertNothingReportedToSentry();
+    }
+
+    // ---------------------------------------------------------------- admin-moderation AC-16 … AC-19 (listings)
+
+    private function takenDownOf(User $seller): Listing
+    {
+        return ListingFactory::new()->soldBy($seller)->inCategory($this->electric)->titled('Fender Precision V')->withValues($this->completeDetails())->takenDown()->create();
+    }
+
+    public function testTheEditPageOfATakenDownListingOffersOnlySaveAndNoWithdraw(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+
+        $page = $this->client->request('GET', $this->editPath($this->takenDownOf($ann)));
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('Status: Taken down by a moderator', trim($page->filter('p.listing-status')->text()));
+        self::assertSame([['Save', 'save']], $this->buttons($page));
+        self::assertCount(0, $page->filter('form.listing-withdraw'));
+    }
+
+    public function testAForgedSaveAndPublishOfATakenDownListingIs422AndWritesNothing(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+        $listing = $this->takenDownOf($ann);
+        $before = $this->tables();
+
+        $page = $this->submit($listing, $this->fields($this->completeDetails(), ['title' => 'Sneaked back']), 'publish');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('A moderator took this listing down. It cannot be published.', $page->text());
+        self::assertSame($before, $this->tables());
+    }
+
+    public function testASellerMayEditATakenDownListingAndItStaysTakenDown(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+        $listing = $this->takenDownOf($ann);
+
+        $this->submit($listing, $this->fields($this->completeDetails(), ['title' => 'Edited']), 'save');
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame('Edited', $this->row($listing)['title']);
+        self::assertSame('taken_down', $this->row($listing)['status']);
+    }
+
+    public function testASellersWithdrawAndRenewOfATakenDownListingChangeNothing(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+        $listing = $this->takenDownOf($ann);
+        $id = $listing->id()->toString();
+        $before = $this->tables();
+
+        $this->client->request('POST', $this->withdrawPath($listing), ['_token' => $this->mintCsrfToken($this->client, 'withdraw-listing-'.$id)]);
+        self::assertResponseStatusCodeSame(303);
+        $this->client->request('POST', '/sell/drafts/'.$id.'/renew', ['_token' => $this->mintCsrfToken($this->client, 'renew-listing-'.$id)]);
+        self::assertResponseStatusCodeSame(303);
+
+        self::assertSame($before, $this->tables());
+    }
+
+    public function testYourListingsShowsTheModeratorLabelAndNoControls(): void
+    {
+        $ann = $this->signIn('ann@example.com');
+        $listing = $this->takenDownOf($ann);
+
+        $item = $this->client->request('GET', '/sell/drafts')->filter('li.draft');
+
+        self::assertSame('Taken down by a moderator', $item->filter('.draft-status')->text());
+        self::assertCount(0, $item->filter('form'));
+        self::assertCount(0, $item->filter('a[href="/listings/'.$listing->id()->toString().'"]'));
     }
 }

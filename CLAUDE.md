@@ -500,6 +500,18 @@ Docker Compose · Traefik · Nginx.
 > is now **its own document** — never extends `base.html.twig` — with a left menu (Categories; Articles +
 > one link per `ArticleKind`) and "View site"/"Sign out". `/admin` redirects to Categories. The image
 > builds and `ls`-asserts `admin-*.css`. ADR-0006 amendment.
+> `admin-moderation` (2026-12-21) — admin pages for **places** (all + one per `ProviderKind`) and
+> **listings**: browse (1 statement, filters dropped never refused), inspect, **take down**, reinstate.
+> **Relationship permission lives in the model, role permission at the edge:** `takeDown()`/`reinstate()`
+> take no user id; `ROLE_ADMIN` is ADR-0005's two locks. **`TakenDown` is a fourth status the owner
+> cannot leave** (L-36…L-38 / D-23…D-25, copied): owner `publish()` refuses (422), owner `withdraw()` is a
+> no-op, edits allowed. **A moderator never makes anything public** — reinstate → `Withdrawn`.
+> `taken_down_at` = *when*, kept by reinstate; no *who*, event, mail or reason. The listing write is a
+> **claim** (`saveModeration()`, CAS on the loaded status), never `save()`; the place write a flush under
+> the `version` (409-race → flash). Admin reads select `owner_id`/`seller_id` as **ids only**; the admin
+> place page shows only **ticked** handles. Slice 1 of 3 (`admin-users`, `identity-erasure` planned).
+> [ADR-0042](./docs/adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md)
+> + ADR-0005/0006/0019/0021/0036 amendments. **Migrate before or with the code** (`Version20261221120000`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -837,6 +849,7 @@ make check                     # cs + stan + deptrac + test — run before every
 make console cmd="muzbar:identity:verify-email <email>"   # break-glass: mark an email verified,
                                                           #   bypassing the token flow entirely
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN"           # the only way to make an admin
+#   ↑ before granting a SECOND admin: add `taken_down_by` to moderation first (ADR-0042 D4)
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN --revoke"  # bites on their next request
 # Challenge pruning — cron line (`17 * * * *`) is documented but NOT YET INSTALLED: deferred to the
 #   end of the roadmap (2026-08-02). Run by hand until then. See docs/infrastructure.md's runbook.
@@ -1705,6 +1718,22 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **`editorial_article` holds no personal data** (no author column) — not on the erasure list.
 - **Migrate before or with the code** (`Version20261220193949`); until then the four sections and
   `/admin/articles` are 500s.
+
+**Moderation** ([ADR-0042](./docs/adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md)):
+
+- **A moderator never makes anything public.** Reinstate is `TakenDown → Withdrawn`; never add an admin
+  publish (it skips the seller's gate, starts a new 30-day life and mails alert subscribers). Mutation (h).
+- **A moderated listing is written by `saveModeration()` (a CAS on the loaded status), never `save()`** —
+  `save()` would revert a seller's Details edit committed between the admin's load and write (AC-14a).
+  Known ceiling (`ponytail:`): a seller's publish/withdraw loaded before the take-down and flushed after
+  it overwrites `taken_down` — a `version` on `listing_listing` is the fix.
+- **Every owner write path must keep L-37/D-24**: `publish()` refuses `TakenDown`, `withdraw()` is a
+  no-op on it. A new door (an API, an import) that sets status directly launders a take-down.
+- **Add `taken_down_by` before a second `ROLE_ADMIN` is granted** (ADR-0042 D4).
+- **Never `kind` as a controller variable in an admin template** — `admin/layout.html.twig` `set`s its own
+  `kind` (the raw query value) in the shared context, which overwrites yours (`placeKind` on `/admin/places`).
+- Admin lists drop bad filters (`query->all()`, `tryFrom`), clamp `page` to 1…10 000, and are one
+  statement each; only `forAdmin*`/`DbalAdminListings` select `owner_id`/`seller_id` for display.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

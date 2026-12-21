@@ -16,7 +16,7 @@
                 <li class="place-list-item place-{{ place.status.value }}">
                     <span class="place-list-name">{{ place.name }}</span>
                     <span class="place-list-kind">{{ place.kind.label }}</span>
-                    <span class="place-list-status">{{ place.status.value|capitalize }}</span>
+                    <span class="place-list-status">{{ place.status.label }}</span>
                     <a href="{{ path('app_place_edit', {id: place.id}) }}">Edit</a>
                     {% if place.status.value == 'published' %}
                         <a class="place-list-view" href="{{ path('app_place_show', {id: place.id}) }}">View</a>

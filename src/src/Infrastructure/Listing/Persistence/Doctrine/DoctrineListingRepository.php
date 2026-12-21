@@ -8,6 +8,7 @@ use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\ListingStatus;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -116,6 +117,28 @@ final readonly class DoctrineListingRepository implements ListingRepository
         $this->entityManager->detach($listing);
 
         return 1 === (int) $claimed;
+    }
+
+    /**
+     * The `saveRenewalReminder()` shape: a compare-and-set of exactly the two columns a moderator's
+     * act changes, on the status the moderator loaded (ADR-0042 D6), then detach — so no later flush
+     * writes the loaded copy, and no attribute value is touched.
+     */
+    public function saveModeration(Listing $listing, ListingStatus $from): bool
+    {
+        $written = $this->entityManager->getConnection()->executeStatement(
+            'UPDATE listing_listing SET status = :status, taken_down_at = :at WHERE id = :id AND status = :from',
+            [
+                'status' => $listing->status()->value,
+                'at' => $listing->takenDownAt(),
+                'id' => $listing->id()->toString(),
+                'from' => $from->value,
+            ],
+            ['at' => Types::DATETIMETZ_IMMUTABLE],
+        );
+        $this->entityManager->detach($listing);
+
+        return 1 === (int) $written;
     }
 
     /**

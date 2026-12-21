@@ -12,7 +12,7 @@
     kept under the tree lock in two modes instead — Listing's half via `Categories::holdSteady()`,
     Catalog's half via C-23/C-24 (ADR-0019).
 
-    Lifecycle (L-12, ADR-0021): `status` is draft | published | withdrawn; `published_at` records
+    Lifecycle (L-12, ADR-0021): `status` is draft | published | withdrawn | taken_down (ADR-0042); `published_at` records
     the last time the listing became public. `expires_at` (L-29, ADR-0031) is the last instant it is
     live: set by publish and renew only, null exactly when `published_at` is. No CHECK (the
     aggregate is the only writer), no index (plan D9).
@@ -63,6 +63,9 @@
              `DoctrineListingRepository::saveRenewalReminder()`'s compare-and-set (plan D5); no other method
              changes it, so a seller's flush never writes it. No index, no CHECK. -->
         <field name="renewalRemindedFor" column="renewal_reminded_for" type="datetimetz_immutable" nullable="true"/>
+
+        <!-- L-36/L-38 (ADR-0042 D4): when a moderator last took it down; written only by `saveModeration()`. -->
+        <field name="takenDownAt" column="taken_down_at" type="datetimetz_immutable" nullable="true"/>
 
         <!-- L-34/L-35 (ADR-0039, plan D5): the area a listing is offered from, already snapped to
              `Location::GRID_DEGREES` by the VO. Two nullable doubles, NOT an embeddable: Doctrine

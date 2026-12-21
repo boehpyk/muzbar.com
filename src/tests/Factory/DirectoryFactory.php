@@ -183,4 +183,12 @@ final class DirectoryFactory extends PersistentObjectFactory
             $place->withdraw($place->ownerId());
         });
     }
+
+    /** Published, then taken down by a moderator (D-23), now. */
+    public function takenDown(): static
+    {
+        return $this->published()->afterInstantiate(static function (ServiceProvider $place): void {
+            $place->takeDown(new \DateTimeImmutable('@'.(time() - 60)));
+        });
+    }
 }

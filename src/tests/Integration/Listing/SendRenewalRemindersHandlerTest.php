@@ -175,6 +175,17 @@ final class SendRenewalRemindersHandlerTest extends KernelTestCase
         }
     }
 
+    /** admin-moderation AC-20: a taken-down listing is never due — it is not published. */
+    public function testATakenDownListingIsNotSelected(): void
+    {
+        $listing = $this->expiringIn($this->ann, 3 * 86400, 'Precision P');
+        $real = $this->service(ListingRepository::class);
+        self::assertCount(1, $real->dueForRenewalReminder($this->now, Listing::renewalReminderDueBy($this->now), 500), 'Control: due while published.');
+        $this->db->executeStatement("UPDATE listing_listing SET status = 'taken_down' WHERE id = ?", [$listing->id()->toString()]);
+
+        self::assertSame([], $real->dueForRenewalReminder($this->now, Listing::renewalReminderDueBy($this->now), 500));
+    }
+
     public function testRunningAgainAtTheSameInstantMailsNothing(): void
     {
         $this->buildTheFixture();

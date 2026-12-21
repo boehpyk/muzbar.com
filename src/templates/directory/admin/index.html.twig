@@ -1,0 +1,60 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Places{% endblock %}
+
+{% block body %}
+    {# The moderator's list (ADR-0042): every status, one statement (`DbalPlaces::forAdmin()`). The
+       owner is an id — emails are Identity's. Filters ride the URL; a bad one was dropped by the controller. #}
+    <h1>{{ placeKind ? placeKind.label ~ 's' : 'All places' }}</h1>
+
+    {% set filters = {kind: placeKind ? placeKind.value : null, status: status ? status.value : null, owner: owner}|filter(v => v is not null) %}
+
+    <form method="get" action="{{ path('admin_place_index') }}" class="flex flex-wrap items-end gap-4">
+        {% if placeKind %}<input type="hidden" name="kind" value="{{ placeKind.value }}">{% endif %}
+        <div>
+            <label for="admin-place-status">Status</label>
+            <select id="admin-place-status" name="status">
+                <option value="">All statuses</option>
+                {% for option in statuses %}
+                    <option value="{{ option.value }}"{% if option == status %} selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="admin-place-owner">Owner id</label>
+            <input id="admin-place-owner" type="text" name="owner" value="{{ owner }}" class="w-96">
+        </div>
+        <button type="submit">Filter</button>
+    </form>
+
+    <p class="text-sm text-stone-600">{{ total }} {{ total == 1 ? 'place' : 'places' }}</p>
+
+    {% if places is empty %}
+        <p>No places.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Name</th><th>Kind</th><th>Status</th><th>Published</th><th>Owner id</th></tr>
+            </thead>
+            <tbody>
+                {% for place in places %}
+                    <tr>
+                        <td><a href="{{ path('admin_place_show', {id: place.id}) }}">{{ place.name }}</a></td>
+                        <td>{{ place.kind.label }}</td>
+                        <td>{{ place.status.label }}</td>
+                        <td>{% if place.publishedAt is not null %}<time datetime="{{ place.publishedAt|date('c') }}">{{ place.publishedAt|date('Y-m-d') }}</time>{% endif %}</td>
+                        <td><a href="{{ path('admin_place_index', {owner: place.ownerId}) }}" class="font-mono text-xs">{{ place.ownerId }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {# ponytail: copied in listing/admin/index — extract a macro at the third pager (admin-users). #}
+    {% if page > 1 or page * perPage < total %}
+        <nav aria-label="Pages" class="flex gap-4 text-sm">
+            {% if page > 1 %}<a href="{{ path('admin_place_index', filters|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>{% endif %}
+            {% if page * perPage < total %}<a href="{{ path('admin_place_index', filters|merge({page: page + 1})) }}" rel="next">Older</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -22,6 +22,7 @@ use App\Domain\Listing\Exception\InvalidPrice;
 use App\Domain\Listing\Exception\ListingIncomplete;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Exception\ListingNotPublished;
+use App\Domain\Listing\Exception\ListingTakenDown;
 use App\Domain\Listing\Exception\NotTheSeller;
 use App\Domain\Listing\Exception\PublishedListingCannotBeRefiled;
 use App\Domain\Listing\Exception\UnknownCategory;
@@ -283,6 +284,9 @@ final class SellController extends AbstractController
                 $this->addDetailRefusal($form, $e, $data->attributes, $noLongerOffered);
             } catch (ListingIncomplete $e) {
                 $this->addIncompleteRefusal($form, $e);
+            } catch (ListingTakenDown $e) {
+                // L-37: a forged "Save and publish". The revise in the same request is not saved either.
+                $form->addError(new FormError($e->getMessage()));
             } catch (PublishedListingCannotBeRefiled) {
                 // L-15. Unreachable through the form (the field is disabled); the Domain's backstop.
                 $form->get('category')->addError(new FormError(ListingFormType::PUBLISHED_CATEGORY));

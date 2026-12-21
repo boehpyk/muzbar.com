@@ -7,6 +7,7 @@ namespace App\Tests\Fixture;
 use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\ListingStatus;
 
 /**
  * Delegates to the real repository, except that the selection still returns the one listing and
@@ -50,5 +51,10 @@ final readonly class StaleReadListingRepository implements ListingRepository
     public function saveRenewalReminder(Listing $listing): bool
     {
         return $this->inner->saveRenewalReminder($listing);
+    }
+
+    public function saveModeration(Listing $listing, ListingStatus $from): bool
+    {
+        return $this->inner->saveModeration($listing, $from);
     }
 }

@@ -1081,4 +1081,69 @@ final class MyPlacesTest extends WebTestCase
         self::assertStringNotContainsString('46315554433', $log);
         self::assertStringNotContainsString('savedmarker', $log);
     }
+
+    // ---------------------------------------------------------------- admin-moderation AC-16 … AC-19 (places)
+
+    private function takenDownPlace(User $owner): string
+    {
+        return DirectoryFactory::new()->ownedBy($owner->id()->toString())->takenDown()->create()->id()->toString();
+    }
+
+    /**
+     * AC-16 (places, amended 2026-12-21): "Save and publish" is not part of the form for a taken-down
+     * place — exactly as on a published one — so a forged `publish` field is an extra field the form
+     * ignores: the POST is a plain save and the status stays `taken_down`. The Domain's refusal
+     * (D-24, `ServiceProviderModerationTest`) is the backstop for any caller that does ask to publish.
+     */
+    public function testATakenDownPlaceOffersNoPublishAndAForgedPublishDoesNotPublish(): void
+    {
+        $id = $this->takenDownPlace($this->ann);
+        $this->signInAs($this->ann);
+
+        $page = $this->client->request('GET', '/my-places/'.$id.'/edit');
+        self::assertCount(0, $page->filter('button[name="service_provider_form[publish]"]'));
+
+        $this->submit('/my-places/'.$id.'/edit', ['name' => 'Renamed'] + $this->valid(), 'publish');
+
+        self::assertResponseRedirects('/my-places', 303);
+        self::assertSame('taken_down', $this->row($id)['status'] ?? null);
+        $this->client->request('GET', '/places/'.$id);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAnOwnerMayStillEditATakenDownPlaceAndItStaysTakenDown(): void
+    {
+        $id = $this->takenDownPlace($this->ann);
+        $this->signInAs($this->ann);
+
+        $this->submit('/my-places/'.$id.'/edit', ['name' => 'Renamed'] + $this->valid());
+
+        self::assertResponseStatusCodeSame(303);
+        $row = $this->row($id);
+        self::assertSame('Renamed', $row['name'] ?? null);
+        self::assertSame('taken_down', $row['status'] ?? null);
+    }
+
+    public function testAnOwnersWithdrawOfATakenDownPlaceLeavesItTakenDown(): void
+    {
+        $id = $this->takenDownPlace($this->ann);
+        $this->signInAs($this->ann);
+
+        $this->client->request('POST', '/my-places/'.$id.'/withdraw', ['_token' => $this->mintCsrfToken($this->client, 'withdraw-place-'.$id)]);
+
+        self::assertResponseRedirects('/my-places', 303);
+        self::assertSame('taken_down', $this->row($id)['status'] ?? null);
+    }
+
+    public function testYourPlacesShowsTheModeratorLabelAndNoControls(): void
+    {
+        $id = $this->takenDownPlace($this->ann);
+        $this->signInAs($this->ann);
+
+        $item = $this->client->request('GET', '/my-places')->filter('li.place-list-item');
+
+        self::assertSame('Taken down by a moderator', $item->filter('.place-list-status')->text());
+        self::assertCount(0, $item->filter('form'));
+        self::assertCount(0, $item->filter('a[href="/places/'.$id.'"]'));
+    }
 }

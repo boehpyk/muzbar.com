@@ -42,9 +42,16 @@ use Doctrine\DBAL\ParameterType;
  *   with the total from `COUNT(*) OVER ()` so the page costs one statement. Its `WHERE` is the one
  *   definition of "in view" (D-21, edges inclusive); `search-near` starts from it.
  *
+ * - **`forAdmin()` and `findForAdmin()` are the moderator's reads** (ADR-0042 D8): every status, and
+ *   the only reads here that select `owner_id` — shown as an id, never an email. The detail read
+ *   still gates each handle by its tick **in SQL**: moderation judges what is or was public, and an
+ *   unticked handle is the owner's private data even from the admin (AC-12).
+ *
  * @phpstan-type PlaceCard array{id: string, kind: ProviderKind, name: string, address: string, latitude: string, longitude: string}
  * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, rooms: list<Room>}
  * @phpstan-type OwnedPlace array{id: string, kind: ProviderKind, name: string, status: ProviderStatus}
+ * @phpstan-type AdminPlaceRow array{id: string, kind: ProviderKind, name: string, status: ProviderStatus, publishedAt: ?string, ownerId: string}
+ * @phpstan-type AdminPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, status: ProviderStatus, publishedAt: ?string, takenDownAt: ?string, ownerId: string, rooms: list<Room>}
  * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus, rooms: list<Room>}
  */
 final readonly class DbalPlaces
@@ -219,6 +226,106 @@ final readonly class DbalPlaces
             'website' => $row['website'],
             'showWebsite' => $row['website_shown'],
             'status' => ProviderStatus::from($row['status']),
+            'rooms' => $this->rooms($row['rooms']),
+        ];
+    }
+
+    /**
+     * One page of every place, every status, newest first (`id DESC` — UUIDv7), for the moderator.
+     * Filters combine with AND. One statement; the total rides `COUNT(*) OVER ()` (AC-2). No
+     * `MAX_PAGE` clamp — the admin is trusted (ADR-0042 D9); the controller bounds `page`.
+     *
+     * ponytail: seq scan on the filters; an `(owner_id)` index when the admin list slows down.
+     *
+     * @return array{total: int, places: list<AdminPlaceRow>}
+     */
+    public function forAdmin(?ProviderKind $kind, ?ProviderStatus $status, ?OwnerId $owner, int $page): array
+    {
+        $where = ['TRUE'];
+        $params = ['offset' => (max(1, $page) - 1) * self::PER_PAGE];
+
+        if (null !== $kind) {
+            $where[] = 'kind = :kind';
+            $params['kind'] = $kind->value;
+        }
+
+        if (null !== $status) {
+            $where[] = 'status = :status';
+            $params['status'] = $status->value;
+        }
+
+        if (null !== $owner) {
+            $where[] = 'owner_id = :owner';
+            $params['owner'] = $owner->toString();
+        }
+
+        /** @var list<array{id: string, kind: string, name: string, status: string, published_at: ?string, owner_id: string, total: int|string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT id, kind, name, status, published_at, owner_id, COUNT(*) OVER () AS total
+             FROM directory_service_provider
+             WHERE '.implode(' AND ', $where).'
+             ORDER BY id DESC
+             LIMIT '.self::PER_PAGE.' OFFSET :offset',
+            $params,
+            ['offset' => ParameterType::INTEGER],
+        );
+
+        return [
+            'total' => [] === $rows ? 0 : (int) $rows[0]['total'],
+            'places' => array_map(static fn (array $row): array => [
+                'id' => $row['id'],
+                'kind' => ProviderKind::from($row['kind']),
+                'name' => $row['name'],
+                'status' => ProviderStatus::from($row['status']),
+                'publishedAt' => $row['published_at'],
+                'ownerId' => $row['owner_id'],
+            ], $rows),
+        ];
+    }
+
+    /**
+     * The moderator's view of one place, every status; null for an unknown or malformed id (no
+     * statement). Handles only where ticked, in SQL (AC-12). One statement (AC-6).
+     *
+     * @return AdminPlace|null
+     */
+    public function findForAdmin(string $id): ?array
+    {
+        if (null === ($placeId = self::placeId($id))) {
+            return null;
+        }
+
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, status: string, published_at: ?string, taken_down_at: ?string, owner_id: string, rooms: string}|false $row */
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, kind, name, description, address, latitude, longitude,
+                    CASE WHEN phone_shown THEN phone END AS phone,
+                    CASE WHEN telegram_shown THEN telegram END AS telegram,
+                    CASE WHEN website_shown THEN website END AS website,
+                    status, published_at, taken_down_at, owner_id, rooms
+             FROM directory_service_provider
+             WHERE id = :id',
+            ['id' => $placeId->toString()],
+        );
+
+        if (false === $row) {
+            return null;
+        }
+
+        return [
+            'id' => $row['id'],
+            'kind' => ProviderKind::from($row['kind']),
+            'name' => $row['name'],
+            'description' => $row['description'],
+            'address' => $row['address'],
+            'latitude' => self::degrees($row['latitude']),
+            'longitude' => self::degrees($row['longitude']),
+            'phone' => $row['phone'],
+            'telegram' => $row['telegram'],
+            'website' => $row['website'],
+            'status' => ProviderStatus::from($row['status']),
+            'publishedAt' => $row['published_at'],
+            'takenDownAt' => $row['taken_down_at'],
+            'ownerId' => $row['owner_id'],
             'rooms' => $this->rooms($row['rooms']),
         ];
     }

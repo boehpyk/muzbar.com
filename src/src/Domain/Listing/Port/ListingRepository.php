@@ -7,6 +7,7 @@ namespace App\Domain\Listing\Port;
 use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\ListingStatus;
 
 /**
  * The collection of Listings. Call `get()` and `save()` inside `Categories::holdSteady()`, together
@@ -22,7 +23,10 @@ interface ListingRepository
      */
     public function get(ListingId $id): Listing;
 
-    /** Persists the aggregate, new or changed. Never for a renewal reminder — see `saveRenewalReminder()`. */
+    /**
+     * Persists the aggregate, new or changed. Never for a renewal reminder — see `saveRenewalReminder()` —
+     * and never for a moderator's act — see `saveModeration()`.
+     */
     public function save(Listing $listing): void;
 
     /**
@@ -57,4 +61,22 @@ interface ListingRepository
      * edit committed in between. Call inside `Categories::holdSteady()`, like every Listing write (ADR-0019 d.5).
      */
     public function saveRenewalReminder(Listing $listing): bool;
+
+    /**
+     * Persists **only** the status and `takenDownAt` that `Listing::takeDown()` / `reinstate()` just
+     * changed, as a compare-and-set on the status the moderator loaded (ADR-0042 D6): written iff the
+     * row's status still equals `$from`. True = written; false = the status moved since the load (a
+     * seller's withdraw or publish, another moderator tab) — nothing written, say so to the moderator.
+     * Writes nothing else and leaves no pending change behind for a later flush.
+     *
+     * **Never `save()` a moderated listing**: the moderator's load does not exclude the seller, and
+     * `save()` deletes and re-inserts every attribute value from the loaded copy, reverting a seller's
+     * edit committed in between (the `saveRenewalReminder()` reason, again). Call inside
+     * `Categories::holdSteady()`, like every Listing write (ADR-0019 d.5).
+     *
+     * ponytail: the opposite race stays open — a seller's `withdraw()`/`publish()` loaded before the
+     * take-down and flushed after it writes its own status over `taken_down` (Listing has no `version`).
+     * Window = one request; the fix is a `version` column (ADR-0036 d.10's shape) when it matters.
+     */
+    public function saveModeration(Listing $listing, ListingStatus $from): bool;
 }

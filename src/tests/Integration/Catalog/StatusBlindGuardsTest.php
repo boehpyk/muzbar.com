@@ -90,6 +90,7 @@ final class StatusBlindGuardsTest extends KernelTestCase
         return match ($status) {
             'published' => $factory->published(),
             'withdrawn' => $factory->withdrawn(),
+            'taken_down' => $factory->takenDown(),
             'expired' => $factory->published(ListingFactory::defaultPublishedAt()->modify('-40 days')),
             default => throw new \LogicException('Unknown status '.$status),
         };
@@ -100,7 +101,7 @@ final class StatusBlindGuardsTest extends KernelTestCase
      */
     public static function nonDraftStatuses(): array
     {
-        return [['published'], ['withdrawn'], ['expired']];
+        return [['published'], ['withdrawn'], ['expired'], ['taken_down']];
     }
 
     /** C-23 — deleting a category with listings filed under it. A bare leaf: no C-13 in the way. */

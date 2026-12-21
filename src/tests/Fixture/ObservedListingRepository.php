@@ -7,6 +7,7 @@ namespace App\Tests\Fixture;
 use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\ListingStatus;
 
 /**
  * Delegates to the real repository and logs each call, with whether `holdSteady()` was active, in
@@ -60,5 +61,12 @@ final readonly class ObservedListingRepository implements ListingRepository
         $this->categories->record(__FUNCTION__);
 
         return $this->inner->saveRenewalReminder($listing);
+    }
+
+    public function saveModeration(Listing $listing, ListingStatus $from): bool
+    {
+        $this->categories->record(__FUNCTION__);
+
+        return $this->inner->saveModeration($listing, $from);
     }
 }

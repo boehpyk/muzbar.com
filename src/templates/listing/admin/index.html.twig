@@ -1,0 +1,60 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Listings{% endblock %}
+
+{% block body %}
+    {# The moderator's list (ADR-0042): every status, one statement (`DbalAdminListings::page()`).
+       "Expired" is decided in SQL against the Clock's instant, never here. The seller is an id. #}
+    <h1>All listings</h1>
+
+    {% set filters = {status: status ? status.value : null, seller: seller}|filter(v => v is not null) %}
+
+    <form method="get" action="{{ path('admin_listing_index') }}" class="flex flex-wrap items-end gap-4">
+        <div>
+            <label for="admin-listing-status">Status</label>
+            <select id="admin-listing-status" name="status">
+                <option value="">All statuses</option>
+                {% for option in statuses %}
+                    <option value="{{ option.value }}"{% if option == status %} selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="admin-listing-seller">Seller id</label>
+            <input id="admin-listing-seller" type="text" name="seller" value="{{ seller }}" class="w-96">
+        </div>
+        <button type="submit">Filter</button>
+    </form>
+
+    <p class="text-sm text-stone-600">{{ total }} {{ total == 1 ? 'listing' : 'listings' }}</p>
+
+    {% if listings is empty %}
+        <p>No listings.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr><th>Title</th><th>Price</th><th>Status</th><th>Published</th><th>Expires</th><th>Seller id</th></tr>
+            </thead>
+            <tbody>
+                {% for listing in listings %}
+                    <tr>
+                        <td><a href="{{ path('admin_listing_show', {id: listing.id}) }}">{{ listing.title }}</a></td>
+                        <td>{{ listing.price }} {{ listing.currency }}</td>
+                        <td>{{ listing.status.label }}{% if listing.expired %} <span class="admin-listing-expired rounded bg-stone-200 px-1.5 text-xs">Expired</span>{% endif %}</td>
+                        <td>{% if listing.publishedAt is not null %}<time datetime="{{ listing.publishedAt|date('c') }}">{{ listing.publishedAt|date('Y-m-d') }}</time>{% endif %}</td>
+                        <td>{% if listing.expiresAt is not null %}<time datetime="{{ listing.expiresAt|date('c') }}">{{ listing.expiresAt|date('Y-m-d') }}</time>{% endif %}</td>
+                        <td><a href="{{ path('admin_listing_index', {seller: listing.sellerId}) }}" class="font-mono text-xs">{{ listing.sellerId }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {# ponytail: copied from directory/admin/index — extract a macro at the third pager (admin-users). #}
+    {% if page > 1 or page * perPage < total %}
+        <nav aria-label="Pages" class="flex gap-4 text-sm">
+            {% if page > 1 %}<a href="{{ path('admin_listing_index', filters|merge(page > 2 ? {page: page - 1} : {})) }}" rel="prev">Newer</a>{% endif %}
+            {% if page * perPage < total %}<a href="{{ path('admin_listing_index', filters|merge({page: page + 1})) }}" rel="next">Older</a>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

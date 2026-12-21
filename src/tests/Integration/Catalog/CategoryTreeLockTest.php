@@ -31,14 +31,18 @@ use App\Application\Catalog\Handler\RemoveAttributeOptionHandler;
 use App\Application\Catalog\Handler\RestoreAttributeHandler;
 use App\Application\Catalog\Handler\RestoreAttributeOptionHandler;
 use App\Application\Listing\Command\DraftListing;
+use App\Application\Listing\Command\ReinstateListing;
 use App\Application\Listing\Command\RenewListing;
 use App\Application\Listing\Command\ReviseListing;
 use App\Application\Listing\Command\SendRenewalReminders;
+use App\Application\Listing\Command\TakeDownListing;
 use App\Application\Listing\Command\WithdrawListing;
 use App\Application\Listing\Handler\DraftListingHandler;
+use App\Application\Listing\Handler\ReinstateListingHandler;
 use App\Application\Listing\Handler\RenewListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
 use App\Application\Listing\Handler\SendRenewalRemindersHandler;
+use App\Application\Listing\Handler\TakeDownListingHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Catalog\Port\CategoryTreeLock;
 use App\Domain\Listing\Entity\Listing;
@@ -712,6 +716,28 @@ final class CategoryTreeLockTest extends KernelTestCase
         self::assertSame(1, $categories->entries());
         self::assertSame([['get', true], ['save', true]], $categories->calls());
         self::assertSame('withdrawn', $this->db->fetchOne('SELECT status FROM listing_listing WHERE id = ?', [$listing->id()->toString()]), 'The withdraw did not happen (a vacuous pass otherwise).');
+    }
+
+    /** admin-moderation AC-15 / mutation (l): the moderator's take-down and reinstate load and claim inside `holdSteady()`. */
+    public function testTakeDownAndReinstateListingHandlersLoadAndClaimInsideHoldSteady(): void
+    {
+        $category = CategoryFactory::createOne();
+        $listing = ListingFactory::new()->inCategory($category)->published()->create();
+        [$categories] = $this->observeListingHandlers();
+        $container = self::getContainer();
+        $repository = $container->get(ListingRepository::class);
+        self::assertInstanceOf(ListingRepository::class, $repository);
+        $clock = $container->get(Clock::class);
+        self::assertInstanceOf(Clock::class, $clock);
+        $listings = new ObservedListingRepository($repository, $categories);
+
+        self::assertTrue((new TakeDownListingHandler($listings, $categories, $clock))(new TakeDownListing($listing->id()->toString())));
+        self::assertSame('taken_down', $this->db->fetchOne('SELECT status FROM listing_listing WHERE id = ?', [$listing->id()->toString()]), 'The take-down did not happen (a vacuous pass otherwise).');
+        self::assertTrue((new ReinstateListingHandler($listings, $categories))(new ReinstateListing($listing->id()->toString())));
+
+        self::assertSame(2, $categories->entries());
+        self::assertSame([['get', true], ['saveModeration', true], ['get', true], ['saveModeration', true]], $categories->calls());
+        self::assertSame('withdrawn', $this->db->fetchOne('SELECT status FROM listing_listing WHERE id = ?', [$listing->id()->toString()]));
     }
 
     // ------------------------------------------------------------------------------------------

@@ -17,7 +17,7 @@
                    dates here, or the page holds a fourth definition of "live". #}
                 <li class="draft draft-{{ draft.status }}{{ draft.expired ? ' draft-expired' }}">
                     <span class="draft-title">{{ draft.title }}</span>
-                    <span class="draft-status">{{ draft.expired ? 'Expired' : draft.status|capitalize }}</span>
+                    <span class="draft-status">{{ draft.expired ? 'Expired' : draft.statusLabel }}</span>
                     <span class="draft-price">{{ draft.price }} {{ draft.currency }}</span>
                     <span class="draft-category">{{ paths[draft.categoryId] ?? 'Unknown category' }}</span>
                     {% if draft.status == 'published' and draft.expiresAt is not null %}
