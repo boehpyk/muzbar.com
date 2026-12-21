@@ -116,8 +116,9 @@ that I can support members without shell access for routine work.
   `ponytail:` in both moderation index templates is discharged); existing pager tests stay green.
 - [ ] AC-14: Mutations, each must turn a test red — (a) `registerByAdmin()` sets a password or verifies;
   (b) no `UserRegistered` (no mail); (c) unescaped `LIKE` (`q=%` lists everyone); (d) the show/list SQL
-  selects `password_hash` or `oauth_identities`; (e) the create re-render reads through the EM after a
-  unique violation (500); (f) a role-edit control exists (template scan for `grant`/`revoke` forms);
+  selects `password_hash` or `oauth_identities`; (e) the create re-render calls `refresh`/`flush` on the EM after a
+  unique violation (500) — *amended 2026-12-22: a plain `findOneBy` on the closed EM still works, so
+  only operations that need an open EM bite; the test won*; (f) a role-edit control exists (template scan for `grant`/`revoke` forms);
   (g) CSRF after lookup; (h) both locks removed; (i) send-password-link consumes the public limiter;
   (j) the `\p{Cc}`/UTF-8 drop removed (`q=a%00b` → 500); (k) `passwordDiscarded` back to unconditional
   `true` on an admin-created account linked to Google.
@@ -127,7 +128,7 @@ that I can support members without shell access for routine work.
 | Condition | Expected behaviour |
 |---|---|
 | Not signed in / not admin | login redirect / 403 |
-| Bad CSRF | 403 before lookup |
+| Bad CSRF | 403 before lookup on the id routes; on `POST /admin/users/new` the form's own CSRF check is a 422 with nothing written (Symfony form behaviour, as every admin create form) — *amended 2026-12-22, the test won* |
 | Unknown id | 404 |
 | Malformed id | route 404 (`Requirement::UUID`) |
 | Email taken (pre-check or lost race) / invalid | 422 on the field, nothing written |
