@@ -286,30 +286,21 @@ challenge a password was reset from. `make db.dump` is currently **on-demand and
 *Backups & recovery*, where a daily dump is still a to-do), so today there is no backstop at all.
 That is an accepted, recorded risk rather than an oversight.
 
-### GDPR erasure — specified here, built nowhere
+### GDPR erasure (runbook)
 
-There is no user-deletion path today, so there are currently **zero** orphan rows. When erasure is
-built, two rules are not negotiable and are written here because this is where the future slice will
-look:
+Built by `identity-erasure` ([ADR-0044](./adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md)).
 
-1. **Delete the person's rows from both challenge tables *before* the `identity_user` row.** A crash
-   mid-way then leaves a user with no challenges — tidy, and indistinguishable from a user who never
-   requested one. The reverse order leaves orphaned challenge rows that read as corruption to
-   everyone who finds them afterwards, including the integrity probe.
-2. **Retention windows do not apply to an erasure request.** Erasure is immediate and complete. A
-   design that says "the pruner will get to it within thirty days" has not implemented erasure; it
-   has scheduled one.
+1. `/admin/users`, find the account, open it, type its email under **Delete account**. It is immediate,
+   complete and cannot be undone. An admin account is refused: revoke `ROLE_ADMIN` on the console first.
+2. If it answers 500, press it again: every step is idempotent and the account row goes last.
+3. **Not reached — tell the requester if they ask:** database dumps until you delete them, Sentry and
+   container logs until they age out, and mail already delivered. **After restoring an old dump, erase
+   again** everyone erased since it was taken (no register is kept, so check the mailbox where the
+   requests arrived).
 
-Erasure belongs behind a `deleteForUser()` method on each repository port, added by the slice that
-has a caller and a decision behind it. The pruning job must not acquire one, and
-`ChallengeIntegrityProbe` must never acquire a delete method at all — a probe that can delete is one
-refactor away from being a second, undocumented retention policy.
-
-**Tables that hold a person's rows by id, with no FK** (the ADR-0009 amendments) — erasure must cover
-each: the two challenge tables (above), `listing_seller_profile` (by `seller_id`), `listing_enquiry`
-(by `seller_id` **or** `buyer_id`), `notification_search_alert` (by `subscriber_id`) and
-`notification_alert_notice` (by `subscriber_id`). A new
-per-person table adds its line here.
+A new table that holds anything about a person is deleted by its context's `PersonalDataHolder`;
+`ErasureCompletenessTest` is red until the table is classified. The pruning job must not acquire an
+erase, and `ChallengeIntegrityProbe` must never acquire a delete method.
 
 ## Sentry (runbook)
 

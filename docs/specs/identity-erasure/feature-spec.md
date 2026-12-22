@@ -11,7 +11,7 @@
   cascades from `listing_listing`).
 - **Related PRD items:** Constitution §8 (GDPR); owner scope addition 2026-12-21 ("deleting a user
   means deleting all entities which belong to him")
-- **Status:** Draft
+- **Status:** Approved 2026-12-22 (Q1–Q5 at the planner's recommendation)
 - **Date:** 2026-12-21
 - **Slice order:** 3 of 3, after [admin-users](../archive/admin-users/feature-spec.md) (the Delete button lives
   on its account page).
@@ -33,7 +33,8 @@ remains in the live database and I never have to hunt tables by hand.
 ## In scope
 
 - `POST /admin/users/{id}/erase` from the account page, confirmed by **typing the account's email**.
-- Deleted: the account, both challenge tables, queued/failed mail **addressed to** them, the pre-launch
+- Deleted: the account, both challenge tables, queued/failed mail **naming** their address (recipient or
+  `Reply-To`, so undelivered answers of an erased seller too) or carrying one of their enquiries, the pre-launch
   signup row; their listings (all statuses) with attribute values and search text; their seller
   profile; every enquiry where they are **buyer or seller**; their places (rooms inside); their search
   alerts and alert notices.
@@ -61,11 +62,15 @@ remains in the live database and I never have to hunt tables by hand.
   queued and a `failed` mail, a signup row, both challenges) is erased; then every table in the
   `public` schema is scanned — every `uuid` column for the id, every text/`jsonb`/`bytea`-as-text column
   for the email — and **no row matches**. The scan discovers tables from `information_schema`, so a
-  future table that holds a user id fails this test until it is added to erasure. Exemptions are a
-  named, commented list (expected: none).
+  future table is seen. **Amended at T0:** a scan is vacuous for a table the fixture has no row in, so
+  every table must also be classified: the person was found in it before the erase, or it is on a named,
+  commented list of tables that hold no person. Listing values and search text are asserted by listing id.
 - [ ] AC-5: **Other people are untouched:** a second person's listing, place, alert, enquiry (incl. one
   with the erased person as the other party — that row goes, it is about both), queued mail, and a mail
   whose address *contains* the erased address as a substring (`xann@example.com` vs `ann@example.com`) all survive.
+- [ ] AC-5a (added at T0): queued **and** `failed` relay mail goes in all three directions: an answer whose
+  `Reply-To` is the erased seller; an enquiry the erased buyer wrote, addressed to somebody else; anything
+  addressed to them. An address with an apostrophe (`o'brien@example.com`) is found.
 - [ ] AC-6: The erased person's public listing and place pages are the one 404; `/browse`, `/places`
   and search text no longer find them; the search alert they held never fires.
 - [ ] AC-7: A browser still signed in as the erased person is anonymous on its next request (the user
@@ -84,7 +89,8 @@ remains in the live database and I never have to hunt tables by hand.
   (c) values deleted after listings; (d) enquiries by `seller_id` only (buyer rows left); (e) queued
   mail matched by bare substring (AC-5's `xann@` mail deleted); (f) a holder not registered (tag
   removed) — AC-4 must catch it; (g) I-31 removed; (h) confirmation not checked; (i) Listing deletes
-  outside `holdSteady()`; (j) `failed` queue skipped.
+  outside `holdSteady()`; (j) `failed` queue skipped; (k) the
+  address token not slash-escaped (`o'brien@`); (l) relay mail not discarded by enquiry id.
 
 ## Failure contract
 

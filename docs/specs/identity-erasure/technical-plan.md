@@ -71,6 +71,16 @@ sessions die at the next refresh (AC-7); limiter keys keyed by the id expire on 
 **D8 — No event, no mail, no record.** Nothing listens; a "you were erased" mail is Q2; a log line names
 the user id at most (Q4).
 
+**D9 — Settled at T0 (2026-12-22), superseding the text above where they differ.**
+- `QueuedMail` has two methods: `discardNaming(Email)` and `discardMentioning(string ...$ids)`. The body is
+  `addslashes(serialize(…))`, so the token is `addslashes('s:<len>:"<email>"')`, matched with `strpos()`
+  (no `LIKE`, no wildcards). A non-UTF-8 body is stored base64: decode it in the same expression.
+- Q5 is yes: Listing's holder reads the person's enquiry ids and calls `discardMentioning()` **before**
+  deleting the enquiries (the enquiry mail carries `/enquiries/{id}`).
+- `UserRepository::erase(User)` deletes `prelaunch_signup`, both challenge tables, then the account, in one
+  transaction. Q1–Q4: no.
+- `QueuedMailTest` replaces `MessengerBodyShapeTest`: it writes through the real transports.
+
 ## Domain layer
 
 - Identity: `Port/PersonalDataHolder`; `Port/QueuedMail::discardTo(Email)`; `UserRepository::erase(User)`

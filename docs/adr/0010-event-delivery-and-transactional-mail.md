@@ -258,3 +258,10 @@ Recorded by the `search-alert-match` slice ([ADR-0034](./0034-search-alert-match
    (phase2-gate AC-22): DMARC digests, Resend bounce/complaint rates, Postmaster Tools, Yahoo Sender
    Hub, and the per-provider verification rate as the placement proxy. Microsoft (Outlook.com) was
    never tested — a known gap.
+
+## Amendment, 2026-12-22 — erasure reaches the queue by content
+
+Recorded by the `identity-erasure` slice ([ADR-0044](./0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md), decision 6). `messenger_messages` rows, `failed`
+included, that name an erased person's address or one of their enquiries are deleted through Identity's
+`QueuedMail` port. "Never prune `failed`" stands: this is erasure, not retention. The match depends on
+`PhpSerializer`'s escaped body; changing the serializer must change `DbalQueuedMail`.

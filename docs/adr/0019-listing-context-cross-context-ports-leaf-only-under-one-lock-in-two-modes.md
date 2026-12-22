@@ -423,3 +423,10 @@ Generalising ADR-0032's reminder rule: **a write of a `Listing` by anyone but it
 without excluding the seller, so it is a compare-and-set of the columns it changes, never `save()`.**
 `ListingRepository::saveModeration()` writes `status` + `taken_down_at` iff `status` still equals
 the loaded one, inside `holdSteady()`.
+
+### Amendment, 2026-12-22 — one port, three adapters ([ADR-0044](./0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md))
+
+Identity's `PersonalDataHolder` is the first cross-context port with several implementations, collected by
+a service tag. The adapters live with the data's owner, as decision 4 says. Listing's runs inside
+`Categories::holdSteady()` (decision 5) and calls Identity's `QueuedMail` for relay mail, so no Listing
+class names `messenger_messages`.
