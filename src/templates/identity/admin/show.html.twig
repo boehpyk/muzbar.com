@@ -1,0 +1,36 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}{{ user.email }}{% endblock %}
+
+{% block body %}
+    {# One account (ADR-0043), one statement (`DbalUsers::find()`). Roles are read-only: who is an
+       admin stays decided by shell access (D3) — no grant/revoke control on this page, ever. #}
+    <h1>{{ user.email }}</h1>
+
+    <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt class="font-medium text-stone-600">Id</dt><dd class="font-mono text-xs">{{ user.id }}</dd>
+        <dt class="font-medium text-stone-600">Registered</dt><dd>{{ user.registeredAt|date('Y-m-d H:i T') }}</dd>
+        <dt class="font-medium text-stone-600">Email verified</dt><dd class="admin-user-verified">{{ user.emailVerifiedAt ? user.emailVerifiedAt|date('Y-m-d H:i T') : 'No' }}</dd>
+        <dt class="font-medium text-stone-600">Password</dt><dd>{{ user.hasPassword ? 'Set' : 'Not set' }}</dd>
+        <dt class="font-medium text-stone-600">Google</dt><dd>{{ user.hasGoogle ? 'Linked' : 'Not linked' }}</dd>
+        <dt class="font-medium text-stone-600">Roles</dt><dd class="font-mono text-xs">{{ user.roles|join(', ') }}</dd>
+    </dl>
+
+    <p class="text-sm text-stone-600">Roles change on the console only: <code class="admin-user-grant-role">make console cmd="muzbar:identity:grant-role &lt;email&gt; ROLE_ADMIN"</code> (add <code>--revoke</code> to remove).
+        {# Never the stored email inside the command: an address is chosen by whoever registered it and may hold `$(…)` or backticks, so a pasted line would run them in the admin's shell. #}</p>
+
+    <p><a href="{{ path('admin_listing_index', {seller: user.id}) }}">Listings</a> · <a href="{{ path('admin_place_index', {owner: user.id}) }}">Places</a></p>
+
+    <div class="my-6 flex gap-2">
+        <form method="post" action="{{ path('admin_user_verify_email', {id: user.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('verify-email-' ~ user.id) }}">
+            <button type="submit">Verify email</button>
+        </form>
+        <form method="post" action="{{ path('admin_user_send_password_link', {id: user.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('send-password-link-' ~ user.id) }}">
+            <button type="submit">Send password link</button>
+        </form>
+    </div>
+
+    <p><a href="{{ path('admin_user_index') }}">Back to users</a></p>
+{% endblock %}

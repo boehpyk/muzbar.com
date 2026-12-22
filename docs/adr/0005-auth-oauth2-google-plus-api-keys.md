@@ -210,3 +210,10 @@ Ownership stays the permission for every owner act. Moderation adds the first **
 on a domain write: `takeDown()`/`reinstate()` on `Listing` and `ServiceProvider` take no user id;
 `ROLE_ADMIN` is checked at the door by the same two locks (`#[IsGranted]` + `^/admin(/|$)`). The
 Domain has no "moderator" type. Before a second `ROLE_ADMIN` is granted, add `taken_down_by` (ADR-0042 D4).
+
+### Amendment, 2026-12-21 — accounts on the web, roles still on the console ([ADR-0043](./0043-account-administration-on-the-web-roles-stay-on-the-console-an-account-may-be-born-without-a-credential.md))
+
+Point 2 of the 2026-11-14 amendment now binds **roles only**: `/admin/users` lets an admin browse,
+create (email only, no credential, unverified — I-30), mark an email verified and send a password
+link. Granting and revoking roles stays console-only (point 1 unchanged); the account page shows
+roles read-only with the `grant-role` line. Both locks (point 3) guard every route.

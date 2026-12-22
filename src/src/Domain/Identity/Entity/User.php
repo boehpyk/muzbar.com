@@ -23,7 +23,11 @@ use App\Domain\Shared\Event\RecordsEvents;
  * It is the consistency boundary for its own credentials, roles and verification state — and it is
  * kept small on purpose. Linked `OAuthIdentity` values live inside it (ADR-0014), because the
  * rules about them — one per provider (I-28), and linking discarding an unproven password (I-29) —
- * are rules about this user's credentials changing together. `ApiKey` is a *separate* aggregate in Phase 3, because an API key has its own lifecycle and
+ * are rules about this user's credentials changing together.
+ *
+ * I-27 (ADR-0014, narrowed by ADR-0043): every creation path except `registerByAdmin()` (I-30)
+ * yields a credential — a password, a linked identity, or both — and no transition removes a
+ * user's last credential. `ApiKey` is a *separate* aggregate in Phase 3, because an API key has its own lifecycle and
  * nothing about revoking one needs to be transactionally consistent with a user's roles.
  *
  * Two things this class deliberately does **not** do:
@@ -66,7 +70,9 @@ final class User
 
     /**
      * The provider identities this account can sign in with (ADR-0014): at most one per provider
-     * (I-28), and together with the password at least one credential exists (I-27).
+     * (I-28). Together with the password they are the account's credentials (I-27, as narrowed by
+     * ADR-0043): every creation path except `registerByAdmin()` yields at least one, and no
+     * transition removes the last.
      *
      * Declared here, outside the constructor, for the same reason as `passwordChangedAt`: `register()`
      * has nothing to supply, and the one creation path that does (`registerWithOAuth()`) sets it
@@ -95,7 +101,7 @@ final class User
     }
 
     /**
-     * The one and only way a User comes into existence.
+     * The usual way a User comes into existence (see also `registerWithOAuth()`, `registerByAdmin()`).
      *
      * A named creation method rather than a public constructor because "register" is a business
      * event with a meaning, while `new User(...)` is a memory allocation with none. It takes a
@@ -142,6 +148,28 @@ final class User
     }
 
     /**
+     * The third way a User comes into existence: an admin creates it from an email alone (ADR-0043).
+     *
+     * I-30: born with **no credential** and **unverified** — the deliberate exception to I-27. The
+     * admin must never know a member's password, so there is no `HashedPassword` here (contrast
+     * `register()`); and the admin's word is not proof of the mailbox, so the account is not born
+     * verified (contrast `registerWithOAuth()`, whose provider did prove it). The person reaches a
+     * credential themselves: a password reset (which also verifies, ADR-0011 d.6) or a Google
+     * sign-in on this address (I-29 then has no password to discard). Until then I-5 keeps it
+     * unusable.
+     *
+     * Records `UserRegistered` only — it is a registration, so the existing listener sends the
+     * ordinary verification mail.
+     */
+    public static function registerByAdmin(UserId $id, Email $email, \DateTimeImmutable $registeredAt): self
+    {
+        $user = new self($id, $email, null, [Role::User], null, $registeredAt);
+        $user->recordThat(new UserRegistered($id, $email, $registeredAt));
+
+        return $user;
+    }
+
+    /**
      * Attach a provider identity to this existing account (ADR-0014).
      *
      * PRECONDITION, ENFORCED BY THE CALLER: the provider verified an address equal to this account's
@@ -178,8 +206,11 @@ final class User
             // `UserPasswordChanged` is not recorded — that event would send a "your password was
             // changed" mail to someone who changed nothing. Any reset link still outstanding for this
             // address sits in the very mailbox that just proved itself, so I-23 needs nothing extra.
+            //
+            // The event reports a discard only when there was a password to discard: an
+            // admin-created account (I-30) never had one (ADR-0043 d.5).
+            $passwordDiscarded = $this->hasPassword();
             $this->passwordHash = null;
-            $passwordDiscarded = true;
         }
 
         $this->oauthIdentities[] = $identity;

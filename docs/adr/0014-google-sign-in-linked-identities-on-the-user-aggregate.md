@@ -86,3 +86,11 @@ ADR left open or got subtly wrong:
     `jsonb_path_ops` index — add it when `identity_user` passes ~100k rows (Doctrine XML cannot
     express it, so it will need a schema-filter note).
   - Any future **unlink** must re-check I-27 (a user holds a password, an identity, or both).
+
+### Amendment, 2026-12-21 — I-27 narrowed; `passwordDiscarded` only when a password existed ([ADR-0043](./0043-account-administration-on-the-web-roles-stay-on-the-console-an-account-may-be-born-without-a-credential.md))
+
+`User::registerByAdmin()` creates an account with no credential (I-30), so I-27 now reads: **every
+creation path except `registerByAdmin()` yields a credential, and no transition removes a user's
+last credential.** I-29 still drops a password only in the call that adds an identity, and a future
+unlink must still re-check I-27. `linkOAuthIdentity()` sets `passwordDiscarded` to whether a password
+was actually held, so linking Google to an admin-created account no longer reports a discard.

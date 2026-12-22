@@ -14,7 +14,7 @@
         <dt class="font-medium text-stone-600">Published</dt><dd>{{ listing.publishedAt ? listing.publishedAt|date('Y-m-d H:i T') : '—' }}</dd>
         <dt class="font-medium text-stone-600">Expires</dt><dd>{{ listing.expiresAt ? listing.expiresAt|date('Y-m-d H:i T') : '—' }}</dd>
         <dt class="font-medium text-stone-600">Taken down</dt><dd>{{ listing.takenDownAt ? listing.takenDownAt|date('Y-m-d H:i T') : '—' }}</dd>
-        <dt class="font-medium text-stone-600">Seller id</dt><dd><a href="{{ path('admin_listing_index', {seller: listing.sellerId}) }}" class="font-mono text-xs">{{ listing.sellerId }}</a></dd>
+        <dt class="font-medium text-stone-600">Seller id</dt><dd><a href="{{ path('admin_user_show', {id: listing.sellerId}) }}" class="font-mono text-xs">{{ listing.sellerId }}</a></dd>
     </dl>
 
     {% if listing.live %}

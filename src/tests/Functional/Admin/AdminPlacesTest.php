@@ -224,7 +224,10 @@ final class AdminPlacesTest extends WebTestCase
         self::assertCount(20, $this->namesIn($first));
         $next = $first->filter('nav a[rel="next"]')->attr('href');
         self::assertSame('/admin/places?status=published&page=2', $next);
-        self::assertSame(['P00'], $this->namesIn($this->client->request('GET', (string) $next)));
+        $second = $this->client->request('GET', (string) $next);
+        self::assertSame(['P00'], $this->namesIn($second));
+        self::assertSame('/admin/places?status=published', $second->filter('nav a[rel="prev"]')->attr('href'));
+        self::assertCount(0, $second->filter('nav a[rel="next"]'));
     }
 
     // ---------------------------------------------------------------- AC-4
@@ -250,6 +253,17 @@ final class AdminPlacesTest extends WebTestCase
     }
 
     // ---------------------------------------------------------------- AC-6, AC-7, AC-12
+
+    public function testTheOwnerIdOnTheDetailPageLinksToTheAccount(): void
+    {
+        $this->signInAsAda();
+        $owner = '0193a000-0000-7000-8000-0000000000a1';
+        $id = $this->place('published', 'Linked', $owner);
+
+        $page = $this->client->request('GET', '/admin/places/'.$id);
+
+        self::assertCount(1, $page->filter('main a[href="/admin/users/'.$owner.'"]'));
+    }
 
     public function testTheDetailPageIsOneStatementAndLinksThePublicPageOnlyWhenPublished(): void
     {
