@@ -545,8 +545,9 @@ launch is not a Phase 2 item.
 - [x] `admin-users` *(unnumbered; done 2026-12-22, `/verify` PASS in two iterations — ADR-0043)* — browse,
       search, inspect and create accounts (email only, no credential), verify an email and send a
       password link from the web; roles stay console-only. Slice 2 of 3 of the admin work.
-- [ ] `identity-erasure` *(unnumbered; planned — [spec](./specs/identity-erasure/feature-spec.md))* —
-      delete a user and everything they own. ADR-0044.
+- [ ] `identity-erasure` *(unnumbered; implemented 2026-12-22, awaiting `/verify` — [spec](./specs/identity-erasure/feature-spec.md))* —
+      delete a user and everything they own (ADR-0044). Slice 3 of 3 of the admin work. Follow-up if wanted:
+      self-service deletion on `/account`, same handler.
 - **Gate — Search Latency Benchmark** — **MET 2026-12-06** (box, `adc2ee2`, 10 000 live + 10 000
       expired, B1–B8 load p95 61–152 ms; ADR-0026 2026-12-06 amendment) (PRD metric + validation #1): seed 10k+ mock listings; prove
       **p95 < 200 ms per scenario at 10 req/s arriving** (ADR-0026 as amended 2026-11-25), with the

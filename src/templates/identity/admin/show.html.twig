@@ -32,5 +32,17 @@
         </form>
     </div>
 
+    <section class="my-6">
+        <h2>Delete account</h2>
+        <p class="text-sm text-stone-600">Deletes the account and everything this person owns or wrote: listings, places, messages, search alerts and undelivered mail. This cannot be undone.</p>
+        <form method="post" action="{{ path('admin_user_erase', {id: user.id}) }}" class="admin-user-erase">
+            <input type="hidden" name="_token" value="{{ csrf_token('erase-' ~ user.id) }}">
+            <label for="erase-confirmation">Type the account's email to confirm</label>
+            {% if eraseError is defined %}<ul id="erase-error" role="alert"><li>{{ eraseError }}</li></ul>{% endif %}
+            <input type="email" id="erase-confirmation" name="confirmation" required autocomplete="off"{% if eraseError is defined %} aria-invalid="true" aria-describedby="erase-error"{% endif %}>
+            <button type="submit">Delete account</button>
+        </form>
+    </section>
+
     <p><a href="{{ path('admin_user_index') }}">Back to users</a></p>
 {% endblock %}
