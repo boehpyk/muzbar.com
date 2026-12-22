@@ -18,9 +18,14 @@ trait QueuesRealMail
     /** Returns the row's id. */
     private function queue(Email $mail, string $transport = 'async'): int
     {
+        return $this->queueMessage(new SendEmailMessage($mail), $transport);
+    }
+
+    private function queueMessage(object $message, string $transport): int
+    {
         $service = self::getContainer()->get('messenger.transport.'.$transport);
         self::assertInstanceOf(DoctrineTransport::class, $service);
-        $service->send(new Envelope(new SendEmailMessage($mail)));
+        $service->send(new Envelope($message));
         $id = $this->db->fetchOne('SELECT max(id) FROM messenger_messages');
         self::assertIsInt($id);
 

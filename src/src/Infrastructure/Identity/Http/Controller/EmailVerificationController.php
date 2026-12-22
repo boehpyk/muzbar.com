@@ -292,9 +292,9 @@ final class EmailVerificationController extends AbstractController
             //     aggregate then found a different one. That is a repository returning a row it was
             //     not asked for, i.e. a broken DBAL type or a broken query.
             //   UserNotFound — the request holds a `UserId` matching no row. There is no FK
-            //     (ADR-0009 decision 4) and nothing deletes users today, so a dangling request means
-            //     a user row was removed without cleaning this table up. Worth knowing about before
-            //     the GDPR-erasure conversation, which will have to sweep it.
+            //     (ADR-0009 decision 4), and erasure deletes challenges before the account
+            //     (ADR-0044), so a dangling request means a race with an erasure, or a user row
+            //     removed by hand.
             //
             // The visitor gets the same sentence as everyone else. They cannot act on any of this
             // and telling them would only leak that *something* exists behind that token.

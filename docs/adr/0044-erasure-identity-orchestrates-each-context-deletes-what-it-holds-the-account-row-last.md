@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Established by** the `identity-erasure` slice ([spec](../specs/identity-erasure/feature-spec.md);
-  [plan](../specs/identity-erasure/technical-plan.md) D1–D9; owner approved 2026-12-22 with Q1–Q5 at the
+- **Established by** the `identity-erasure` slice ([spec](../specs/archive/identity-erasure/feature-spec.md);
+  [plan](../specs/archive/identity-erasure/technical-plan.md) D1–D9; owner approved 2026-12-22 with Q1–Q5 at the
   planner's recommendation) — slice 3 of 3 of the admin work, after ADR-0042 and ADR-0043.
 - **Amends** ADR-0009 (the erasure list becomes code plus a test), ADR-0010 (the queue is reached by
   content), ADR-0012 (its erasure specification is realised), ADR-0019 (one port, three adapters).
@@ -37,11 +37,14 @@ advance: challenge rows go before the account row, and retention windows do not 
    removes the text the person wrote that is queued to somebody else. The address is matched as
    Messenger's serialised, **slash-escaped** token (`s:15:\"ann@example.com\"`), so `xann@…` is not
    `ann@…` and `o'brien@…` is found; matching is `strpos()`, so there are no wildcards to escape.
+   **The table holds more than mail:** `MatchSearchAlerts` carries the seller's id and can sit in `failed`
+   forever, so the handler also calls `discardMentioning()` with the person's id (found by `/verify`).
 7. **Completeness is a test, not a list.** `ErasureCompletenessTest` scans every row of every table in
    `public` after an erase. A scan alone is vacuous for a new table, because the fixture has no row in
    it. So every table must also be **classified**: either the fixture person was found in it *before*
    the erase, or it is on a short commented list of tables that hold no person. A new table is red
-   until someone decides.
+   until someone decides. **Its limit:** it classifies tables, not message types. A new Messenger message
+   carrying a personal id is found only if it is queued in the fixture.
 8. **No event, no mail, no record, no log line.** Keeping a register of erased people is keeping data
    about them.
 
@@ -51,8 +54,11 @@ advance: challenge rows go before the account row, and retention windows do not 
 - **Negative / residuals — erasure does not reach:** `pg_dump` backups until rotated; Sentry (scrubbed)
   and container logs until they age out; mail already delivered; another member's alert notice naming a
   deleted listing id; an alert mail already queued to another member that quotes a deleted listing's
-  title. A request already in flight as the person may recreate a row; erase again removes nothing once
-  the account is gone, so such an orphan needs a hand delete (`ponytail:` accepted at this traffic).
+  title. A request or worker job already in flight may write a row behind the erase; a re-run
+  answers 404 once the account is gone, so such an orphan needs a hand delete (`ponytail:` accepted at
+  this traffic). It is not harmless: an orphaned published listing makes every renewal-reminder run abort
+  when it falls due, and an orphaned alert fails each matching publish. The orphan query is in
+  docs/infrastructure.md §*GDPR erasure*.
 - **Rotating Messenger's serializer breaks decision 6 silently in production** — `QueuedMailTest` writes
   through the real transports, so it fails first.
 - Not built: self-service deletion on `/account`. It would call the same handler and is the next slice

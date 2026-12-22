@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Identity;
 
 use App\Application\Identity\Command\EraseUser;
 use App\Application\Identity\Handler\EraseUserHandler;
+use App\Application\Notification\Command\MatchSearchAlerts;
 use App\Domain\Identity\Entity\User;
 use App\Domain\Identity\Port\PersonalDataHolder;
 use App\Domain\Identity\Port\QueuedMail;
@@ -64,6 +65,7 @@ final class ErasureCompletenessTest extends KernelTestCase
     private User $ann;
     private User $bob;
     private User $xann;
+    private string $othersEnquiry;
     /** @var list<string> ids that are Ann's: her account, listings and enquiries */
     private array $annsIds;
     /** @var array<string, int> what must survive, by description */
@@ -90,7 +92,12 @@ final class ErasureCompletenessTest extends KernelTestCase
             $this->enquire($anns, $this->bob),   // about Ann as seller: her address is the answer's Reply-To
             $this->enquire($bobs, $this->ann),   // written by Ann, queued to Bob
         ];
-        $this->enquire($bobs, $this->xann);      // about neither
+        $this->othersEnquiry = $this->enquire($bobs, $this->xann); // about neither
+        foreach (['async', 'failed'] as $transport) {
+            // Not a mail, but it shares the table and carries the seller's id.
+            $this->queueMessage(new MatchSearchAlerts($anns->id()->toString(), $this->ann->id()->toString()), $transport);
+            $this->queueMessage(new MatchSearchAlerts($bobs->id()->toString(), $this->bob->id()->toString()), $transport);
+        }
 
         foreach ([$this->ann, $this->bob, $this->xann] as $user) {
             $id = $user->id()->toString();
@@ -215,19 +222,32 @@ final class ErasureCompletenessTest extends KernelTestCase
                 $this->categories->record('discardMentioning');
             }
         };
+        $before = $this->annsListingRows();
+        self::assertNotContains(0, $before);
         $skipping = $this->createStub(Categories::class); // `holdSteady()` runs nothing
 
         (new ListingPersonalData($this->db, $skipping, $queue))->eraseAllOf($this->ann->id());
-        self::assertSame(3, $this->db->fetchOne('SELECT count(*) FROM listing_listing WHERE seller_id = ?', [$this->ann->id()->toString()]), 'Something is deleted outside the closure.');
+        self::assertSame($before, $this->annsListingRows(), 'Something is deleted outside the closure.');
         self::assertSame([], $categories->calls());
 
         (new ListingPersonalData($this->db, $categories, $queue))->eraseAllOf($this->ann->id());
         self::assertSame([['discardMentioning', true]], $categories->calls());
         self::assertSame(1, $categories->entries());
-        self::assertSame(0, $this->db->fetchOne('SELECT count(*) FROM listing_listing WHERE seller_id = ?', [$this->ann->id()->toString()]));
+        self::assertSame([0, 0, 0, 0], $this->annsListingRows());
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** @return list<int> everything `ListingPersonalData` deletes itself, one count per table */
+    private function annsListingRows(): array
+    {
+        return array_map(fn (string $sql): int => $this->rowCount($sql, ['id' => $this->ann->id()->toString()]), [
+            'SELECT count(*) FROM listing_enquiry WHERE :id IN (seller_id, buyer_id)',
+            'SELECT count(*) FROM listing_attribute_value v JOIN listing_listing l ON l.id = v.listing_id WHERE l.seller_id = :id',
+            'SELECT count(*) FROM listing_seller_profile WHERE seller_id = :id',
+            'SELECT count(*) FROM listing_listing WHERE seller_id = :id',
+        ]);
+    }
 
     private function command(): EraseUser
     {
@@ -335,8 +355,11 @@ final class ErasureCompletenessTest extends KernelTestCase
         $counts['values'] = $this->rowCount('SELECT count(*) FROM listing_attribute_value v JOIN listing_listing l ON l.id = v.listing_id WHERE l.seller_id = :id', $bob);
         $counts['search text'] = $this->rowCount('SELECT count(*) FROM search_listing_text t JOIN listing_listing l ON l.id = t.listing_id WHERE l.seller_id = :id', $bob);
         $counts['their enquiry'] = $this->rowCount('SELECT count(*) FROM listing_enquiry WHERE buyer_id = :id', ['id' => $this->xann->id()->toString()]);
-        // Plain mail to xann (2), plus the xann–Bob enquiry's mail and answer on both queues (4).
+        // Plain mail to xann and the answer they got; the enquiry they wrote names only Bob, so it is found by id.
         $counts['mail naming xann'] = $this->rowCount("SELECT count(*) FROM messenger_messages WHERE body LIKE '%\"xann@example.com%'", []);
+        $counts['mail about their enquiry'] = $this->rowCount("SELECT count(*) FROM messenger_messages WHERE body LIKE '%' || :id || '%'", ['id' => $this->othersEnquiry]);
+        $counts['plain mail to bob'] = $this->rowCount("SELECT count(*) FROM messenger_messages WHERE body LIKE '%\"bob@example.com%' AND body LIKE '%Hello.%'", []);
+        $counts["matching bob's listing"] = $this->rowCount("SELECT count(*) FROM messenger_messages WHERE body LIKE '%MatchSearchAlerts%' AND body LIKE '%' || :id || '%'", $bob);
 
         return $counts;
     }

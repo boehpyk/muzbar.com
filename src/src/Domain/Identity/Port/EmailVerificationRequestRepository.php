@@ -181,10 +181,8 @@ interface EmailVerificationRequestRepository
      * **Deliberately absent, so that the absences read as decisions rather than gaps:** no
      * `deleteRedeemed()` (it would be the "dead" predicate again, and it would delete precisely the
      * rows the retention window exists to keep), no `findExpiredBefore()` returning objects (it would
-     * reintroduce hydration and with it the corrupt-row stall), and no `deleteForUser()` — that one
-     * belongs to the future GDPR-erasure slice, which must add it with a caller, an ordering rule and
-     * a decision behind it (ADR-0012 decision 6), not to a housekeeping job that happens to be in the
-     * neighbourhood.
+     * reintroduce hydration and with it the corrupt-row stall), and no `deleteForUser()` — an
+     * erasure deletes these rows together with the account, in `UserRepository::erase()` (ADR-0044).
      *
      * @param int $limit the maximum number of rows to delete in this call; must be positive
      */

@@ -34,7 +34,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Twig context — the body.
  *
  * No `->from()` (`mailer.yaml`, the `TwigPasswordResetMailer` reasoning) and no error handling: a
- * missing account (unreachable today — sign-in needs a verified account, nothing deletes one) throws
+ * missing account (only a write racing an erasure, ADR-0044) throws
  * with **ids only**, and a transport failure propagates; both become a 500 → `error` → Sentry.
  */
 final readonly class RelayForListing implements Relay

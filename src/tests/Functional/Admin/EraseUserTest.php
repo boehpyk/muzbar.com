@@ -70,12 +70,14 @@ final class EraseUserTest extends WebTestCase
     {
         $this->signInAsAda();
         $id = $this->member('ann@example.com');
+        DirectoryFactory::new()->ownedBy($id)->create();
 
         foreach (['', 'nn@example.com', 'ada@example.com', 'not an address', ['ann@example.com']] as $wrong) {
             $this->erase($id, $wrong);
             self::assertResponseStatusCodeSame(422);
             self::assertSame("Type the account's email to confirm.", $this->client->getCrawler()->filter('#erase-error')->text());
             self::assertSame(2, $this->userCount());
+            self::assertSame(1, DirectoryFactory::repository()->count(), 'Their content went before the refusal.');
         }
     }
 
@@ -83,6 +85,8 @@ final class EraseUserTest extends WebTestCase
     {
         $ada = $this->signInAsAda();
         $other = UserFactory::new()->admin()->create(['email' => Email::fromString('other@example.com')])->id()->toString();
+        DirectoryFactory::new()->ownedBy($ada)->create();
+        DirectoryFactory::new()->ownedBy($other)->create();
 
         foreach ([$ada => 'ada@example.com', $other => 'other@example.com'] as $id => $email) {
             $this->erase($id, $email);
@@ -90,6 +94,7 @@ final class EraseUserTest extends WebTestCase
             self::assertSame('An admin account cannot be deleted here. Revoke the role on the console first.', $this->client->getCrawler()->filter('#erase-error')->text());
         }
         self::assertSame(2, $this->userCount());
+        self::assertSame(2, DirectoryFactory::repository()->count(), 'Their content went before the refusal.');
     }
 
     public function testABadTokenIsTheSame403ForAnyIdAndAnUnknownIdIsA404AndGetIsNotAllowed(): void

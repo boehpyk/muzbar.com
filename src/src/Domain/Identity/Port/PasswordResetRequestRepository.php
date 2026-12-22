@@ -33,7 +33,7 @@ use App\Domain\Identity\ValueObject\UserId;
  * sweeper, named for *this* aggregate, and note that they are **not** the `deleteExpired()` the old
  * note imagined: the threshold arrives from the caller instead of being assumed, and the delete
  * refuses to run without a limit. What remains absent, still deliberately: `deleteRedeemed()` and
- * `deleteForUser()` — see `deleteExpiredBefore()` for why neither is a convenience worth having yet.
+ * `deleteForUser()` — see `deleteExpiredBefore()` for why.
  */
 interface PasswordResetRequestRepository
 {
@@ -221,10 +221,8 @@ interface PasswordResetRequestRepository
      * **Deliberately absent, so the gaps read as decisions:** no `deleteRedeemed()` (the "dead"
      * predicate again, and it would delete precisely the rows the window exists to keep), no
      * `findExpiredBefore()` returning objects (hydration back through the front door), and no
-     * `deleteForUser()`. The last one is the future GDPR-erasure slice's method and must be added by
-     * the slice that has a caller, the ordering rule — **challenge rows before the `identity_user`
-     * row** — and the carve-out that retention windows do not apply to an erasure request (ADR-0012
-     * decision 6). It is not a convenience for a housekeeping job to acquire in passing.
+     * `deleteForUser()`: an erasure deletes these rows together with the account, in
+     * `UserRepository::erase()` (ADR-0044).
      *
      * @param int $limit the maximum number of rows to delete in this call; must be positive
      */

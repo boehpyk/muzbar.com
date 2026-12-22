@@ -12,5 +12,5 @@
 - [x] T5: Identity — `DbalQueuedMail` (+ `MessengerBodyShapeTest`), `DoctrineUserRepository::erase()`.
 - [x] T6: `UserAdminController::erase()` + the confirmation form.
 - [x] T7: Tests — AC-1…AC-11, `IdentityIsolationTest`; run the AC-12 mutations.
-- [ ] T8: `/verify` (docs done): CLAUDE.md (an *Erasure* footgun block: a new table keyed by a user id needs its
+- [x] T8: `/verify` (docs done): CLAUDE.md (an *Erasure* footgun block: a new table keyed by a user id needs its
       holder — the scan will say so), FORboehpyk.md, roadmap.

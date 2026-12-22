@@ -18,7 +18,7 @@ use App\Domain\Identity\ValueObject\UserId;
 /**
  * THE ORDER IS THE DESIGN (ADR-0044 d.3–d.4). There is no transaction across contexts, so the account
  * row is the commit point and goes **last**: everything else is found through it — the holders by its
- * id, the queued mail by its address. A crash anywhere leaves an account with less data, and running
+ * id, the queue by its id and address. A crash anywhere leaves an account with less data, and running
  * the erase again finishes. Account first would leave rows nobody can find.
  *
  * No event, no mail, no log line: a record of who was erased is data about them (ADR-0044 d.8).
@@ -54,6 +54,8 @@ final readonly class EraseUserHandler
             $holder->eraseAllOf($id);
         }
         $this->queuedMail->discardNaming($user->email());
+        // Not only mail waits there: "match alerts for this listing" carries its seller's id.
+        $this->queuedMail->discardMentioning($id->toString());
         $this->users->erase($user);
     }
 

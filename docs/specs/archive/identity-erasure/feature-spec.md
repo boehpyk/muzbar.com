@@ -13,7 +13,7 @@
   means deleting all entities which belong to him")
 - **Status:** Approved 2026-12-22 (Q1–Q5 at the planner's recommendation)
 - **Date:** 2026-12-21
-- **Slice order:** 3 of 3, after [admin-users](../archive/admin-users/feature-spec.md) (the Delete button lives
+- **Slice order:** 3 of 3, after [admin-users](../admin-users/feature-spec.md) (the Delete button lives
   on its account page).
 
 ## Ubiquitous language (this slice)
@@ -51,13 +51,13 @@ remains in the live database and I never have to hunt tables by hand.
 
 ## Acceptance criteria
 
-- [ ] AC-1: Route under `/admin/users`, both locks; POST only; CSRF before lookup (same 403 for every id).
-- [ ] AC-2: The confirmation field must equal the account's email after `Email` normalisation; otherwise
+- [x] AC-1: Route under `/admin/users`, both locks; POST only; CSRF before lookup (same 403 for every id).
+- [x] AC-2: The confirmation field must equal the account's email after `Email` normalisation; otherwise
   422 "Type the account's email to confirm.", **nothing deleted**.
-- [ ] AC-3: Erasing an account holding `ROLE_ADMIN` → 422 "An admin account cannot be deleted here.
+- [x] AC-3: Erasing an account holding `ROLE_ADMIN` → 422 "An admin account cannot be deleted here.
   Revoke the role on the console first.", nothing deleted (I-31 — covers "not yourself" and "never the
   last admin").
-- [ ] AC-4: After a successful erase, **`ErasureCompletenessTest`**: a fixture person with at least one row
+- [x] AC-4: After a successful erase, **`ErasureCompletenessTest`**: a fixture person with at least one row
   in every table listed in the technical plan's D3 (as seller *and* buyer, owner, subscriber, with a
   queued and a `failed` mail, a signup row, both challenges) is erased; then every table in the
   `public` schema is scanned — every `uuid` column for the id, every text/`jsonb`/`bytea`-as-text column
@@ -65,27 +65,27 @@ remains in the live database and I never have to hunt tables by hand.
   future table is seen. **Amended at T0:** a scan is vacuous for a table the fixture has no row in, so
   every table must also be classified: the person was found in it before the erase, or it is on a named,
   commented list of tables that hold no person. Listing values and search text are asserted by listing id.
-- [ ] AC-5: **Other people are untouched:** a second person's listing, place, alert, enquiry (incl. one
+- [x] AC-5: **Other people are untouched:** a second person's listing, place, alert, enquiry (incl. one
   with the erased person as the other party — that row goes, it is about both), queued mail, and a mail
   whose address *contains* the erased address as a substring (`xann@example.com` vs `ann@example.com`) all survive.
-- [ ] AC-5a (added at T0): queued **and** `failed` relay mail goes in all three directions: an answer whose
+- [x] AC-5a (added at T0): queued **and** `failed` relay mail goes in all three directions: an answer whose
   `Reply-To` is the erased seller; an enquiry the erased buyer wrote, addressed to somebody else; anything
   addressed to them. An address with an apostrophe (`o'brien@example.com`) is found.
-- [ ] AC-6: The erased person's public listing and place pages are the one 404; `/browse`, `/places`
+- [x] AC-6: The erased person's public listing and place pages are the one 404; `/browse`, `/places`
   and search text no longer find them; the search alert they held never fires.
-- [ ] AC-7: A browser still signed in as the erased person is anonymous on its next request (the user
+- [x] AC-7: A browser still signed in as the erased person is anonymous on its next request (the user
   provider no longer finds them) — no 500.
-- [ ] AC-8: **Order and retry:** a failure injected after any holder (test double throwing) leaves the
+- [x] AC-8: **Order and retry:** a failure injected after any holder (test double throwing) leaves the
   account row **present**; re-running the erase completes it and AC-4 holds. The account row is the
   last delete; the challenge rows go before it (ADR-0012 spec, rule 1).
-- [ ] AC-9: Listing's deletes run inside `Categories::holdSteady()` (recording double) and delete
+- [x] AC-9: Listing's deletes run inside `Categories::holdSteady()` (recording double) and delete
   attribute values **before** the listings they are found through.
-- [ ] AC-10: Isolation: `IdentityIsolation` (new, copied from `CatalogIsolationTest`) — Identity's
+- [x] AC-10: Isolation: `IdentityIsolation` (new, copied from `CatalogIsolationTest`) — Identity's
   Domain/Application import nothing from other contexts and Identity's Infrastructure names no other
   context's table; each holder adapter names only its own context's tables.
-- [ ] AC-11: 303 to `/admin/users` with flash "Account deleted."; nothing about the person logged at any
+- [x] AC-11: 303 to `/admin/users` with flash "Account deleted."; nothing about the person logged at any
   level (the id at most — Q4).
-- [ ] AC-12: Mutations — (a) the account row deleted first; (b) challenges after the account;
+- [x] AC-12: Mutations — (a) the account row deleted first; (b) challenges after the account;
   (c) values deleted after listings; (d) enquiries by `seller_id` only (buyer rows left); (e) queued
   mail matched by bare substring (AC-5's `xann@` mail deleted); (f) a holder not registered (tag
   removed) — AC-4 must catch it; (g) I-31 removed; (h) confirmation not checked; (i) Listing deletes
@@ -100,4 +100,4 @@ remains in the live database and I never have to hunt tables by hand.
 | Unknown/malformed id | 404 (an erased account's page is a 404 too) |
 | Wrong confirmation / admin account | 422, nothing deleted |
 | A holder throws mid-way (DB error) | 500 logged at error (Sentry, ids only); account row and later holders untouched; re-run completes |
-| The person writes concurrently (an in-flight request recreates a row) | possible leftover; re-running the erase removes it (documented ceiling) |
+| The person writes concurrently (an in-flight request recreates a row) | possible leftover, which a re-run cannot remove once the account is gone (404): delete it by hand with the runbook's orphan query (documented ceiling; corrected at `/verify`) |

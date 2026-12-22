@@ -30,9 +30,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * the same URL as the body's "Stop these emails" link. Every URL is absolute on `DEFAULT_URI` — this
  * runs in `messenger-worker`, outside any request.
  *
- * No `->from()` (`mailer.yaml`) and no error handling: a missing account (unreachable — nothing deletes
- * users) throws with **ids only**, and a transport failure propagates; either rolls the claim back
- * (`AlertNotices::once()`) and fails that alert (ADR-0034 d.8).
+ * No `->from()` (`mailer.yaml`) and no error handling: a missing account (only an
+ * alert saved while its owner was being erased, ADR-0044) throws with **ids only**, and a transport
+ * failure propagates; either rolls the claim back (`AlertNotices::once()`) and fails that alert (ADR-0034 d.8).
  */
 final readonly class SubscribersForNotification implements Subscribers
 {

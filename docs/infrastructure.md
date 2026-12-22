@@ -297,6 +297,21 @@ Built by `identity-erasure` ([ADR-0044](./adr/0044-erasure-identity-orchestrates
    container logs until they age out, and mail already delivered. **After restoring an old dump, erase
    again** everyone erased since it was taken (no register is kept, so check the mailbox where the
    requests arrived).
+4. **Right after an erase, check for orphans** — a request in flight at that moment can leave a row behind,
+   and pressing Delete again is a 404. Every count must be 0. Otherwise a listing without a seller aborts
+   the hourly renewal reminders for everybody (`RenewalRemindersForListing`, "no account"):
+
+```sql
+SELECT 'listing' AS what, count(*) FROM listing_listing t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.seller_id)
+UNION ALL SELECT 'value', count(*) FROM listing_attribute_value t WHERE NOT EXISTS (SELECT 1 FROM listing_listing l WHERE l.id = t.listing_id)
+UNION ALL SELECT 'profile', count(*) FROM listing_seller_profile t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.seller_id)
+UNION ALL SELECT 'enquiry', count(*) FROM listing_enquiry t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.seller_id) OR NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.buyer_id)
+UNION ALL SELECT 'place', count(*) FROM directory_service_provider t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.owner_id)
+UNION ALL SELECT 'alert', count(*) FROM notification_search_alert t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.subscriber_id)
+UNION ALL SELECT 'notice', count(*) FROM notification_alert_notice t WHERE NOT EXISTS (SELECT 1 FROM identity_user u WHERE u.id = t.subscriber_id);
+```
+
+   For a listing, delete its `listing_attribute_value` rows before the `listing_listing` row.
 
 A new table that holds anything about a person is deleted by its context's `PersonalDataHolder`;
 `ErasureCompletenessTest` is red until the table is classified. The pruning job must not acquire an

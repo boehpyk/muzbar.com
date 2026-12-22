@@ -492,9 +492,9 @@ final class PasswordResetController extends AbstractController
             //     only signal that ever happens, and it is the entire reason I-23 exists as a second
             //     layer; a log that could not separate it from an expired link would waste it.
             //   UserNotFound — the request holds a `UserId` matching no row. There is no FK
-            //     (ADR-0009 decision 4) and nothing deletes users today, so a dangling request means
-            //     a user row was removed without cleaning this table up. Worth knowing before the
-            //     GDPR-erasure conversation, which will have to sweep it.
+            //     (ADR-0009 decision 4), and erasure deletes challenges before the account
+            //     (ADR-0044), so a dangling request means a race with an erasure, or a user row
+            //     removed by hand.
             //
             // The visitor gets the same sentence as everyone else. They can act on none of it, and
             // telling them would leak that *something* exists behind that token.

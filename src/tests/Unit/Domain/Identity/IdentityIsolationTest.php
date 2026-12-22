@@ -19,27 +19,18 @@ final class IdentityIsolationTest extends TestCase
     }
 
     /**
-     * @param list<string> $extensions
-     *
      * @return array<string, string> path relative to the project root => source without comments
      */
-    private function sourcesUnder(string $dir, array $extensions): array
+    private function sourcesUnder(string $dir): array
     {
         $files = [];
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root().'/'.$dir, \FilesystemIterator::SKIP_DOTS));
         foreach ($iterator as $file) {
-            if (!$file instanceof \SplFileInfo || !\in_array($file->getExtension(), $extensions, true)) {
+            if (!$file instanceof \SplFileInfo || 'php' !== $file->getExtension()) {
                 continue;
             }
-            $source = (string) file_get_contents($file->getPathname());
             $relative = substr($file->getPathname(), \strlen(self::root()) + 1);
-
-            $files[$relative] = match ($file->getExtension()) {
-                'php' => self::withoutPhpComments($source),
-                'twig' => preg_replace('/\{#.*?#\}/s', '', $source) ?? '',
-                'xml' => preg_replace('/<!--.*?-->/s', '', $source) ?? '',
-                default => $source,
-            };
+            $files[$relative] = self::withoutPhpComments((string) file_get_contents($file->getPathname()));
         }
 
         return $files;
@@ -60,7 +51,7 @@ final class IdentityIsolationTest extends TestCase
         $scanned = 0;
         $offences = [];
         foreach (['src/Domain/Identity', 'src/Application/Identity'] as $dir) {
-            foreach ($this->sourcesUnder($dir, ['php']) as $path => $code) {
+            foreach ($this->sourcesUnder($dir) as $path => $code) {
                 ++$scanned;
                 preg_match_all('/App\\\\(?:Domain|Application|Infrastructure)\\\\(?!Identity\\\\|Shared\\\\)\w+\\\\/', $code, $m);
                 foreach ($m[0] as $hit) {
@@ -88,7 +79,7 @@ final class IdentityIsolationTest extends TestCase
     /** @return list<string> tables of another context named in SQL position */
     private function foreignTablesIn(string $dir, string $own): array
     {
-        $files = $this->sourcesUnder($dir, ['php']);
+        $files = $this->sourcesUnder($dir);
         self::assertNotSame([], $files, $dir);
         $foreign = implode('|', array_diff(['identity', 'listing', 'catalog', 'directory', 'notification', 'search', 'editorial'], [$own]));
         $offences = [];

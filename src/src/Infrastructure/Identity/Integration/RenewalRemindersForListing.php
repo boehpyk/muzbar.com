@@ -22,9 +22,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * subject from `ListingTitle` (L-3 refuses every control character). The only link is "Your
  * listings" (plan D3): no token, no query string — renew stays the signed-in POST there.
  *
- * No `->from()` (`mailer.yaml`) and no error handling: a missing account (unreachable — nothing
- * deletes users) throws with **ids only**, and a transport failure propagates; either rolls the
- * claim back and aborts the run (plan D6, D8).
+ * No `->from()` (`mailer.yaml`) and no error handling: a missing account (only a
+ * listing saved while its seller was being erased, ADR-0044) throws with **ids only**, and a transport
+ * failure propagates; either rolls the claim back and aborts the run (plan D6, D8).
  */
 final readonly class RenewalRemindersForListing implements RenewalReminders
 {
