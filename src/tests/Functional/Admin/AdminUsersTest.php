@@ -155,6 +155,20 @@ final class AdminUsersTest extends WebTestCase
         self::assertCount(0, $third->filter('nav a[rel="next"]'));
     }
 
+    /** An address may carry shell syntax (`FILTER_VALIDATE_EMAIL` accepts it); the pasteable command must never contain it. */
+    public function testTheConsoleLineNeverCarriesTheStoredAddress(): void
+    {
+        $this->signInAsAda();
+        $id = $this->member('a`id`$HOME@example.com');
+
+        $page = $this->client->request('GET', '/admin/users/'.$id);
+        self::assertResponseIsSuccessful();
+        $command = $page->filter('main code.admin-user-grant-role')->text();
+        self::assertStringNotContainsString('`', $command);
+        self::assertStringNotContainsString('$', $command);
+        self::assertStringContainsString('<email>', $command);
+    }
+
     public function testTheAccountPageIsOneStatementWithLinksAndReadOnlyRoles(): void
     {
         $this->signInAsAda();
@@ -166,7 +180,7 @@ final class AdminUsersTest extends WebTestCase
         $page = $this->client->request('GET', '/admin/users/'.$id);
         self::assertResponseIsSuccessful();
         self::assertSame('target@example.com', $page->filter('main h1')->text());
-        self::assertStringContainsString('muzbar:identity:grant-role target@example.com ROLE_ADMIN', $page->filter('main')->text());
+        self::assertSame('make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN"', $page->filter('main code.admin-user-grant-role')->text());
         $facts = $page->filter('main dl dd')->each(static fn (Crawler $dd): string => $dd->text());
         self::assertSame([$id, 'No', 'Set', 'Not linked', 'ROLE_USER'], [$facts[0], $facts[2], $facts[3], $facts[4], $facts[5]]);
         self::assertCount(1, $page->filter('main a[href="/admin/listings?seller='.$id.'"]'));

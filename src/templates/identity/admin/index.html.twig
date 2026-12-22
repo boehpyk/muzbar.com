@@ -12,7 +12,7 @@
     <form method="get" action="{{ path('admin_user_index') }}" class="flex flex-wrap items-end gap-4">
         <div>
             <label for="admin-user-q">Email contains</label>
-            <input id="admin-user-q" type="search" name="q" value="{{ q }}" maxlength="180" class="w-96">
+            <input id="admin-user-q" type="search" name="q" value="{{ q }}" maxlength="{{ qMaxLength }}" class="w-96">
         </div>
         <button type="submit">Search</button>
     </form>

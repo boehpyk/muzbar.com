@@ -13,7 +13,7 @@
   means deleting all entities which belong to him")
 - **Status:** Draft
 - **Date:** 2026-12-21
-- **Slice order:** 3 of 3, after [admin-users](../admin-users/feature-spec.md) (the Delete button lives
+- **Slice order:** 3 of 3, after [admin-users](../archive/admin-users/feature-spec.md) (the Delete button lives
   on its account page).
 
 ## Ubiquitous language (this slice)

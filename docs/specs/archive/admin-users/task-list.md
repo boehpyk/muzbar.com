@@ -41,6 +41,6 @@
       `AdminListingsTest.php` (AC-12 links, AC-13 pager). Run AC-14 (a)–(k), record each in the PR.
 
 ## Close-out
-- [ ] T8: `/verify`; CLAUDE.md status line + an *Account admin* footgun block (no role edit on the web;
+- [x] T8: `/verify`; CLAUDE.md status line + an *Account admin* footgun block (no role edit on the web;
       I-27 narrowed; admin calls to the reset handler still hit I-21); `FORboehpyk.md`; `docs/roadmap.md`
       line 545.

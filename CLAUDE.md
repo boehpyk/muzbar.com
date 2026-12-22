@@ -512,6 +512,18 @@ Docker Compose · Traefik · Nginx.
 > place page shows only **ticked** handles. Slice 1 of 3 (`admin-users`, `identity-erasure` planned).
 > [ADR-0042](./docs/adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md)
 > + ADR-0005/0006/0019/0021/0036 amendments. **Migrate before or with the code** (`Version20261221120000`).
+> `admin-users` (2026-12-22, **passed `/verify` 2026-12-22 in two iterations** — the MAJOR was the account page's
+> pasteable `grant-role` line carrying the stored email, which may hold `$(…)`/backticks; now `<email>`) — admin slice 2 of 3:
+> `/admin/users` (list + `q` email search, one statement, `ILIKE … ESCAPE` with `%`/`_`/`\` escaped in PHP; `q` with
+> `\p{Cc}`/invalid UTF-8/> 180 chars dropped), show (1 statement, **has-password / has-Google as booleans in SQL — the
+> hash and `oauth_identities` never selected**), create (email only → `User::registerByAdmin()`: **no credential,
+> unverified** — **I-30**; **I-27 narrowed** to every *other* creation path; `UserRegistered` → the ordinary
+> verification mail; ignores `REGISTRATION_OPEN`), and two POSTs: verify-email (break-glass, from the web) and
+> send-password-link (the reset handler called directly — **not** the public per-IP limiter; I-21 still caps 3/h).
+> **Roles stay console-only** (Q1). `passwordDiscarded` is now `hasPassword()` at link time. The three admin
+> pagers are one partial, `admin/_pager.html.twig`. Moderation show pages link owner/seller ids to the account.
+> No migration. [ADR-0043](./docs/adr/0043-account-administration-on-the-web-roles-stay-on-the-console-an-account-may-be-born-without-a-credential.md)
+> + ADR-0005/0014 amendments.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1734,6 +1746,22 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   `kind` (the raw query value) in the shared context, which overwrites yours (`placeKind` on `/admin/places`).
 - Admin lists drop bad filters (`query->all()`, `tryFrom`), clamp `page` to 1…10 000, and are one
   statement each; only `forAdmin*`/`DbalAdminListings` select `owner_id`/`seller_id` for display.
+
+**Account administration** ([ADR-0043](./docs/adr/0043-account-administration-on-the-web-roles-stay-on-the-console-an-account-may-be-born-without-a-credential.md)):
+
+- **Never put stored user data inside a command a page offers to paste.** `FILTER_VALIDATE_EMAIL`
+  accepts `` a`id`b@x.com `` and `a$HOME@x.com`, and anyone can register one; Twig escapes HTML, not
+  shell. The account page shows `grant-role <email> ROLE_ADMIN` (found by `/verify`).
+- **No role edit on the web** — `ROLE_ADMIN` is granted only from the console (ADR-0005). A role
+  control fails `AdminUsersTest`'s template scan (mutation (f)).
+- **I-27 is narrowed: an admin-created account holds no credential** (I-30). Code that assumes a
+  `User` has a password *or* a Google identity is wrong for those rows until the person sets one.
+- **The admin's password link calls `RequestPasswordResetHandler` directly** — it skips the public
+  per-IP limiter but **still meets I-21** (3/h per account): a fourth is an error flash, not a 500.
+- **The show/list SQL never selects `password_hash` or `oauth_identities`** — derive booleans in SQL
+  (`AdminUsersTest` asserts the recorded SQL, mutation (d)).
+- **A lost race at `uniq_identity_user_email` closes the EM** — the create page re-renders from the
+  submitted form only; never `refresh`/`flush` after it (mutation (e)).
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

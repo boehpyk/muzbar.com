@@ -16,7 +16,8 @@
         <dt class="font-medium text-stone-600">Roles</dt><dd class="font-mono text-xs">{{ user.roles|join(', ') }}</dd>
     </dl>
 
-    <p class="text-sm text-stone-600">Roles change on the console only: <code>make console cmd="muzbar:identity:grant-role {{ user.email }} ROLE_ADMIN"</code> (add <code>--revoke</code> to remove).</p>
+    <p class="text-sm text-stone-600">Roles change on the console only: <code class="admin-user-grant-role">make console cmd="muzbar:identity:grant-role &lt;email&gt; ROLE_ADMIN"</code> (add <code>--revoke</code> to remove).
+        {# Never the stored email inside the command: an address is chosen by whoever registered it and may hold `$(…)` or backticks, so a pasted line would run them in the admin's shell. #}</p>
 
     <p><a href="{{ path('admin_listing_index', {seller: user.id}) }}">Listings</a> · <a href="{{ path('admin_place_index', {owner: user.id}) }}">Places</a></p>
 

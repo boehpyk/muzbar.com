@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
-- **Established by** the `admin-users` slice ([spec](../specs/admin-users/feature-spec.md);
-  [plan](../specs/admin-users/technical-plan.md) D1–D7; owner approved 2026-12-21 with Q1–Q5 at the
+- **Established by** the `admin-users` slice ([spec](../specs/archive/admin-users/feature-spec.md);
+  [plan](../specs/archive/admin-users/technical-plan.md) D1–D7; owner approved 2026-12-21 with Q1–Q5 at the
   planner's recommendation) — slice 2 of 3 of the admin work (after `admin-moderation`, before
   `identity-erasure`, which takes ADR-0044 and I-31).
 - **Amends** ADR-0005 (the 2026-11-14 amendment's point 2: "no web UI" now binds **roles** only) and

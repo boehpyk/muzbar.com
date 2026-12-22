@@ -542,8 +542,9 @@ launch is not a Phase 2 item.
 - [x] `admin-moderation` *(unnumbered; done 2026-12-21, `/verify` PASS first time — ADR-0042)* — admin pages for places
       (all / per kind) and listings: browse, inspect, **take down** (a `TakenDown` status the owner
       cannot publish out of), reinstate (→ `Withdrawn`, never public). Slice 1 of 3 of the admin work.
-- [ ] `admin-users` *(unnumbered; planned — [spec](./specs/admin-users/feature-spec.md))* — browse /
-      create / edit accounts. ADR-0043.
+- [x] `admin-users` *(unnumbered; done 2026-12-22, `/verify` PASS in two iterations — ADR-0043)* — browse,
+      search, inspect and create accounts (email only, no credential), verify an email and send a
+      password link from the web; roles stay console-only. Slice 2 of 3 of the admin work.
 - [ ] `identity-erasure` *(unnumbered; planned — [spec](./specs/identity-erasure/feature-spec.md))* —
       delete a user and everything they own. ADR-0044.
 - **Gate — Search Latency Benchmark** — **MET 2026-12-06** (box, `adc2ee2`, 10 000 live + 10 000

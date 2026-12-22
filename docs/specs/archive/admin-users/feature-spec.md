@@ -1,6 +1,6 @@
 # Feature Spec: admin-users
 
-> The *what & why*. Disposable. Must not contradict the [Constitution](../../constitution.md) or an
+> The *what & why*. Disposable. Must not contradict the [Constitution](../../../constitution.md) or an
 > accepted ADR — this slice **amends ADR-0005** (point 2 of its 2026-11-14 amendment) and **ADR-0014's
 > I-27**, both through the new ADR-0043, and says so.
 
@@ -8,11 +8,11 @@
 - **Bounded context(s):** `Identity` (aggregate `User`). No other context is read: links to the
   moderation lists are URLs, not queries (ADR-0019 d.4).
 - **Related PRD items:** PRD §2 persona *Admin*; owner scope addition 2026-12-21 ("users with full CRUD")
-- **Status:** Proposed — awaiting approval
+- **Status:** Approved 2026-12-21; implemented 2026-12-22; `/verify` PASS 2026-12-22 in two iterations (the MAJOR: the account page's pasteable `grant-role` line carried the stored email — shell syntax an address may hold; now a `<email>` placeholder)
 - **Date:** 2026-12-21 (draft written during admin-moderation; re-checked against `main` @ `3247315`)
-- **Slice order:** 2 of 3 — after [admin-moderation](../archive/admin-moderation/feature-spec.md) (merged,
+- **Slice order:** 2 of 3 — after [admin-moderation](../admin-moderation/feature-spec.md) (merged,
   `3247315`; its `?owner=` / `?seller=` filters are linked to), before
-  [identity-erasure](../identity-erasure/feature-spec.md) (the **D** of CRUD, ADR-0044, I-31).
+  [identity-erasure](../../identity-erasure/feature-spec.md) (the **D** of CRUD, ADR-0044, I-31).
 
 ### Changed from the draft (re-check against the merged code)
 
@@ -74,47 +74,47 @@ that I can support members without shell access for routine work.
 
 ## Acceptance criteria
 
-- [ ] AC-1: All five routes under `/admin/users`, both locks (`^/admin(/|$)` + `#[IsGranted('ROLE_ADMIN')]`);
+- [x] AC-1: All five routes under `/admin/users`, both locks (`^/admin(/|$)` + `#[IsGranted('ROLE_ADMIN')]`);
   anonymous → login redirect, `ROLE_USER` → 403 (as admin-moderation AC-1).
-- [ ] AC-2: List: every account, `id DESC` (UUIDv7 = newest first), 20 per page, **1 statement**
+- [x] AC-2: List: every account, `id DESC` (UUIDv7 = newest first), 20 per page, **1 statement**
   (`COUNT(*) OVER ()`), the user refresh excluded. `q` matches `email ILIKE :pattern ESCAPE '\'` with `%`,
   `_` and `\` escaped in PHP: `q=%` lists only emails containing `%` (none), not every row; `q=_` likewise.
   `q` trimmed; blank, non-string (`q[]=x`), longer than 180 chars, invalid UTF-8 or containing a control
   character (`\p{Cc}`) → **dropped**, 200, and no statement fails. `page` 1…10 000 else 1.
-- [ ] AC-3: Show: **1 statement**; unknown id → 404; malformed id → route 404, no statement. Shows whether a
+- [x] AC-3: Show: **1 statement**; unknown id → 404; malformed id → route 404, no statement. Shows whether a
   password is set and whether Google is linked — the SQL **never selects** `password_hash`'s value or
   `oauth_identities`' content (assert on the recorded SQL, not the HTML).
-- [ ] AC-4: Create with a new email → account with **no password, no OAuth identity, unverified,
+- [x] AC-4: Create with a new email → account with **no password, no OAuth identity, unverified,
   `[ROLE_USER]`**; `UserRegistered` recorded and dispatched after save → the existing listener queues
   exactly **one** verification mail; 303 to the show page, flash "Account created. A verification mail
   was sent." Works with `REGISTRATION_OPEN=0`.
-- [ ] AC-5: Create with an email already held (any case/whitespace form `Email` normalises —
+- [x] AC-5: Create with an email already held (any case/whitespace form `Email` normalises —
   `mb_strtolower(trim())`) → 422 on the field "An account with this email already exists.", nothing
   written; a lost race at `uniq_identity_user_email` (the adapter throws the same `EmailAlreadyRegistered`)
   → the same 422, rendered without touching the closed EntityManager.
-- [ ] AC-6: Create with an invalid email → 422 with `InvalidEmail`'s own message on the field (the
+- [x] AC-6: Create with an invalid email → 422 with `InvalidEmail`'s own message on the field (the
   `RegistrationController` precedent; the admin typed it).
-- [ ] AC-7: An admin-created account **cannot sign in** with the login form (no password → Symfony's
+- [x] AC-7: An admin-created account **cannot sign in** with the login form (no password → Symfony's
   `BadCredentialsException`, the wrong-password message) and is not usable (I-5) until verified. After the
   admin sends a password link and the person sets a password, they **can** sign in and the email is
   verified — end-to-end in **one** `KernelBrowser`.
-- [ ] AC-8: Verify-email on an unverified account → verified, one `UserEmailVerified`, flash "Email marked
+- [x] AC-8: Verify-email on an unverified account → verified, one `UserEmailVerified`, flash "Email marked
   as verified."; on a verified one → flash "Already verified.", no event, nothing written.
-- [ ] AC-9: Send-password-link → exactly one reset mail to that address (existing template, 1-hour link),
+- [x] AC-9: Send-password-link → exactly one reset mail to that address (existing template, 1-hour link),
   flash "Password link sent."; does **not** consume the public `password_reset_request` limiter (consumed
   only in `PasswordResetController.php:178`). A fourth link within the hour (I-21) → flash error "Three
   password links were sent in the last hour. Try again later.", no mail, the live link untouched.
-- [ ] AC-10: CSRF before lookup on every POST (the same 403 for a known and an unknown well-formed id);
+- [x] AC-10: CSRF before lookup on every POST (the same 403 for a known and an unknown well-formed id);
   GETs write nothing (`QueryRecordingStatement` scan).
-- [ ] AC-11: Emails appear only in `/admin/users*` responses; no new log line, flash or Sentry context
+- [x] AC-11: Emails appear only in `/admin/users*` responses; no new log line, flash or Sentry context
   carries an address (scan the `app` channel at warning+, `GoogleSignInPrivacyTest`'s shape).
-- [ ] AC-12: The admin place and listing **show** pages link the owner/seller id to `/admin/users/{id}`;
+- [x] AC-12: The admin place and listing **show** pages link the owner/seller id to `/admin/users/{id}`;
   the account page links to `?owner=` / `?seller=`; the menu has **Members → Users** with `aria-current`
   on every `admin_user_*` route and on no other item (`AdminLayoutTest`'s cases extended); every template
   under `templates/identity/admin/` extends the admin layout and has its `@source` line.
-- [ ] AC-13: The three admin pagers render through one partial, `admin/_pager.html.twig` (the
+- [x] AC-13: The three admin pagers render through one partial, `admin/_pager.html.twig` (the
   `ponytail:` in both moderation index templates is discharged); existing pager tests stay green.
-- [ ] AC-14: Mutations, each must turn a test red — (a) `registerByAdmin()` sets a password or verifies;
+- [x] AC-14: Mutations, each must turn a test red — (a) `registerByAdmin()` sets a password or verifies;
   (b) no `UserRegistered` (no mail); (c) unescaped `LIKE` (`q=%` lists everyone); (d) the show/list SQL
   selects `password_hash` or `oauth_identities`; (e) the create re-render calls `refresh`/`flush` on the EM after a
   unique violation (500) — *amended 2026-12-22: a plain `findOneBy` on the closed EM still works, so

@@ -56,6 +56,7 @@ final class UserAdminController extends AbstractController
             'q' => $q,
             'page' => $page,
             'perPage' => DbalUsers::PER_PAGE,
+            'qMaxLength' => Email::MAX_LENGTH,
         ]);
     }
 
