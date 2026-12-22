@@ -12,7 +12,7 @@
 - **Date:** 2026-12-21 (draft written during admin-moderation; re-checked against `main` @ `3247315`)
 - **Slice order:** 2 of 3 — after [admin-moderation](../admin-moderation/feature-spec.md) (merged,
   `3247315`; its `?owner=` / `?seller=` filters are linked to), before
-  [identity-erasure](../../identity-erasure/feature-spec.md) (the **D** of CRUD, ADR-0044, I-31).
+  [identity-erasure](../identity-erasure/feature-spec.md) (the **D** of CRUD, ADR-0044, I-31).
 
 ### Changed from the draft (re-check against the merged code)
 

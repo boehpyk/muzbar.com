@@ -453,3 +453,11 @@ Cancelling a search alert is a `DELETE` a member starts, not a job. Decision 1's
 unchanged: a cancelled alert is read by nothing, so there is no transition to guard and no "active"
 predicate to copy into every reader. **The part that can be wrong — *who* may delete — stays in the
 aggregate** (`SearchAlert::assertCancellableBy()`, N-7); the repository's `remove()` only deletes.
+
+## Amendment, 2026-12-22 — the erasure specification is realised
+
+Recorded by the `identity-erasure` slice ([ADR-0044](./0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md)). Both rules hold: challenge rows go before the account
+row, and no retention window applies. One difference from the wording in docs/infrastructure.md: there is
+no `deleteForUser()` on the challenge repositories. `UserRepository::erase()` deletes both challenge
+tables and the account in one transaction, because nothing else has a reason to call them. The pruning
+job and `ChallengeIntegrityProbe` gained no delete.

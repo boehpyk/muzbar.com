@@ -11,6 +11,7 @@ use App\Domain\Identity\ValueObject\Email;
 use App\Domain\Identity\ValueObject\OAuthIdentity;
 use App\Domain\Identity\ValueObject\UserId;
 use App\Infrastructure\Identity\Persistence\Doctrine\Type\OAuthIdentitySetType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -148,6 +149,23 @@ final readonly class DoctrineUserRepository implements UserRepository
         }
 
         return $this->findById(UserId::fromString($id));
+    }
+
+    /**
+     * DBAL, not `remove()` + flush: three of the four tables are found by a value, not by a loaded
+     * object. Challenges before the account (ADR-0012's erasure rule 1): a row naming no account reads
+     * as corruption.
+     */
+    public function erase(User $user): void
+    {
+        $this->entityManager->getConnection()->transactional(static function (Connection $connection) use ($user): void {
+            $id = $user->id()->toString();
+            $connection->executeStatement('DELETE FROM prelaunch_signup WHERE email = ?', [$user->email()->toString()]);
+            $connection->executeStatement('DELETE FROM identity_email_verification_request WHERE user_id = ?', [$id]);
+            $connection->executeStatement('DELETE FROM identity_password_reset_request WHERE user_id = ?', [$id]);
+            $connection->executeStatement('DELETE FROM identity_user WHERE id = ?', [$id]);
+        });
+        $this->entityManager->detach($user);
     }
 
     /**

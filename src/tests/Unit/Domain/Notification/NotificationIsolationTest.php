@@ -196,7 +196,7 @@ final class NotificationIsolationTest extends TestCase
         self::assertSame([], $offences, 'Matching asks Search (hit()), never a listing table (ADR-0034 d.3).');
     }
 
-    public function testTheNoticeLedgerIsNamedOnlyByItsAdapterTheMigrationAndTheSchemaFilter(): void
+    public function testTheNoticeLedgerIsNamedOnlyByItsAdapterErasureTheMigrationAndTheSchemaFilter(): void
     {
         $scanned = 0;
         $named = [];
@@ -212,7 +212,7 @@ final class NotificationIsolationTest extends TestCase
 
         sort($named);
         self::assertGreaterThan(0, $scanned);
-        self::assertSame(['config/packages/doctrine.yaml', 'migrations/Version20261204120000.php', 'src/Infrastructure/Notification/Persistence/Dbal/DbalAlertNotices.php'], $named);
+        self::assertSame(['config/packages/doctrine.yaml', 'migrations/Version20261204120000.php', 'src/Infrastructure/Notification/Integration/NotificationPersonalData.php', 'src/Infrastructure/Notification/Persistence/Dbal/DbalAlertNotices.php'], $named);
     }
 
     public function testNoNotificationCodeLogsAnUnsubscribeLink(): void

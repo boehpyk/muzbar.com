@@ -27,6 +27,11 @@ final class ThrowingUserRepository implements UserRepository
         throw $this->down();
     }
 
+    public function erase(User $user): void
+    {
+        throw $this->down();
+    }
+
     public function findById(UserId $id): ?User
     {
         throw $this->down();

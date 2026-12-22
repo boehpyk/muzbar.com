@@ -41,10 +41,8 @@ use Doctrine\DBAL\Connection;
  * property most worth protecting: **it must not acquire a delete method later.** A probe that can
  * delete is one well-meaning refactor away from being a second retention policy — undocumented,
  * un-ADR'd, running on a different trigger from the first, and deleting on a criterion (*orphan-ness*)
- * that ADR-0012 explicitly declined. If a future slice needs to remove a person's rows, that is GDPR
- * erasure: it belongs behind `deleteForUser()` on the two ports, with the ordering rule (challenge
- * rows first, `identity_user` last) and the carve-out that retention windows do not apply to it. Not
- * here.
+ * that ADR-0012 explicitly declined. Removing a person's rows is GDPR erasure, and that is
+ * `UserRepository::erase()` (challenge rows first, `identity_user` last — ADR-0044). Not here.
  *
  * ORPHAN-NESS IS NOT A PRUNE CRITERION, AND THE TWO IDEAS MUST NOT MERGE. An orphan past its retention
  * window is deleted by the ordinary sweep, with no special handling and no reference to its orphan
@@ -56,8 +54,9 @@ use Doctrine\DBAL\Connection;
  * act on, not a historical curiosity. A single non-zero reading is a fact; the same reading persisting
  * across runs means something is **actively creating** orphans, because the sweep would otherwise have
  * carried the old ones off within the window. Today it can mean only two things: manual database
- * surgery, or a bug. **Nothing in the application deletes a `User`**, so the honest expectation is a
- * permanent zero, and the day it is not zero is a day worth a warning log line (AC-27).
+ * surgery, or a bug. **The only code that deletes a `User` deletes its challenges first, in the same
+ * transaction** (ADR-0044), so the honest expectation is a permanent zero, and the
+ * day it is not zero is a day worth a warning log line (AC-27).
  *
  * Cost: two anti-joins per run, against tables the sweep exists to keep small.
  */

@@ -344,3 +344,11 @@ Recorded by the `directory-provider-profile` slice ([ADR-0036](./0036-directory-
 2. **`OwnerId` is Directory's local name for an account id** — after Listing's `SellerId`/`BuyerId`
    and Notification's `SubscriberId`. It and `ServiceProviderId` use `UuidIdShape` with their own
    exceptions in `Directory`, and join `UuidIdShapeTest`'s ring.
+
+## Amendment, 2026-12-22 — the erasure list is code
+
+Recorded by the `identity-erasure` slice ([ADR-0044](./0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md)). The list these amendments kept is now three
+`PersonalDataHolder` adapters plus Identity's own deletes, and `ErasureCompletenessTest` fails on any
+table nobody has classified. A new per-person table is added to its context's holder, not to this ADR.
+Decision 5's save order gains one more answer: **many contexts, no shared transaction, the account row
+deleted last**.

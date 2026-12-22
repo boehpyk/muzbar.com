@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Infrastructure\Identity\Http\Controller;
 
 use App\Application\Identity\Command\CreateUserAccount;
+use App\Application\Identity\Command\EraseUser;
 use App\Application\Identity\Command\RequestPasswordReset;
 use App\Application\Identity\Command\VerifyUserEmail;
 use App\Application\Identity\Handler\CreateUserAccountHandler;
+use App\Application\Identity\Handler\EraseUserHandler;
 use App\Application\Identity\Handler\RequestPasswordResetHandler;
 use App\Application\Identity\Handler\VerifyUserEmailHandler;
+use App\Domain\Identity\Exception\AdminAccountNotErasable;
 use App\Domain\Identity\Exception\EmailAlreadyRegistered;
+use App\Domain\Identity\Exception\ErasureNotConfirmed;
 use App\Domain\Identity\Exception\InvalidEmail;
 use App\Domain\Identity\Exception\TooManyPasswordResetRequests;
 use App\Domain\Identity\Exception\UserNotFound;
@@ -27,7 +31,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The admin's accounts (ADR-0043): browse, search, inspect, create, and two helping actions.
+ * The admin's accounts (ADR-0043): browse, search, inspect, create, two helping actions, and erase
+ * (ADR-0044).
  * `#[IsGranted]` is belt and braces with `security.yaml`'s anchored `^/admin(/|$)` (ADR-0005's two locks).
  *
  * - **No role changes here** (ADR-0043 D3): roles are shown, `grant-role` stays on the console.
@@ -138,6 +143,30 @@ final class UserAdminController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_user_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Everything the person owns or wrote, then the account (ADR-0044). Irreversible, so the account's
+     * email is typed as confirmation; the handler checks it, after I-31. The flash names nobody.
+     */
+    #[Route('/{id}/erase', name: 'admin_user_erase', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function erase(string $id, Request $request, EraseUserHandler $erase): Response
+    {
+        $this->assertToken('erase-'.$id, $request);
+        $user = $this->users->find($id) ?? throw $this->createNotFoundException();
+        $confirmation = $request->request->all()['confirmation'] ?? '';
+
+        try {
+            $erase(new EraseUser($id, \is_string($confirmation) ? $confirmation : ''));
+        } catch (UserNotFound) {
+            throw $this->createNotFoundException();
+        } catch (AdminAccountNotErasable|ErasureNotConfirmed $e) {
+            return $this->render('identity/admin/show.html.twig', ['user' => $user, 'eraseError' => $e->getMessage()], new Response(null, Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+
+        $this->addFlash('success', 'Account deleted.');
+
+        return $this->redirectToRoute('admin_user_index', [], Response::HTTP_SEE_OTHER);
     }
 
     /** The token before the lookup (ADR-0021 d.13): a bad token is the same 403 for every id. */

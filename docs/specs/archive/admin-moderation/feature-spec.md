@@ -11,7 +11,7 @@
 - **Date:** 2026-12-21
 - **Slice order (owner scope addition, 2026-12-21):** this is slice **1 of 3** of the admin work.
   `admin-users` (browse / create / edit accounts, [spec](../../admin-users/feature-spec.md)) and
-  `identity-erasure` (delete a user and everything they own, [spec](../../identity-erasure/feature-spec.md))
+  `identity-erasure` (delete a user and everything they own, [spec](../identity-erasure/feature-spec.md))
   follow, in that order. Each is deployable on its own; see *Why three slices* at the end.
 
 ## Ubiquitous language (this slice)

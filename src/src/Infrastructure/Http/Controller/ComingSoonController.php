@@ -20,7 +20,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The pre-launch stub at `/`, plus its "notify me" signup. Temporary by design: when the public UI
  * ships, this controller, its form, its template, `coming-soon.css` and the `prelaunch_signup` table
- * are deleted together and the route name moves to the real home.
+ * are deleted together (with its line in `DoctrineUserRepository::erase()`) and the route name moves to
+ * the real home.
  *
  * WHY THIS WRITES SQL FROM A CONTROLLER, IN A CODEBASE THAT OTHERWISE NEVER DOES. A launch mailing
  * list has no invariant beyond "a syntactically valid address, once" — the form enforces the first

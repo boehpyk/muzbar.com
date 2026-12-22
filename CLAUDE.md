@@ -524,6 +524,15 @@ Docker Compose · Traefik · Nginx.
 > pagers are one partial, `admin/_pager.html.twig`. Moderation show pages link owner/seller ids to the account.
 > No migration. [ADR-0043](./docs/adr/0043-account-administration-on-the-web-roles-stay-on-the-console-an-account-may-be-born-without-a-credential.md)
 > + ADR-0005/0014 amendments.
+> `identity-erasure` (2026-12-22, **passed `/verify` 2026-12-22 in two iterations** — the MAJOR was queued/`failed`
+> `MatchSearchAlerts` keeping the erased seller's id) — admin slice 3 of 3: "Delete account" on the account page
+> (typed email, CSRF; **I-31** refuses an account holding `ROLE_ADMIN`). Identity's port **`PersonalDataHolder`**
+> has three adapters (`Listing`/`Directory`/`NotificationPersonalData`, collected by tag), each deleting only its own
+> tables with SQL; **no shared transaction, the account row last**, so a retry finishes. `QueuedMail` finds queued
+> **and `failed`** mail by serialised content (recipient, `Reply-To`, enquiry id), and other queued messages by the person's id. No event, mail, record or log.
+> `ErasureCompletenessTest` scans every table and fails on an unclassified one. No migration. All 20 mutations bit; 4603 tests.
+> [ADR-0044](./docs/adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md)
+> + ADR-0009/0010/0012/0019 amendments.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1762,6 +1771,27 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   (`AdminUsersTest` asserts the recorded SQL, mutation (d)).
 - **A lost race at `uniq_identity_user_email` closes the EM** — the create page re-renders from the
   submitted form only; never `refresh`/`flush` after it (mutation (e)).
+
+**Erasure** ([ADR-0044](./docs/adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md);
+runbook docs/infrastructure.md §*GDPR erasure*):
+
+- **A new table fails `ErasureCompletenessTest` until it is classified.** If it can hold anything about a person,
+  delete it in its context's `PersonalDataHolder` *and* give Ann a row in the fixture; only otherwise add it to
+  `HOLDS_NO_PERSON`. A new **column** holding a person in an exempt table is caught by nothing.
+- **It classifies tables, not message types.** `messenger_messages` also holds `MatchSearchAlerts`, which carries
+  the seller's id and stays in `failed` forever (found by `/verify`). A new queued message that names a person
+  must be findable by their id or address, and gets a queued + `failed` copy in the fixture.
+- **A refusal test counts the person's content, not only the account** — with the confirmation checked after the
+  holders, everything was gone, the answer was 422 and the tests were green.
+- **Table names in a holder are literals**, or `IdentityIsolationTest`'s scan cannot see them.
+- **A write racing an erase leaves an orphan a re-run cannot reach** (404). An orphaned published listing aborts
+  every renewal-reminder run: run the runbook's orphan query after an erase.
+- **Delete what is found through a row before that row; `identity_user` last.** Never an event, never one
+  transaction across contexts, never the account first.
+- **`DbalQueuedMail` is coupled to Messenger's `PhpSerializer`** (slash-escaped, base64 when not UTF-8). A
+  serializer change must change it; `QueuedMailTest` writes through the real transports.
+- **Dropping `prelaunch_signup` must drop its line in `DoctrineUserRepository::erase()`**, or every erase is a 500.
+- **Backups are not reached**: after restoring a dump, erase again whoever was erased since it was taken.
 
 **Error tracking** ([ADR-0013](./docs/adr/0013-error-tracking-hosted-sentry-one-capture-path.md); runbook in [docs/infrastructure.md](./docs/infrastructure.md)
 §*Sentry (runbook)*):

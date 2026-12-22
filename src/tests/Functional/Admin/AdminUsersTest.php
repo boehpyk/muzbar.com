@@ -40,6 +40,7 @@ final class AdminUsersTest extends WebTestCase
             ['GET', '/admin/users/{id}'],
             ['POST', '/admin/users/{id}/verify-email'],
             ['POST', '/admin/users/{id}/send-password-link'],
+            ['POST', '/admin/users/{id}/erase'],
         ];
     }
 
@@ -188,10 +189,10 @@ final class AdminUsersTest extends WebTestCase
 
         // No control that edits a role, a password or the email (mutation (f)).
         self::assertSame(
-            ['/admin/users/'.$id.'/verify-email', '/admin/users/'.$id.'/send-password-link'],
+            ['/admin/users/'.$id.'/verify-email', '/admin/users/'.$id.'/send-password-link', '/admin/users/'.$id.'/erase'],
             $page->filter('main form')->each(static fn (Crawler $f): string => (string) $f->attr('action')),
         );
-        self::assertSame(['_token', '_token'], $page->filter('main input, main select, main textarea')->each(static fn (Crawler $i): string => (string) $i->attr('name')));
+        self::assertSame(['_token', '_token', '_token', 'confirmation'], $page->filter('main input, main select, main textarea')->each(static fn (Crawler $i): string => (string) $i->attr('name')));
     }
 
     public function testNoAdminUserTemplateHasARoleControl(): void
