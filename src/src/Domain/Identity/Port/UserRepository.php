@@ -64,4 +64,11 @@ interface UserRepository
      * after this lookup missed, and only to the single user owning the asserted email.
      */
     public function findByOAuthIdentity(OAuthIdentity $identity): ?User;
+
+    /**
+     * Deletes the account and what Identity keeps beside it: the pre-launch signup of its address and
+     * both kinds of challenge, the account row last. The last step of an erasure (ADR-0044) — call
+     * `User::assertErasable()` first; everything other contexts hold must already be gone.
+     */
+    public function erase(User $user): void;
 }

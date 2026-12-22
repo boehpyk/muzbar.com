@@ -8,6 +8,7 @@ use App\Domain\Identity\Event\UserEmailVerified;
 use App\Domain\Identity\Event\UserOAuthIdentityLinked;
 use App\Domain\Identity\Event\UserPasswordChanged;
 use App\Domain\Identity\Event\UserRegistered;
+use App\Domain\Identity\Exception\AdminAccountNotErasable;
 use App\Domain\Identity\Exception\CannotRevokeBaseRole;
 use App\Domain\Identity\Exception\OAuthProviderAlreadyLinked;
 use App\Domain\Identity\ValueObject\Email;
@@ -341,6 +342,19 @@ final class User
         // Re-indexed: `array_filter` preserves keys, and a gap would break the `list<Role>` shape
         // that the JSON mapping and PHPStan both rely on.
         $this->roles = array_values(array_filter($this->roles, static fn (Role $held): bool => $held !== $role));
+    }
+
+    /**
+     * I-31: an account holding `ROLE_ADMIN` cannot be erased. One rule covers "not yourself" and "never
+     * the last admin". Deletion usually has no rule (ADR-0012); this one can be wrong, so it is here.
+     *
+     * @throws AdminAccountNotErasable
+     */
+    public function assertErasable(): void
+    {
+        if (\in_array(Role::Admin, $this->roles, true)) {
+            throw AdminAccountNotErasable::create();
+        }
     }
 
     public function id(): UserId

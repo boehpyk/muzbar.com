@@ -12,6 +12,11 @@ services:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
+    # What each context deletes when a person is erased (ADR-0044). Must stay above the resource below.
+    _instanceof:
+        App\Domain\Identity\Port\PersonalDataHolder:
+            tags: [app.personal_data_holder]
+
     # Register application code as services, excluding the pure-Domain layer and
     # framework entry points (which must not be services).
     App\:
@@ -35,6 +40,7 @@ services:
     App\Domain\Shared\Port\Clock: '@App\Infrastructure\Shared\Clock\SystemClock'
     App\Domain\Shared\Port\DomainEventDispatcher: '@App\Infrastructure\Shared\Event\SymfonyDomainEventDispatcher'
     App\Domain\Identity\Port\UserRepository: '@App\Infrastructure\Identity\Persistence\Doctrine\DoctrineUserRepository'
+    App\Domain\Identity\Port\QueuedMail: '@App\Infrastructure\Identity\Persistence\Dbal\DbalQueuedMail'
     App\Domain\Identity\Port\PasswordHasher: '@App\Infrastructure\Identity\Security\SymfonyPasswordHasher'
     App\Domain\Identity\Port\EmailVerificationRequestRepository: '@App\Infrastructure\Identity\Persistence\Doctrine\DoctrineEmailVerificationRequestRepository'
     App\Domain\Identity\Port\VerificationTokenGenerator: '@App\Infrastructure\Identity\Security\RandomVerificationTokenGenerator'
@@ -70,6 +76,11 @@ services:
     # Notification's need of Search (ADR-0033 d.4), implemented with the policy's owner — the same
     # parse → schema → resolve → surviving-query path as the browse page.
     App\Domain\Notification\Port\SearchCriteria: '@App\Infrastructure\Search\Integration\SearchCriteriaForNotification'
+
+    # Erasure (ADR-0044): every `PersonalDataHolder` is tagged by `_instanceof` above.
+    App\Application\Identity\Handler\EraseUserHandler:
+        arguments:
+            $holders: !tagged_iterator app.personal_data_holder
 
     # A Messenger handler without Symfony in Application (ADR-0034 d.8): the tag registers it on the
     # default bus; `handles` is inferred from `__invoke`'s parameter type (`MatchSearchAlerts`).

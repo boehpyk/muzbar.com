@@ -32,6 +32,11 @@ final readonly class StaleEmailLookupUserRepository implements UserRepository
         $this->inner->save($user);
     }
 
+    public function erase(User $user): void
+    {
+        $this->inner->erase($user);
+    }
+
     public function findById(UserId $id): ?User
     {
         return $this->inner->findById($id);
