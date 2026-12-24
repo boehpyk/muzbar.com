@@ -872,6 +872,9 @@ make console cmd="muzbar:identity:verify-email <email>"   # break-glass: mark an
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN"           # the only way to make an admin
 #   ↑ before granting a SECOND admin: add `taken_down_by` to moderation first (ADR-0042 D4)
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN --revoke"  # bites on their next request
+# Brand import (Catalog): defines/extends the optional `brand` choice on a ROOT category from a reviewed CSV
+#   (columns `label`,`action`); safe to re-run, only adds. The file must be inside the container (docker cp).
+make console cmd="muzbar:catalog:import-brands instruments /tmp/brands.csv --dry-run"
 # Challenge pruning — cron line (`17 * * * *`) is documented but NOT YET INSTALLED: deferred to the
 #   end of the roadmap (2026-08-02). Run by hand until then. See docs/infrastructure.md's runbook.
 make console cmd="muzbar:identity:prune-challenges --dry-run"    # report only; deletes nothing
