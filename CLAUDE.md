@@ -872,6 +872,9 @@ make console cmd="muzbar:identity:verify-email <email>"   # break-glass: mark an
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN"           # the only way to make an admin
 #   ↑ before granting a SECOND admin: add `taken_down_by` to moderation first (ADR-0042 D4)
 make console cmd="muzbar:identity:grant-role <email> ROLE_ADMIN --revoke"  # bites on their next request
+# Category import (Catalog): adds a reviewed tree from a CSV (`legacy_id`,`parent_id`,`name`,`slug`,`action`);
+#   same parent + slug = same category; the whole file or nothing; --dry-run is the real run rolled back
+make console cmd="muzbar:catalog:import-categories /tmp/categories.csv --dry-run"
 # Brand import (Catalog): defines/extends the optional `brand` choice on a ROOT category from a reviewed CSV
 #   (columns `label`,`action`); safe to re-run, only adds. The file must be inside the container (docker cp).
 make console cmd="muzbar:catalog:import-brands instruments /tmp/brands.csv --dry-run"
