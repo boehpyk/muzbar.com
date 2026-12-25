@@ -41,6 +41,9 @@
         <!-- G-8: the gear it is about, ids only, no FK (ADR-0045). -->
         <field name="subjects" column="subjects" type="editorial_subjects" nullable="false"/>
 
+        <!-- E-14: null or complete, hence one column (ADR-0046). -->
+        <field name="headerImage" column="header_image" type="editorial_header_image" nullable="true"/>
+
         <field name="status" column="status" type="string" length="16" nullable="false"
                enum-type="App\Domain\Editorial\ValueObject\ArticleStatus"/>
 

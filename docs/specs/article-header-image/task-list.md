@@ -20,13 +20,13 @@
       a port without an adapter breaks the existing delete route.
 
 ## Platform [devops]
-- [ ] T7: Dockerfile: `gd exif`, `/srv/media` owned by www-data, the build assertion; `php.ini` limits; `ci.yml`
+- [x] T7: Dockerfile: `gd exif`, `/srv/media` owned by www-data, the build assertion; `php.ini` limits; `ci.yml`
       extensions; `ext-gd`, `ext-exif` in `composer.json` and the lock.
-- [ ] T8: the `media` volume in `app`, `messenger-worker` (rw) and `nginx` (ro).
-- [ ] T9: nginx `/media/` in `default.conf` and `dev.conf`; hand-check AC-22 on dev.
+- [x] T8: the `media` volume in `app`, `messenger-worker` (rw) and `nginx` (ro).
+- [x] T9: nginx `/media/` in `default.conf` and `dev.conf`; hand-check AC-22 on dev.
 
 ## Infrastructure [symfony-dev]
-- [ ] T10: `HeaderImageType`, mapping, migration; `make migration.make` empty afterwards.
+- [x] T10: `HeaderImageType`, mapping, migration; `make migration.make` empty afterwards.
 - [ ] T11: `MediaStore`, `StoredImage`, `UnusableUpload`, `app.media_dir` with its test override. Checks, resize,
       write, URL, discard; **no rotation yet**.
 - [ ] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
@@ -46,8 +46,8 @@
 - [ ] T24: mutations (a)–(m); suite twice; CI-mode run (AC-27).
 
 ## Operations [devops]
-- [ ] T25: `deploy.yml`: the volume probe and the `/media/` smoke check (AC-24).
-- [ ] T26: `make media.dump`; docs/infrastructure.md: backup order, restore, rehearsal step, disk monitor, the sweep.
+- [x] T25: `deploy.yml`: the volume probe and the `/media/` smoke check (AC-24).
+- [x] T26: `make media.dump`; docs/infrastructure.md: backup order, restore, rehearsal step, disk monitor, the sweep.
 
 ## Close
 - [ ] T27 [owner + devops]: hand checks: the four 25 MP files through FPM on the production image (AC-8), a phone

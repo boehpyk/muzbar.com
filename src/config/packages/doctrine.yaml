@@ -109,6 +109,8 @@ doctrine:
             editorial_gear_model_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearModelIdType
             editorial_subjects: App\Infrastructure\Editorial\Persistence\Doctrine\Type\SubjectsType
             editorial_gear_name: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearNameType
+            # Added by `article-header-image` (ADR-0046): an article's one optional picture, jsonb.
+            editorial_header_image: App\Infrastructure\Editorial\Persistence\Doctrine\Type\HeaderImageType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
