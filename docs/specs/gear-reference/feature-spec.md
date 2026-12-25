@@ -17,7 +17,7 @@
   [0031](../../adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md),
   [0041](../../adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md),
   and **ADR-0045** (new, task T0).
-- **Status:** Q1–Q5 answered 2026-12-23. **S1 and S2 built and deployed 2026-12-25**; S3 built 2026-12-25
+- **Status:** Q1–Q5 answered 2026-12-23. **S1, S2 and S3 built and deployed 2026-12-25**
 - **Date:** 2026-12-23
 
 > **What this teaches.** (1) ADR-0017's part-or-aggregate test twice in one feature, with opposite

@@ -1,7 +1,7 @@
 # Task List: gear-reference
 
 > One commit each, reviewable in under five minutes, `make check` before each. S1 and S2 built 2026-12-25
-> in one go; S3 built 2026-12-25 (T34: deploy open). Three slices, three PRs; S2 and S3 can swap.
+> in one go; S3 built and deployed 2026-12-25. Three slices, three PRs; S2 and S3 can swap.
 
 - [x] T0: ADR-0045 with its amendments (0017, 0019, 0027, 0041; 0021 and 0031 belong to S3) and the Constitution §4 row.
 
@@ -64,4 +64,4 @@
 
 ### Close
 - [x] T33: S3 mutations (i), (o)–(u); full suite twice; CI-mode run (AC-21).
-- [ ] T34: docs as in T17, `/verify`. Deploy: **migrate before the code**.
+- [x] T34: docs as in T17, `/verify`. Deploy: **migrate before the code**.
