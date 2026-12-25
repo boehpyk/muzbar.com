@@ -38,12 +38,12 @@
 - [x] T18: `disk` in `/health/ready`.
 
 ## Tests [qa]
-- [ ] T19: Domain unit tests (AC-1–AC-3); handler order tests (AC-18).
-- [ ] T20: `ClearsMediaDir`, image fixtures, `MediaStore` tests (AC-4–AC-7).
-- [ ] T21: admin functional tests (AC-9–AC-14).
-- [ ] T22: public page tests (AC-15–AC-17) and statement budgets.
-- [ ] T23: sweep, schedule and health tests (AC-19–AC-21, AC-23); `MediaIsolationTest` (AC-26).
-- [ ] T24: mutations (a)–(m); suite twice; CI-mode run (AC-27).
+- [x] T19: Domain unit tests (AC-1–AC-3); handler order tests (AC-18).
+- [x] T20: `ClearsMediaDir`, image fixtures, `MediaStore` tests (AC-4–AC-7).
+- [x] T21: admin functional tests (AC-9–AC-14).
+- [x] T22: public page tests (AC-15–AC-17) and statement budgets.
+- [x] T23: sweep, schedule and health tests (AC-19–AC-21, AC-23); `MediaIsolationTest` (AC-26).
+- [x] T24: mutations (a)–(m); suite twice; CI-mode run (AC-27).
 
 ## Operations [devops]
 - [x] T25: `deploy.yml`: the volume probe and the `/media/` smoke check (AC-24).
@@ -52,7 +52,7 @@
 ## Close
 - [ ] T27 [owner + devops]: hand checks: the four 25 MP files through FPM on the production image (AC-8), a phone
       photo, layout shift, JS off.
-- [ ] T28: docs: new `.claude/rules/media.md` (with `paths:`) and its row in CLAUDE.md, plus the sweep command there;
+- [x] T28: docs: new `.claude/rules/media.md` (with `paths:`) and its row in CLAUDE.md, plus the sweep command there;
       `editorial.md`, `infrastructure.md`, `erasure.md` (files) and `testing.md` (files survive DAMA);
       `docs/history.md`; the roadmap tick; `FORboehpyk.md`.
 - [ ] T29: `/verify` → reviewer PASS, every AC checked.

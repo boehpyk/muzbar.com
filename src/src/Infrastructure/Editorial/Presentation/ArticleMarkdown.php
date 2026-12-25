@@ -23,8 +23,8 @@ use Twig\TwigFilter;
  * - `html_input: 'strip'`, never `escape` or `allow` — raw HTML in the source vanishes (an admin
  *   pasting a `<script>` sees it gone in the preview, not printed as text);
  * - `allow_unsafe_links: false` — no `javascript:`, `vbscript:`, `data:` (bar images, which we drop) `href`;
- * - images render as their alt text (`ImageAsAltTextRenderer`) — there is no file storage to point
- *   an `<img>` at;
+ * - images render as their alt text (`ImageAsAltTextRenderer`) — an article's one picture is
+ *   its header image (ADR-0046);
  * - `ExternalLinkExtension` adds **no syntax**: it only sets `rel="noopener"` on links whose host is
  *   not ours. No `nofollow`, no `noreferrer`, no `target`.
  *

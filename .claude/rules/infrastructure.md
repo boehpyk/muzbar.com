@@ -39,6 +39,8 @@ worker.
 - Traefik must be pinned to its network: `--providers.docker.network=traefik`.
 - Never expose Redis/Postgres with a public `ports:` mapping — Docker bypasses UFW. Bind admin/data
   ports to `127.0.0.1` only. A pre-commit hook flags violations.
+- **The `media` volume holds uploaded pictures** (ADR-0046, `media` rules): rw in `app` and `messenger-worker`, ro in
+  `nginx`. `/health/ready` reports `disk` (`low` from 90 %) and never gates on it; key order is contract for the monitor.
 - Use **named** volumes only; anonymous Postgres volumes remember stale passwords.
 - Give Redis a password and a stable network alias.
 - Health checks probe Postgres + Redis — never `return 'ok'`.

@@ -11,7 +11,7 @@ use League\CommonMark\Renderer\NodeRendererInterface;
 
 /**
  * Renders `![alt](src)` as its alt text — the children, escaped by their own renderers — so no
- * `<img>` can come out of an article (E-13; no file storage to point one at). Registered by
+ * `<img>` can come out of an article (E-13; its one picture is the header image). Registered by
  * `ArticleMarkdown` above core's image renderer.
  */
 final class ImageAsAltTextRenderer implements NodeRendererInterface
