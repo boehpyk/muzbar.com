@@ -16,7 +16,7 @@
 
 ## Application [domain-modeler]
 - [x] T5: `SetHeaderImage` and handler; the write order explained at the call site (D6).
-- [ ] T6: `RemoveHeaderImage` and handler; `DeleteArticleHandler` discards after `remove()`. **Lands together with T12**:
+- [x] T6: `RemoveHeaderImage` and handler; `DeleteArticleHandler` discards after `remove()`. **Lands together with T12**:
       a port without an adapter breaks the existing delete route.
 
 ## Platform [devops]
@@ -29,7 +29,7 @@
 - [x] T10: `HeaderImageType`, mapping, migration; `make migration.make` empty afterwards.
 - [x] T11: `MediaStore`, `StoredImage`, `UnusableUpload`, `app.media_dir` with its test override. Checks, resize,
       write, URL, discard; **no rotation yet**.
-- [ ] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
+- [x] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
 - [ ] T13: `DbalArticles` returns the image; the `article_image()` Twig function.
 - [ ] T14: `ArticleImageFormType`, the upload and Remove actions, the edit page's section and shared rendering.
 - [ ] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.

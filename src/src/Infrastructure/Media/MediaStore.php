@@ -36,7 +36,10 @@ final readonly class MediaStore
     }
 
     /**
-     * Stores the picture in both sizes. The uploaded file is only read.
+     * Stores the picture, upright, in both sizes. The uploaded file is only read.
+     *
+     * Memory decides the order: a decoded bitmap is 4 bytes a pixel, so the original is freed before
+     * the rotation, which needs a second bitmap and so works on the large copy (plan D5).
      *
      * @throws UnusableUpload    when the file is refused (M-1); nothing is stored
      * @throws \RuntimeException when it cannot be stored; what was written is removed again
@@ -48,6 +51,7 @@ final readonly class MediaStore
         $large = self::fitted($original, self::LONGEST_SIDE['large']);
         unset($original);
 
+        $large = self::upright($large, self::orientation($file, $type));
         $thumb = self::fitted($large, self::LONGEST_SIDE['thumb']);
 
         $key = bin2hex(random_bytes(16));
@@ -219,6 +223,100 @@ final readonly class MediaStore
     {
         imagealphablending($image, false);
         imagesavealpha($image, true);
+    }
+
+    /** Turns the picture as its EXIF orientation says. `imagerotate()` turns counter-clockwise. */
+    private static function upright(\GdImage $image, int $orientation): \GdImage
+    {
+        $angle = match ($orientation) {
+            3 => 180,
+            5, 6 => 270,
+            7, 8 => 90,
+            default => 0,
+        };
+
+        if (0 !== $angle) {
+            $image = imagerotate($image, $angle, 0);
+
+            if (false === $image) {
+                throw new \RuntimeException('GD could not rotate an image.');
+            }
+
+            self::keepAlpha($image);
+        }
+
+        // The mirrored ones: 5 and 7 are 6 and 8 seen in a mirror.
+        if (\in_array($orientation, [2, 4, 5, 7], true)) {
+            imageflip($image, 4 === $orientation ? \IMG_FLIP_VERTICAL : \IMG_FLIP_HORIZONTAL);
+        }
+
+        return $image;
+    }
+
+    /**
+     * The EXIF orientation, 1–8. Anything missing, broken or unexpected is 1: upright as it is.
+     *
+     * @param \IMAGETYPE_JPEG|\IMAGETYPE_PNG|\IMAGETYPE_WEBP $type
+     */
+    private static function orientation(string $file, int $type): int
+    {
+        $exif = match ($type) {
+            \IMAGETYPE_JPEG => @exif_read_data($file),
+            \IMAGETYPE_WEBP => self::webpExif($file),
+            \IMAGETYPE_PNG => false, // phones do not write it
+        };
+        $orientation = $exif['Orientation'] ?? 1;
+
+        return \is_int($orientation) && $orientation >= 1 && $orientation <= 8 ? $orientation : 1;
+    }
+
+    /**
+     * PHP reads no EXIF from a WebP, but the `EXIF` chunk is a TIFF block, which it does read. So the
+     * RIFF chunks are walked: a 4-letter name, a little-endian length, the data, a pad byte if odd.
+     *
+     * @return array<mixed>|false
+     */
+    private static function webpExif(string $file): array|false
+    {
+        $source = @fopen($file, 'r');
+        $left = @filesize($file);
+
+        if (false === $source || false === $left) {
+            return false;
+        }
+
+        fseek($source, 12); // "RIFF", length, "WEBP": `getimagesize()` has seen them
+        $left -= 12;
+
+        while ($left > 8) {
+            $chunk = unpack('a4name/Vlength', (string) fread($source, 8));
+            $left -= 8;
+
+            if (false === $chunk || !\is_int($chunk['length']) || $chunk['length'] < 1 || $chunk['length'] > $left) {
+                return false;
+            }
+
+            if ('EXIF' === $chunk['name']) {
+                $exif = fopen('php://memory', 'w+');
+
+                if (false === $exif) {
+                    return false;
+                }
+
+                // Some writers keep the prefix a JPEG needs here; `exif_read_data()` refuses it.
+                $data = (string) fread($source, $chunk['length']);
+                fwrite($exif, str_starts_with($data, "Exif\0\0") ? substr($data, 6) : $data);
+                rewind($exif);
+
+                return @exif_read_data($exif);
+            }
+
+            $padded = $chunk['length'] + $chunk['length'] % 2;
+            fseek($source, $padded, \SEEK_CUR);
+            $left -= $padded;
+        }
+
+        return false;
     }
 
     /** Into memory: `imagewebp($image, $path)` returns `true` on a full disk and leaves a cut-off file. */
