@@ -14,7 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The public sections (ADR-0041 decision 7): `/{news|articles|brands|models}` and
- * `/{section}/{slug}`. One statement per page, no limiter, no `#[IsGranted]`.
+ * `/{section}/{slug}`. One statement per page (an article with subjects: at most four, for the
+ * listings of its gear, ADR-0045), no limiter, no `#[IsGranted]`.
  *
  * **One 404** for a draft, an unpublished, an unknown, a wrong-kind and a non-canonical slug — for
  * everyone, admins included (the preview is the edit page). A slug that is malformed or not in its
@@ -54,7 +55,7 @@ final class ArticlesController extends AbstractController
     }
 
     #[Route('/{section}/{slug}', name: 'app_article', requirements: ['section' => ArticleSection::PATTERN], methods: ['GET'])]
-    public function show(string $section, string $slug): Response
+    public function show(string $section, string $slug, ListingsForArticle $listings): Response
     {
         try {
             $parsed = ArticleSlug::fromString($slug);
@@ -70,6 +71,10 @@ final class ArticlesController extends AbstractController
         $article = $this->articles->findPublished(ArticleSection::kindOf($section), $parsed)
             ?? throw $this->createNotFoundException();
 
-        return $this->render('editorial/show.html.twig', ['article' => $article, 'section' => $section]);
+        return $this->render('editorial/show.html.twig', [
+            'article' => $article,
+            'section' => $section,
+            'listings' => $listings($article['subjects']),
+        ]);
     }
 }

@@ -125,21 +125,23 @@ final readonly class DbalAttributeSchema
     }
 
     /**
-     * What `/admin/gear/unmatched` shows: every active option of every active `brand` choice, with its
-     * category, and for each **root** whether it defines an active `brand` choice and `model` text
-     * itself. Per root, because one recoded attribute or one new root fails with no other sign.
+     * What the gear list needs of the schema (ADR-0045): every option of every active `brand` choice,
+     * **archived ones included and marked** (a listing may still hold one), with its category; every
+     * active `model` text; and for each **root** whether it defines both itself. Per root, because one
+     * recoded attribute or one new root fails with no other sign.
      *
-     * @return array{roots: list<array{name: string, brand: bool, model: bool}>, brandOptions: list<array{label: string, category: string}>}
+     * @return array{roots: list<array{name: string, brand: bool, model: bool}>, brandOptions: list<array{id: string, attributeId: string, label: string, archived: bool, category: string}>, modelAttributes: list<string>}
      */
     public function gearAttributes(): array
     {
-        /** @var list<array{id: string, category: string, is_root: bool, code: ?string, label: ?string}> $rows */
+        /** @var list<array{id: string, category: string, is_root: bool, attribute_id: ?string, code: ?string, option_id: ?string, label: ?string, archived: bool}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT c.id, c.name AS category, (c.parent_id IS NULL) AS is_root, a.code, o.label
+            "SELECT c.id, c.name AS category, (c.parent_id IS NULL) AS is_root, a.id AS attribute_id, a.code,
+                    o.id AS option_id, o.label, (o.archived_at IS NOT NULL) AS archived
              FROM catalog_category c
              LEFT JOIN catalog_attribute a ON a.category_id = c.id AND a.archived_at IS NULL
                 AND ((a.code = :brand AND a.type = 'choice') OR (a.code = :model AND a.type = 'text'))
-             LEFT JOIN catalog_attribute_option o ON o.attribute_id = a.id AND o.archived_at IS NULL
+             LEFT JOIN catalog_attribute_option o ON o.attribute_id = a.id
              WHERE c.parent_id IS NULL OR a.id IS NOT NULL
              ORDER BY lower(c.name), c.id, lower(o.label), o.id",
             ['brand' => self::BRAND_CODE, 'model' => self::MODEL_CODE],
@@ -147,6 +149,7 @@ final readonly class DbalAttributeSchema
 
         $roots = [];
         $options = [];
+        $models = [];
 
         foreach ($rows as $row) {
             if ($row['is_root']) {
@@ -155,12 +158,16 @@ final readonly class DbalAttributeSchema
                 $roots[$row['id']]['model'] = $roots[$row['id']]['model'] || self::MODEL_CODE === $row['code'];
             }
 
-            if (null !== $row['label']) {
-                $options[] = ['label' => $row['label'], 'category' => $row['category']];
+            if (null !== $row['attribute_id'] && null !== $row['option_id'] && null !== $row['label']) {
+                $options[] = ['id' => $row['option_id'], 'attributeId' => $row['attribute_id'], 'label' => $row['label'], 'archived' => $row['archived'], 'category' => $row['category']];
+            }
+
+            if (null !== $row['attribute_id'] && self::MODEL_CODE === $row['code']) {
+                $models[] = $row['attribute_id'];
             }
         }
 
-        return ['roots' => array_values($roots), 'brandOptions' => $options];
+        return ['roots' => array_values($roots), 'brandOptions' => $options, 'modelAttributes' => $models];
     }
 
     /**

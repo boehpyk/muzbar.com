@@ -7,19 +7,22 @@ namespace App\Application\Editorial\Handler;
 use App\Application\Editorial\Command\DeleteGearModel;
 use App\Domain\Editorial\Exception\GearNotFound;
 use App\Domain\Editorial\Exception\InvalidGearModelId;
+use App\Domain\Editorial\Port\ArticleRepository;
 use App\Domain\Editorial\Port\GearModelRepository;
 use App\Domain\Editorial\ValueObject\GearModelId;
 
-/** Deletes a model. Nothing refuses it until articles can point at one (gear-reference S3, G-7). */
+/** Deletes a model that no article is about (G-7). */
 final readonly class DeleteGearModelHandler
 {
     public function __construct(
         private GearModelRepository $models,
+        private ArticleRepository $articles,
     ) {
     }
 
     /**
      * @throws GearNotFound
+     * @throws \App\Domain\Editorial\Exception\GearNotDeletable G-7
      */
     public function __invoke(DeleteGearModel $command): void
     {
@@ -30,6 +33,7 @@ final readonly class DeleteGearModelHandler
             throw GearNotFound::create();
         }
 
+        $model->assertDeletable($this->articles->anyAboutModel($model->id()));
         $this->models->remove($model);
     }
 

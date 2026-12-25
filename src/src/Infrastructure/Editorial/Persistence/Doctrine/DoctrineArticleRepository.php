@@ -10,6 +10,8 @@ use App\Domain\Editorial\Port\ArticleRepository;
 use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
 use App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleIdType;
 use App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleSlugType;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -55,6 +57,30 @@ final readonly class DoctrineArticleRepository implements ArticleRepository
             )',
             ['kind' => $kind->value, 'slug' => $slug, 'except' => $except],
             ['slug' => ArticleSlugType::NAME, 'except' => ArticleIdType::NAME],
+        );
+    }
+
+    public function anyAboutBrand(GearBrandId $id): bool
+    {
+        return $this->anyAbout('brands', $id->toString());
+    }
+
+    public function anyAboutModel(GearModelId $id): bool
+    {
+        return $this->anyAbout('models', $id->toString());
+    }
+
+    /**
+     * Every status (G-7): a draft's subject counts too. `@>`, never jsonb's `?`, which PDO reads as a
+     * placeholder.
+     *
+     * @param 'brands'|'models' $part
+     */
+    private function anyAbout(string $part, string $id): bool
+    {
+        return (bool) $this->entityManager->getConnection()->fetchOne(
+            "SELECT EXISTS (SELECT 1 FROM editorial_article WHERE subjects->'{$part}' @> to_jsonb(CAST(:id AS text)))",
+            ['id' => $id],
         );
     }
 

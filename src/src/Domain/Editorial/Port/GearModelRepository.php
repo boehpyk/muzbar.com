@@ -20,9 +20,17 @@ interface GearModelRepository
     public function findByKey(GearBrandId $brandId, MatchKey $key): ?GearModel;
 
     /**
+     * G-8's fact. True for an empty list.
+     *
+     * @param list<GearModelId> $ids without repeats
+     */
+    public function allExist(array $ids): bool;
+
+    /**
      * @throws GearNameTaken when the unique index refuses the write; the EntityManager is closed then
      */
     public function save(GearModel $model): void;
 
+    /** The caller has asked `assertDeletable()` first. */
     public function remove(GearModel $model): void;
 }

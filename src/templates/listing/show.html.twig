@@ -71,4 +71,16 @@
             <a href="{{ path('app_login', {_target_path: path('app_listing_contact', {id: listing.id})}) }}" data-auth-overlay>Message the seller</a>
         {% endif %}
     </aside>
+
+    {# Editorial articles about the same gear, matched by name on this read (ADR-0045). #}
+    {% if articles is not empty %}
+        <aside class="listing-articles">
+            <h2>Articles about this gear</h2>
+            <ul>
+                {% for article in articles %}
+                    <li><a href="{{ path('app_article', {section: article.section, slug: article.slug}) }}">{{ article.title }}</a></li>
+                {% endfor %}
+            </ul>
+        </aside>
+    {% endif %}
 {% endblock %}

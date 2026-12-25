@@ -53,7 +53,7 @@ final class GearAdminController extends AbstractController
         return $this->render('editorial/admin/gear/index.html.twig', ['brands' => $this->gear->brands()]);
     }
 
-    /** Brand options sellers can pick whose name is in no gear brand: they get no suggestions. */
+    /** Active Brand options, those sellers can pick, whose name is in no gear brand: no suggestions, no articles. */
     #[Route('/unmatched', name: 'admin_gear_unmatched', methods: ['GET'])]
     public function unmatched(DbalAttributeSchema $schema): Response
     {
@@ -64,7 +64,7 @@ final class GearAdminController extends AbstractController
             'roots' => $attributes['roots'],
             'options' => array_values(array_filter(
                 $attributes['brandOptions'],
-                static fn (array $option): bool => !isset($keys[MatchKey::of($option['label'])?->toString() ?? '']),
+                static fn (array $option): bool => !$option['archived'] && !isset($keys[MatchKey::of($option['label'])?->toString() ?? '']),
             )),
         ]);
     }

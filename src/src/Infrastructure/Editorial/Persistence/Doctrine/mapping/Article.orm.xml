@@ -38,6 +38,9 @@
         <!-- Markdown source, no cap (E-4); rendered on read, never stored as HTML (D6). -->
         <field name="text" column="text" type="editorial_article_text" nullable="false"/>
 
+        <!-- G-8: the gear it is about, ids only, no FK (ADR-0045). -->
+        <field name="subjects" column="subjects" type="editorial_subjects" nullable="false"/>
+
         <field name="status" column="status" type="string" length="16" nullable="false"
                enum-type="App\Domain\Editorial\ValueObject\ArticleStatus"/>
 

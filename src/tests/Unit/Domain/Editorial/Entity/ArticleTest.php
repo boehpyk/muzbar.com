@@ -15,6 +15,8 @@ use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\Subjects;
 use PHPUnit\Framework\TestCase;
 
 /** editorial-articles AC-6 … AC-11: draft, lifecycle, first-published, revise, slug freeze, delete guard. */
@@ -31,6 +33,7 @@ final class ArticleTest extends TestCase
             ArticleSlug::fromString('fender-store'),
             ArticleLede::fromString('The first shop.'),
             ArticleText::fromString('## Opening'),
+            Subjects::none(),
         );
     }
 
@@ -41,6 +44,7 @@ final class ArticleTest extends TestCase
             ArticleSlug::fromString($slug),
             ArticleLede::fromString('New lede.'),
             ArticleText::fromString('New text'),
+            Subjects::of([GearBrandId::fromString('0193a000-0000-7000-8000-0000000000b1')], []),
         );
     }
 
@@ -192,6 +196,7 @@ final class ArticleTest extends TestCase
             self::assertSame('Fender opens a store', $article->title()->toString());
             self::assertSame('The first shop.', $article->lede()->toString());
             self::assertSame('## Opening', $article->text()->toString());
+            self::assertTrue($article->subjects()->isEmpty(), 'Subjects were assigned before E-10 was checked.');
         }
     }
 
@@ -202,6 +207,24 @@ final class ArticleTest extends TestCase
         $this->revise($article, 'second-change');
 
         self::assertSame('second-change', $article->slug()->toString());
+    }
+
+    public function testARevisePutsNewSubjectsOnAnArticleInEveryStatus(): void
+    {
+        $article = $this->draft();
+        foreach (['draft', 'published', 'unpublished'] as $status) {
+            match ($status) {
+                'draft' => null,
+                'published' => $article->publish($this->t('2026-12-01 10:00:00')),
+                'unpublished' => $article->unpublish(),
+            };
+            $this->revise($article, 'fender-store');
+            self::assertCount(1, $article->subjects()->brands(), $status);
+
+            $article->revise($article->title(), $article->slug(), $article->lede(), $article->text(), Subjects::none());
+            self::assertTrue($article->subjects()->isEmpty(), $status);
+            self::assertSame($status, $article->status()->value);
+        }
     }
 
     public function testADraftIsDeletable(): void

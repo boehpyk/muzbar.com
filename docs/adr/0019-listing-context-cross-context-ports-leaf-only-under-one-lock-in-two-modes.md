@@ -436,3 +436,6 @@ class names `messenger_messages`.
 The listing form reads Editorial's `DbalGear`, and `/admin/gear/unmatched` reads Catalog's
 `DbalAttributeSchema`. Both are Infrastructure reading another context's read model, as decision 4 allows;
 no Domain or Application class crosses, so there is no port.
+
+The article page (`ListingsForArticle`) reads Catalog's and Listing's read models, and the public listing page reads
+Editorial's `DbalGear`: the same kind of crossing (S3).

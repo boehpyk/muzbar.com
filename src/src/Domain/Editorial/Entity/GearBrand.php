@@ -48,15 +48,19 @@ final class GearBrand
     }
 
     /**
-     * G-6, on a fact the caller reads. No lock: one admin, and a lost race leaves a model without a
-     * brand, which every join drops.
+     * G-6 and G-7, on facts the caller reads. No lock: one admin, and a lost race leaves a model
+     * without a brand or a subject without a row, which every join drops.
      *
      * @throws GearNotDeletable
      */
-    public function assertDeletable(bool $hasModels): void
+    public function assertDeletable(bool $hasModels, bool $isSubject): void
     {
         if ($hasModels) {
             throw GearNotDeletable::hasModels();
+        }
+
+        if ($isSubject) {
+            throw GearNotDeletable::isSubject();
         }
     }
 

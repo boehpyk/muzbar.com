@@ -393,7 +393,7 @@ final class PublicListingTest extends WebTestCase
     {
         $listing = $this->locatedD('59.334567', '18.071234');
 
-        $statements = $this->budgetOf($listing);
+        $statements = $this->budgetOf($listing, 6);
         self::assertCount(1, array_filter($statements, static fn (string $q): bool => str_contains($q, 'location_latitude')), 'The columns must ride the listing statement, not a statement of their own.');
         self::assertCount(1, array_filter($statements, static fn (string $q): bool => str_contains($q, 'FROM listing_listing')), "Queries:\n".implode("\n", $statements));
         foreach ($statements as $query) {
@@ -482,7 +482,7 @@ final class PublicListingTest extends WebTestCase
         self::assertCount(3, $without, "Queries:\n".implode("\n", $without));
 
         $this->clock->at($this->expiryOf($withValues));
-        $this->budgetOf($withValues);
+        $this->budgetOf($withValues, 6);
     }
 
     // ---------------------------------------------------------------- AC-23
@@ -555,14 +555,14 @@ final class PublicListingTest extends WebTestCase
     // ---------------------------------------------------------------- AC-24
 
     /**
-     * @return list<string> the SQL of the anonymous GET, which must be five statements or fewer
+     * @return list<string> the SQL of the anonymous GET: five statements or fewer, or six for a listing that shows a Brand (its articles, ADR-0045)
      */
-    private function budgetOf(Listing $listing): array
+    private function budgetOf(Listing $listing, int $budget = 5): array
     {
         $sql = $this->recordedGet($this->url($listing));
         self::assertResponseStatusCodeSame(200);
         self::assertNotSame([], $sql, 'The recorder saw nothing, so the counts prove nothing.');
-        self::assertLessThanOrEqual(5, \count($sql), "Queries:\n".implode("\n", $sql));
+        self::assertLessThanOrEqual($budget, \count($sql), "Queries:\n".implode("\n", $sql));
 
         return $sql;
     }
@@ -784,7 +784,7 @@ final class PublicListingTest extends WebTestCase
         self::assertCount(3, $withoutValues, "Queries:\n".implode("\n", $withoutValues));
         self::assertStringContainsString('tel:+46701234567', (string) $this->client->getResponse()->getContent());
 
-        $withValues = $this->budgetOf($this->publishedD());
+        $withValues = $this->budgetOf($this->publishedD(), 6);
         self::assertStringContainsString('t.me/BassMax', (string) $this->client->getResponse()->getContent());
 
         foreach ([$withoutValues, $withValues] as $statements) {

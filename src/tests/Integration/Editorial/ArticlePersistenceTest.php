@@ -12,6 +12,9 @@ use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\Subjects;
 use App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineArticleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -53,6 +56,14 @@ final class ArticlePersistenceTest extends KernelTestCase
         self::assertSame('fender-store', $loaded->slug()->toString());
         self::assertSame('The first Fender-run shop in Scandinavia.', $loaded->lede()->toString());
         self::assertSame($text, $loaded->text()->toString());
+        self::assertEquals($article->subjects(), $loaded->subjects());
+        $stored = $this->em->getConnection()->fetchOne('SELECT subjects::text FROM editorial_article');
+        self::assertIsString($stored);
+        self::assertJsonStringEqualsJsonString(
+            '{"brands": ["0193a000-0000-7000-8000-0000000000b2", "0193a000-0000-7000-8000-0000000000b1"], "models": ["0193a000-0000-7000-8000-0000000000c1"]}',
+            $stored,
+            'The keys are a storage format.',
+        );
         self::assertSame(ArticleStatus::Published, $loaded->status());
         self::assertEquals(new \DateTimeImmutable('2026-12-20 10:00:00+00:00'), $loaded->publishedAt());
     }
@@ -91,6 +102,10 @@ final class ArticlePersistenceTest extends KernelTestCase
             ArticleSlug::fromString($slug),
             ArticleLede::fromString('The first Fender-run shop in Scandinavia.'),
             ArticleText::fromString($text),
+            Subjects::of(
+                [GearBrandId::fromString('0193a000-0000-7000-8000-0000000000b2'), GearBrandId::fromString('0193a000-0000-7000-8000-0000000000b1')],
+                [GearModelId::fromString('0193a000-0000-7000-8000-0000000000c1')],
+            ),
         );
     }
 }

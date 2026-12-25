@@ -9,6 +9,7 @@ use App\Domain\Editorial\Exception\GearNameTaken;
 use App\Domain\Editorial\Port\GearBrandRepository;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\MatchKey;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -44,6 +45,15 @@ final readonly class DoctrineGearBrandRepository implements GearBrandRepository
         return (bool) $this->entityManager->getConnection()->fetchOne(
             'SELECT EXISTS (SELECT 1 FROM editorial_gear_model WHERE brand_id = :brand)',
             ['brand' => $id->toString()],
+        );
+    }
+
+    public function allExist(array $ids): bool
+    {
+        return [] === $ids || \count($ids) === $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM editorial_gear_brand WHERE id IN (:ids)',
+            ['ids' => array_map(static fn (GearBrandId $id): string => $id->toString(), $ids)],
+            ['ids' => ArrayParameterType::STRING],
         );
     }
 

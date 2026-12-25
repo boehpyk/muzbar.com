@@ -9,6 +9,8 @@ use App\Domain\Editorial\Exception\ArticleSlugTaken;
 use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
 
 /**
  * The collection of articles. No lock and no `holdSteady()`: Editorial reads no other context's
@@ -28,6 +30,12 @@ interface ArticleRepository
      * is the guarantee (see `save()`).
      */
     public function isSlugTaken(ArticleKind $kind, ArticleSlug $slug, ?ArticleId $except): bool;
+
+    /** G-7's fact: is this brand itself a subject of any article, whatever its status? */
+    public function anyAboutBrand(GearBrandId $id): bool;
+
+    /** G-7's fact for a model. */
+    public function anyAboutModel(GearModelId $id): bool;
 
     /**
      * Persists the aggregate, new or changed, in one flush.

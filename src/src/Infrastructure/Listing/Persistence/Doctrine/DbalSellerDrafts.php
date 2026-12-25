@@ -14,6 +14,7 @@ use App\Domain\Listing\ValueObject\ListingStatus;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Port\Clock;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 
 /**
@@ -27,7 +28,7 @@ use Doctrine\DBAL\Connection;
  * `price` is the decimal string, formatted by `Price::toDecimalString()` — the Domain's one
  * definition of how minor units read back, so no float is ever involved.
  *
- * **`findPublished()` is the public page's read, and the one method here without a seller filter.**
+ * **`findPublished()` is the public page's read; it and `liveWithBrand()` have no seller filter.**
  * It filters **live** in SQL instead — `status = 'published' AND expires_at >= :now`, L-30, the
  * same `Clock` instant bound (listing-expiry D3; live *at* the expiry second) — and it **never selects `seller_id`**: the column
  * a page cannot leak is the one it never read (listing-publish D10, Constitution §8). It **joins** on
@@ -55,6 +56,9 @@ final readonly class DbalSellerDrafts
 {
     // Never `seller_id` (see the class docblock): the seller filters name it, no select list does.
     private const string COLUMNS = 'id, category_id, title, description, price_amount, price_currency, location_latitude, location_longitude, published_at';
+
+    // L-30 for the public reads here (alias `l`, bound `:now`): one definition, shared by both.
+    private const string LIVE = "l.status = 'published' AND l.expires_at >= :now";
 
     // D13: the exact complement of L-30's live predicate, against the bound `:now` — `IS NOT TRUE` so a
     // published row with a NULL `expires_at` (missed by the backfill) reads expired here, as `findPublished()` hides it.
@@ -133,13 +137,13 @@ final readonly class DbalSellerDrafts
         // `seller_id` appears only in the ON predicate and the opt-in is a CASE, not a PHP `if`.
         /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, location_latitude: ?float, location_longitude: ?float, published_at: string, phone: ?string, telegram: ?string}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT l.id, l.category_id, l.title, l.description, l.price_amount, l.price_currency,
+            'SELECT l.id, l.category_id, l.title, l.description, l.price_amount, l.price_currency,
                     l.location_latitude, l.location_longitude, l.published_at,
                     CASE WHEN p.phone_shown THEN p.phone END AS phone,
                     CASE WHEN p.telegram_shown THEN p.telegram END AS telegram
              FROM listing_listing l
              LEFT JOIN listing_seller_profile p ON p.seller_id = l.seller_id
-             WHERE l.id = :id AND l.status = 'published' AND l.expires_at >= :now",
+             WHERE l.id = :id AND '.self::LIVE,
             ['id' => $listingId->toString(), 'now' => $this->now()],
         );
 
@@ -148,6 +152,57 @@ final readonly class DbalSellerDrafts
             'phone' => $row['phone'],
             'telegram' => $row['telegram'],
         ];
+    }
+
+    /**
+     * The live listings whose Brand is one of `$optionIds`, newest first, each with its Model text: what
+     * an article page chooses from (ADR-0045). The caller folds the names; nothing here judges them. A
+     * listing holding values of two `$modelAttributes` (one dormant) comes back once per value.
+     * Whether a value is dormant through a category move is not visible here — accepted. Never names
+     * `seller_id`. No option: `[]` without a query.
+     *
+     * @param list<string> $brandAttributes
+     * @param list<string> $optionIds       of those attributes; with them, the option index serves the read
+     * @param list<string> $modelAttributes
+     *
+     * @return list<array{id: string, title: string, price: string, currency: string, optionId: string, model: ?string}>
+     */
+    public function liveWithBrand(array $brandAttributes, array $optionIds, array $modelAttributes): array
+    {
+        if ([] === $brandAttributes || [] === $optionIds) {
+            return [];
+        }
+
+        /** @var list<array{id: string, title: string, price_amount: int, price_currency: string, option_id: string, model: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT l.id, l.title, l.price_amount, l.price_currency, b.option_id, m.value_text AS model
+             FROM listing_attribute_value b
+             JOIN listing_listing l ON l.id = b.listing_id
+             LEFT JOIN listing_attribute_value m ON m.listing_id = l.id AND m.attribute_id IN (:models)
+             WHERE b.attribute_id IN (:brands) AND b.option_id IN (:options) AND '.self::LIVE.'
+             ORDER BY l.published_at DESC, l.id DESC',
+            [
+                'brands' => $brandAttributes,
+                'options' => $optionIds,
+                // `IN ()` is a syntax error; no attribute has this id.
+                'models' => [] === $modelAttributes ? ['00000000-0000-0000-0000-000000000000'] : $modelAttributes,
+                'now' => $this->now(),
+            ],
+            ['brands' => ArrayParameterType::STRING, 'options' => ArrayParameterType::STRING, 'models' => ArrayParameterType::STRING],
+        );
+
+        return array_map(static function (array $row): array {
+            $currency = Currency::fromCode($row['price_currency']);
+
+            return [
+                'id' => $row['id'],
+                'title' => $row['title'],
+                'price' => Price::fromMinorUnits($row['price_amount'], $currency)->toDecimalString(),
+                'currency' => $currency->value,
+                'optionId' => $row['option_id'],
+                'model' => $row['model'],
+            ];
+        }, $rows);
     }
 
     /**

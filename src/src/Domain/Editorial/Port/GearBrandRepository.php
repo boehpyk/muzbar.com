@@ -22,6 +22,13 @@ interface GearBrandRepository
     public function hasModels(GearBrandId $id): bool;
 
     /**
+     * G-8's fact. True for an empty list.
+     *
+     * @param list<GearBrandId> $ids without repeats
+     */
+    public function allExist(array $ids): bool;
+
+    /**
      * @throws GearNameTaken when the unique index refuses the write; the EntityManager is closed then
      */
     public function save(GearBrand $brand): void;

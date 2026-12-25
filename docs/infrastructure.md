@@ -1136,6 +1136,12 @@ docker compose exec -T -u root app rm /tmp/gear-reference.csv
 Then read `/admin/gear/unmatched`: Brand options with no gear brand, and root categories without a `brand` or
 `model` attribute. A spreadsheet that treats `;` as a separator shifts cells: open the file with comma only.
 
+**S3 (articles and listings): migrate before the code.** `Version20261225200000` adds `editorial_article.subjects`;
+until it has run, every listing page that shows a Brand, every article page and `/admin/articles/…/edit` is a 500
+(`/news` still works, so do not judge by it). A code rollback needs the migration's
+`down()` too, or creating an article fails on the NOT NULL column; that discards the subjects. After the deploy: give
+one article a subject in "About", then open it and a live listing of that brand; each should show the other.
+
 ## Directory: rooms (`directory-rooms-equipment`)
 
 [ADR-0037](./adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md).

@@ -10,6 +10,7 @@ use App\Domain\Editorial\Port\GearModelRepository;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\GearModelId;
 use App\Domain\Editorial\ValueObject\MatchKey;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -38,6 +39,15 @@ final readonly class DoctrineGearModelRepository implements GearModelRepository
     public function findByKey(GearBrandId $brandId, MatchKey $key): ?GearModel
     {
         return $this->entityManager->getRepository(GearModel::class)->findOneBy(['brandId' => $brandId, 'matchKey' => $key->toString()]);
+    }
+
+    public function allExist(array $ids): bool
+    {
+        return [] === $ids || \count($ids) === $this->entityManager->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM editorial_gear_model WHERE id IN (:ids)',
+            ['ids' => array_map(static fn (GearModelId $id): string => $id->toString(), $ids)],
+            ['ids' => ArrayParameterType::STRING],
+        );
     }
 
     public function save(GearModel $model): void

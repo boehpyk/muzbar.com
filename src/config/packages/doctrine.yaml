@@ -107,6 +107,7 @@ doctrine:
             # Added by `gear-reference` (ADR-0045): the curated brand and model list.
             editorial_gear_brand_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearBrandIdType
             editorial_gear_model_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearModelIdType
+            editorial_subjects: App\Infrastructure\Editorial\Persistence\Doctrine\Type\SubjectsType
             editorial_gear_name: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearNameType
     orm:
         validate_xml_mapping: true

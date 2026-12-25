@@ -61,3 +61,29 @@
     gap: var(--space-4);
     margin-top: var(--space-4);
 }
+
+// Gear matched by name (ADR-0045): listings on an article page, articles on a listing page.
+.article-listings,
+.listing-articles {
+    max-width: 42rem;
+    margin-top: var(--space-5);
+
+    h2 {
+        font-size: var(--step-1);
+    }
+
+    ul {
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        padding: var(--space-2) 0;
+        border-bottom: 1px solid var(--rule);
+    }
+}
+
+.article-listing-price {
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
