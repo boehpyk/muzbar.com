@@ -6,35 +6,45 @@ namespace App\Infrastructure\Editorial\Http;
 
 use App\Application\Editorial\Command\DeleteArticle;
 use App\Application\Editorial\Command\DraftArticle;
+use App\Application\Editorial\Command\RemoveHeaderImage;
 use App\Application\Editorial\Command\ReviseArticle;
+use App\Application\Editorial\Command\SetHeaderImage;
 use App\Application\Editorial\Command\UnpublishArticle;
 use App\Application\Editorial\Handler\DeleteArticleHandler;
 use App\Application\Editorial\Handler\DraftArticleHandler;
+use App\Application\Editorial\Handler\RemoveHeaderImageHandler;
 use App\Application\Editorial\Handler\ReviseArticleHandler;
+use App\Application\Editorial\Handler\SetHeaderImageHandler;
 use App\Application\Editorial\Handler\UnpublishArticleHandler;
 use App\Domain\Editorial\Exception\ArticleNotDeletable;
 use App\Domain\Editorial\Exception\ArticleNotFound;
 use App\Domain\Editorial\Exception\ArticleNotPublished;
 use App\Domain\Editorial\Exception\ArticleSlugFrozen;
 use App\Domain\Editorial\Exception\ArticleSlugTaken;
+use App\Domain\Editorial\Exception\InvalidAltText;
 use App\Domain\Editorial\Exception\InvalidArticleKind;
 use App\Domain\Editorial\Exception\InvalidArticleLede;
 use App\Domain\Editorial\Exception\InvalidArticleSlug;
 use App\Domain\Editorial\Exception\InvalidArticleText;
 use App\Domain\Editorial\Exception\InvalidArticleTitle;
+use App\Domain\Editorial\Exception\InvalidHeaderImage;
 use App\Domain\Editorial\Exception\TooManySubjects;
 use App\Domain\Editorial\Exception\UnknownGear;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\HeaderImage;
+use App\Domain\Editorial\ValueObject\Subjects;
 use App\Infrastructure\Editorial\Form\AboutLines;
 use App\Infrastructure\Editorial\Form\ArticleFormType;
+use App\Infrastructure\Editorial\Form\ArticleImageFormType;
 use App\Infrastructure\Editorial\Form\ArticleSlugDeriver;
 use App\Infrastructure\Editorial\Persistence\Doctrine\DbalArticles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\ClickableInterface;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -54,6 +64,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *   label and the preview.
  * - **Domain refusals are not logged.** They are user errors, shown on their field in the failure
  *   contract's words (the Domain messages are those words).
+ *
+ * @phpstan-type EditableArticle array{id: string, kind: ArticleKind, title: string, slug: string, lede: string, text: string, subjects: Subjects, image: ?HeaderImage, status: ArticleStatus, publishedAt: ?\DateTimeImmutable}
  */
 #[Route('/admin/articles')]
 #[IsGranted('ROLE_ADMIN')]
@@ -114,16 +126,7 @@ final class ArticleAdminController extends AbstractController
     {
         $article = $this->articles->findForAdmin($id) ?? throw $this->createNotFoundException();
 
-        $form = $this->createForm(ArticleFormType::class, [
-            'title' => $article['title'],
-            'slug' => $article['slug'],
-            'lede' => $article['lede'],
-            'text' => $article['text'],
-            'about' => $this->about->textOf($article['subjects']),
-        ], [
-            'slug_frozen' => null !== $article['publishedAt'],
-            'with_publish' => ArticleStatus::Published !== $article['status'],
-        ]);
+        $form = $this->articleForm($article);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -146,12 +149,61 @@ final class ArticleAdminController extends AbstractController
             }
         }
 
-        // The preview is the row read above — the stored version, never the refused input.
-        return $this->render('editorial/admin/edit.html.twig', [
-            'form' => $form,
-            'article' => $article,
-            'section' => ArticleSection::segmentOf($article['kind']),
-        ], self::statusFor($form));
+        return $this->editPage($article, $form, $this->imageForm($article));
+    }
+
+    /**
+     * Sets or replaces the picture, or — without a file — its alt text. Its own route: a POST over
+     * `post_max_size` counts as a submit of every form its page handles (plan D3).
+     */
+    #[Route('/{id}/image', name: 'admin_article_image', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function image(string $id, Request $request, SetHeaderImageHandler $set): Response
+    {
+        $article = $this->articles->findForAdmin($id) ?? throw $this->createNotFoundException();
+
+        $form = $this->imageForm($article);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            /** @var array{file: ?File, alt: string} $data */
+            $data = $form->getData();
+
+            try {
+                // The path only: the client's file name and MIME type are never read (M-1).
+                $set(new SetHeaderImage($article['id'], $data['file']?->getPathname(), $data['alt']));
+                $this->addFlash('success', 'Picture saved.');
+
+                return $this->redirectToRoute('admin_article_edit', ['id' => $article['id']], Response::HTTP_SEE_OTHER);
+            } catch (ArticleNotFound) {
+                // Deleted in another tab since this page read it.
+                throw $this->createNotFoundException();
+            } catch (InvalidAltText $e) {
+                $form->get('alt')->addError(new FormError($e->getMessage()));
+            } catch (InvalidHeaderImage $e) {
+                $form->get('file')->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        // A POST without the form's fields at all is not "submitted", but it is refused all the same.
+        return $this->editPage($article, $this->articleForm($article), $form, Response::HTTP_UNPROCESSABLE_ENTITY);
+    }
+
+    #[Route('/{id}/image/remove', name: 'admin_article_image_remove', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function removeImage(string $id, Request $request, RemoveHeaderImageHandler $remove): Response
+    {
+        if (!$this->isCsrfTokenValid('remove-article-image-'.$id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        try {
+            $remove(new RemoveHeaderImage($id));
+        } catch (ArticleNotFound) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->addFlash('success', 'Picture removed.');
+
+        return $this->redirectToRoute('admin_article_edit', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
     /** POST only: no GET may change state (ADR-0015's accepted risk). */
@@ -197,6 +249,57 @@ final class ArticleAdminController extends AbstractController
         $this->addFlash('success', 'Article deleted.');
 
         return $this->redirectToRoute('admin_article_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param EditableArticle $article
+     *
+     * @return FormInterface<array<string, mixed>>
+     */
+    private function articleForm(array $article): FormInterface
+    {
+        return $this->createForm(ArticleFormType::class, [
+            'title' => $article['title'],
+            'slug' => $article['slug'],
+            'lede' => $article['lede'],
+            'text' => $article['text'],
+            'about' => $this->about->textOf($article['subjects']),
+        ], [
+            // Explicit: the picture's 422 renders this form under another URL.
+            'action' => $this->generateUrl('admin_article_edit', ['id' => $article['id']]),
+            'slug_frozen' => null !== $article['publishedAt'],
+            'with_publish' => ArticleStatus::Published !== $article['status'],
+        ]);
+    }
+
+    /**
+     * @param EditableArticle $article
+     *
+     * @return FormInterface<array<string, mixed>>
+     */
+    private function imageForm(array $article): FormInterface
+    {
+        return $this->createForm(ArticleImageFormType::class, ['alt' => $article['image']?->alt()->toString() ?? ''], [
+            'action' => $this->generateUrl('admin_article_image', ['id' => $article['id']]),
+        ]);
+    }
+
+    /**
+     * The edit page, for `edit()` and the picture's 422. The preview and the current picture are the
+     * row as read — the stored version, never the refused input.
+     *
+     * @param EditableArticle                     $article
+     * @param FormInterface<array<string, mixed>> $form
+     * @param FormInterface<array<string, mixed>> $imageForm
+     */
+    private function editPage(array $article, FormInterface $form, FormInterface $imageForm, ?int $status = null): Response
+    {
+        return $this->render('editorial/admin/edit.html.twig', [
+            'form' => $form,
+            'imageForm' => $imageForm,
+            'article' => $article,
+            'section' => ArticleSection::segmentOf($article['kind']),
+        ], null !== $status ? new Response(null, $status) : self::statusFor($form));
     }
 
     /**
