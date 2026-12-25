@@ -5,10 +5,16 @@ FROM php:8.4.28-fpm AS base
 
 # Robust extension installer (handles system deps cleanly).
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/bin/
-RUN install-php-extensions pdo_pgsql intl zip opcache
+RUN install-php-extensions pdo_pgsql intl zip opcache gd exif
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+
+# Fail the build, not the first upload (ADR-0046).
+RUN php -r '$gd = function_exists("gd_info") ? gd_info() : []; exit(empty($gd["JPEG Support"]) || empty($gd["PNG Support"]) || empty($gd["WebP Support"]) || !function_exists("exif_read_data") || ini_get("upload_max_filesize") !== "10M" ? 1 : 0);'
+
+# Mount point of the `media` volume: an empty volume takes this ownership on first mount.
+RUN mkdir -p /srv/media && chown www-data:www-data /srv/media
 
 WORKDIR /var/www/html
 
