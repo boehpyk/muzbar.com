@@ -32,7 +32,7 @@
 - [x] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
 - [x] T13: `DbalArticles` returns the image; the `article_image()` Twig function.
 - [x] T14: `ArticleImageFormType`, the upload and Remove actions, the edit page's section and shared rendering.
-- [ ] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.
+- [x] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.
 - [ ] T16: `MediaReferences`, its tag, `ArticleImages::keysInUse()`, `SweepMediaCommand`, the `media` log channel.
 - [ ] T17: the daily entry in `DefaultSchedule`.
 - [ ] T18: `disk` in `/health/ready`.
