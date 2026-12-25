@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Editorial\Exception;
+
+/**
+ * A picture that cannot be an article's header image. Fixed messages, shown to the admin as they are
+ * (`malformed()` apart: no form can cause it). The input is never echoed.
+ */
+final class InvalidHeaderImage extends \DomainException
+{
+    /** No file was sent and the article has no picture to keep. */
+    public static function missing(): self
+    {
+        return new self('Choose a picture.');
+    }
+
+    /** Another type, animated, or unreadable. */
+    public static function unusable(): self
+    {
+        return new self('Use a JPEG, PNG or WebP picture. Animated pictures are not supported.');
+    }
+
+    public static function tooLarge(): self
+    {
+        return new self('The picture is too large. Use a file of at most 10 MB.');
+    }
+
+    public static function tooManyPixels(): self
+    {
+        return new self('The picture has too many pixels. Use one of at most 25 megapixels.');
+    }
+
+    /** E-14: a key, width or height that is not one — a broken row or a bug, never an upload. */
+    public static function malformed(): self
+    {
+        return new self('Not a valid header image.');
+    }
+}
