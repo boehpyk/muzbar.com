@@ -20,6 +20,9 @@ monolog:
         # `muzbar:listing:remind-renewals`. The same trap as `pruning`, so the same cure: it rides the
         # `pruning` handler (the dedicated, unbuffered one) and is excluded from `main` in test/prod.
         - renewal_reminders
+        # `article-header-image`'s channel (ADR-0046): one INFO line per run of `muzbar:media:sweep`,
+        # one WARNING per picture whose old files could not be deleted. Routed like the two above.
+        - media
 
     # ERROR TRACKING (ADR-0013): one top-level handler, so it applies in dev, test and prod alike —
     # dev is disabled by its empty SENTRY_DSN, test records into an in-memory transport.
@@ -79,7 +82,7 @@ when@test:
                 # indistinguishable from a channel that was never wired up. Excluding it here also
                 # means the `pruning` handler below is the *only* consumer, so a test reasoning
                 # about where the line went has one answer rather than two.
-                channels: ["!event", "!pruning", "!renewal_reminders"]
+                channels: ["!event", "!pruning", "!renewal_reminders", "!media"]
             nested:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
@@ -94,7 +97,7 @@ when@test:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
                 level: info
-                channels: [pruning, renewal_reminders]
+                channels: [pruning, renewal_reminders, media]
 
 when@prod:
     monolog:
@@ -111,7 +114,7 @@ when@prod:
                 # not a problem you notice; it is a problem where the noisy failure (an errored run)
                 # logs twice and the silent one (a run that stopped happening) logs the thing that
                 # is missing. Excluded so there is exactly one path for a `pruning` record.
-                channels: ["!deprecation", "!pruning", "!renewal_reminders"]
+                channels: ["!deprecation", "!pruning", "!renewal_reminders", "!media"]
                 buffer_size: 50 # How many messages should be saved? Prevent memory leaks
             nested:
                 type: stream
@@ -143,7 +146,7 @@ when@prod:
             # it to NOTICE to fit a handler would be tuning the evidence to fit the instrument.
             pruning:
                 type: stream
-                channels: [pruning, renewal_reminders]
+                channels: [pruning, renewal_reminders, media]
                 path: php://stderr
                 level: info
                 formatter: monolog.formatter.json

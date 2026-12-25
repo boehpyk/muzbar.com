@@ -6,6 +6,8 @@
 #   Infrastructure — adapters, controllers, DI wiring, auto-registered as services
 # Layer boundaries are enforced by Deptrac (deptrac.yaml); service registration is here.
 parameters:
+    # The `media` volume (ADR-0046). No env var: it is the same on every box.
+    app.media_dir: /srv/media
 
 services:
     _defaults:
@@ -109,3 +111,7 @@ services:
     Predis\Client:
         arguments: ['%env(REDIS_URL)%']
     Predis\ClientInterface: '@Predis\Client'
+
+when@test:
+    parameters:
+        app.media_dir: '%kernel.project_dir%/var/media-test'

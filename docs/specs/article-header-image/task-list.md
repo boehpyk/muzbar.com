@@ -27,7 +27,7 @@
 
 ## Infrastructure [symfony-dev]
 - [x] T10: `HeaderImageType`, mapping, migration; `make migration.make` empty afterwards.
-- [ ] T11: `MediaStore`, `StoredImage`, `UnusableUpload`, `app.media_dir` with its test override. Checks, resize,
+- [x] T11: `MediaStore`, `StoredImage`, `UnusableUpload`, `app.media_dir` with its test override. Checks, resize,
       write, URL, discard; **no rotation yet**.
 - [ ] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
 - [ ] T13: `DbalArticles` returns the image; the `article_image()` Twig function.
