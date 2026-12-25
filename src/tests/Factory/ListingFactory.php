@@ -24,6 +24,7 @@ use App\Domain\Listing\ValueObject\ListingTitle;
 use App\Domain\Listing\ValueObject\Location;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
+use App\Infrastructure\Identity\Persistence\Dbal\DbalQueuedMail;
 use App\Infrastructure\Listing\Persistence\Doctrine\DoctrineListingRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
@@ -139,7 +140,7 @@ final class ListingFactory extends PersistentObjectFactory
                     $listing->location(),
                 );
 
-                (new DoctrineListingRepository($manager))->save($listing);
+                (new DoctrineListingRepository($manager, new DbalQueuedMail($manager->getConnection())))->save($listing);
             }
 
             $publishedAt = $attributes['publishedAt'] ?? null;
@@ -152,7 +153,7 @@ final class ListingFactory extends PersistentObjectFactory
                     $listing->takeDown($publishedAt->modify('+1 hour'));
                 }
 
-                (new DoctrineListingRepository($manager))->save($listing);
+                (new DoctrineListingRepository($manager, new DbalQueuedMail($manager->getConnection())))->save($listing);
                 $listing->releaseEvents(); // ADR-0008's Foundry hole: nobody dispatches these, nobody may see them later.
             }
         });

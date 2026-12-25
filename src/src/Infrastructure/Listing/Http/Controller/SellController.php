@@ -275,8 +275,8 @@ final class SellController extends AbstractController
 
                 return $this->redirectToRoute('app_sell_drafts', [], Response::HTTP_SEE_OTHER);
             } catch (NotTheSeller|ListingNotFound) {
-                // Unreachable after `find()` unless the row changed hands or vanished mid-request;
-                // the same 404 either way.
+                // Unreachable after `find()` unless the row changed hands or vanished mid-request (an
+                // admin deleted it, ADR-0042 amendment); the same 404 either way.
                 throw $this->createNotFoundException();
             } catch (InvalidListingTitle|InvalidListingDescription|InvalidPrice|InvalidLocation|UnknownCategory|CategoryIsNotALeaf $e) {
                 $this->addRefusal($form, $e, $data);

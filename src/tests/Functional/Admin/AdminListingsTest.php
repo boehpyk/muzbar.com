@@ -19,10 +19,15 @@ use App\Tests\Support\MintsCsrfTokens;
 use App\Tests\Support\RegistersAUserWithKnownCredentials;
 use App\Tests\Support\SignsInThroughTheLoginForm;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostLoadEventArgs;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * admin-moderation over HTTP for listings: AC-1, AC-3, AC-5…AC-11, AC-14, AC-20. Ada is an admin
@@ -140,7 +145,7 @@ final class AdminListingsTest extends WebTestCase
     public function testAnonymousVisitorsAreSentToLoginAndAMemberGetsA403OnEveryRoute(): void
     {
         $id = $this->listing();
-        $routes = [['GET', '/admin/listings'], ['GET', '/admin/listings/{id}'], ['POST', '/admin/listings/{id}/take-down'], ['POST', '/admin/listings/{id}/reinstate']];
+        $routes = [['GET', '/admin/listings'], ['GET', '/admin/listings/{id}'], ['POST', '/admin/listings/{id}/take-down'], ['POST', '/admin/listings/{id}/reinstate'], ['POST', '/admin/listings/{id}/delete']];
 
         foreach ($routes as [$method, $path]) {
             $this->client->request($method, str_replace('{id}', $id, $path));
@@ -362,7 +367,7 @@ final class AdminListingsTest extends WebTestCase
         $id = $this->listing('published');
         $other = $this->listing('published');
 
-        foreach (['take-down', 'reinstate'] as $action) {
+        foreach (['take-down', 'reinstate', 'delete'] as $action) {
             foreach ([$id, self::UNKNOWN_ID] as $target) {
                 $this->post($target, $action, 'wrong');
                 self::assertResponseStatusCodeSame(403, $action.' '.$target);
@@ -407,5 +412,154 @@ final class AdminListingsTest extends WebTestCase
         self::assertFalse(($this->takeDownHandler())(new TakeDownListing($id)));
 
         self::assertSame(['status' => 'withdrawn', 'taken_down_at' => null, 'title' => 'Fender Precision V'], $this->row($id));
+    }
+
+    // ---------------------------------------------------------------- admin-delete-listing
+
+    public function testDeletingAListingFromItsPageRemovesItFromTheWholeSite(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('published', 'Canary bass');
+        $enquiry = $this->enquiryAbout($id);
+        $this->client->request('GET', '/enquiries/'.$enquiry);
+        self::assertResponseIsSuccessful();
+        foreach (['/browse', '/browse?q=canary'] as $path) {
+            self::assertStringContainsString($id, $this->client->request('GET', $path)->html(), $path);
+        }
+
+        $this->client->request('GET', '/admin/listings/'.$id);
+        $this->client->submitForm('Delete listing', ['confirmation' => 'Canary bass']);
+
+        self::assertResponseRedirects('/admin/listings', 303);
+        self::assertEmailCount(0);
+        $this->assertTheTitleWasNotLogged();
+        self::assertSame('Listing deleted.', $this->flashes());
+        foreach (['/listings/'.$id, '/listings/'.$id.'/contact', '/enquiries/'.$enquiry, '/admin/listings/'.$id] as $path) {
+            $this->client->request('GET', $path);
+            self::assertResponseStatusCodeSame(404, $path);
+        }
+        foreach (['/browse', '/browse?q=canary'] as $path) {
+            self::assertStringNotContainsString($id, $this->client->request('GET', $path)->html(), $path);
+            self::assertResponseIsSuccessful($path);
+        }
+
+        $this->delete($id, 'Canary bass'); // the second click
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function wrongConfirmations(): iterable
+    {
+        yield 'wrong' => [['confirmation' => 'Canary']];
+        yield 'missing' => [[]];
+        yield 'array' => [['confirmation' => ['Canary bass']]];
+    }
+
+    /** @param array<string, mixed> $fields */
+    #[DataProvider('wrongConfirmations')]
+    public function testAWrongConfirmationIsA422ThatSaysSoAndLogsNothingOfTheTitle(array $fields): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing('withdrawn', 'Canary bass');
+
+        $page = $this->client->request('POST', '/admin/listings/'.$id.'/delete', $fields + ['_token' => $this->mintCsrfToken($this->client, 'delete-listing-'.$id)]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame("Type the listing's title to confirm.", $page->filter('#delete-error')->text());
+        self::assertSame('delete-error', $page->filter('#delete-confirmation')->attr('aria-describedby'));
+        self::assertSame('withdrawn', $this->row($id)['status']);
+        $this->assertTheTitleWasNotLogged();
+    }
+
+    /** Every `app` record, and every other one that can leave the box (warning and above). */
+    private function assertTheTitleWasNotLogged(): void
+    {
+        // Registered by config/packages/test/ only; PHPStan's container is the dev one.
+        // @phpstan-ignore symfonyContainer.serviceNotFound
+        $handler = self::getContainer()->get(TestHandler::class);
+        self::assertInstanceOf(TestHandler::class, $handler);
+        foreach ($handler->getRecords() as $record) {
+            if ('app' === $record->channel || $record->level->value >= Level::Warning->value) {
+                self::assertStringNotContainsString('Canary', $record->message.print_r($record->context, true));
+            }
+        }
+    }
+
+    public function testThePageWarnsAboutEnquiriesAndReports(): void
+    {
+        $this->signInAsAda();
+        $id = $this->listing();
+        $line = fn (): string => $this->client->request('GET', '/admin/listings/'.$id)->filter('.admin-listing-enquiries')->text('');
+
+        self::assertSame('', $line());
+        $this->enquiryAbout($id);
+        self::assertSame('1 enquiry from buyers will be deleted too.', $line());
+        $this->enquiryAbout($id);
+        $this->enquiryAbout($id, reported: true);
+        self::assertSame('3 enquiries from buyers will be deleted too, including 1 reported as spam. The report will be lost.', $line());
+        $this->enquiryAbout($id, reported: true);
+        self::assertSame('4 enquiries from buyers will be deleted too, including 2 reported as spam. The reports will be lost.', $line());
+
+        $listingReads = array_filter($this->recorded('/admin/listings/'.$id), static fn (string $sql): bool => str_contains($sql, 'listing_'));
+        self::assertCount(1, $listingReads);
+    }
+
+    /** AC-8 over HTTP: the seller's request loads the listing, an admin deletes it, then the write arrives. */
+    #[DataProvider('sellerActions')]
+    public function testASellersLateSaveOfADeletedListingIsA404(string $action): void
+    {
+        $ann = $this->registerUserWithKnownCredentials('ann@example.com', self::PASSWORD, verified: true);
+        $this->signInThroughTheLoginForm($this->client, 'ann@example.com', self::PASSWORD);
+        $listing = ListingFactory::new()->inCategory(CategoryFactory::createOne())->soldBy($ann)->published()->create();
+        $id = $listing->id()->toString();
+        $token = $this->mintCsrfToken($this->client, $action.'-listing-'.$id);
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $manager);
+        $manager->clear(); // or the handler would be served the fixture's object and load nothing
+        $meanwhile = new class($this->db) {
+            public int $deleted = 0;
+
+            public function __construct(private readonly Connection $db)
+            {
+            }
+
+            public function postLoad(PostLoadEventArgs $event): void
+            {
+                if ($event->getObject() instanceof Listing) {
+                    $this->deleted += (int) $this->db->executeStatement('DELETE FROM listing_listing');
+                }
+            }
+        };
+        $manager->getEventManager()->addEventListener('postLoad', $meanwhile);
+
+        $this->client->request('POST', '/sell/drafts/'.$id.'/'.$action, ['_token' => $token]);
+
+        self::assertSame(1, $meanwhile->deleted, 'The handler never loaded the listing, so this proves nothing.');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function sellerActions(): iterable
+    {
+        yield 'withdraw' => ['withdraw'];
+        yield 'renew' => ['renew'];
+    }
+
+    private function delete(string $id, string $title): void
+    {
+        $this->client->request('POST', '/admin/listings/'.$id.'/delete', ['_token' => $this->mintCsrfToken($this->client, 'delete-listing-'.$id), 'confirmation' => $title]);
+    }
+
+    private function enquiryAbout(string $listing, bool $reported = false): string
+    {
+        $id = Uuid::v7()->toRfc4122();
+        // Ada is the seller of the enquiry row, so `/enquiries/{id}` is hers to see until it is deleted.
+        $this->db->executeStatement(
+            "INSERT INTO listing_enquiry (id, listing_id, seller_id, buyer_id, sent_at, reported_at)
+             SELECT ?, ?, u.id, ?, '2026-12-01 10:00:00+00', ? FROM identity_user u WHERE u.email = 'ada@example.com'",
+            [$id, $listing, Uuid::v7()->toRfc4122(), $reported ? '2026-12-02 10:00:00+00' : null],
+        );
+
+        return $id;
     }
 }

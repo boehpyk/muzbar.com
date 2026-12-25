@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Listing\Persistence\Doctrine;
 
+use App\Domain\Identity\Port\QueuedMail;
 use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\ListingRepository;
@@ -23,6 +24,7 @@ final readonly class DoctrineListingRepository implements ListingRepository
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private QueuedMail $queuedMail,
     ) {
     }
 
@@ -142,6 +144,40 @@ final readonly class DoctrineListingRepository implements ListingRepository
     }
 
     /**
+     * THE ORDER MATTERS (ADR-0042 amendment). The row lock first: a seller's save in progress holds it
+     * and may have inserted values this transaction would otherwise not see. Then what is found through
+     * the listing, the listing last. Search's text row follows by its own cascade (ADR-0025).
+     *
+     * The listing's id alone finds the waiting messages: every relay and alert mail links to the listing,
+     * and `MatchSearchAlerts` carries its id. A new table with a `listing_id` belongs here;
+     * `DeleteListingTest` fails until it is.
+     */
+    public function remove(Listing $listing): void
+    {
+        $id = $listing->id()->toString();
+        $this->lockRow($listing);
+
+        $this->queuedMail->discardMentioning($id);
+        $connection = $this->entityManager->getConnection();
+        $connection->executeStatement('DELETE FROM listing_enquiry WHERE listing_id = :id', ['id' => $id]);
+        $connection->executeStatement('DELETE FROM listing_attribute_value WHERE listing_id = :id', ['id' => $id]);
+        $connection->executeStatement('DELETE FROM listing_listing WHERE id = :id', ['id' => $id]);
+
+        $this->entityManager->detach($listing);
+    }
+
+    /** @throws ListingNotFound the row is gone */
+    private function lockRow(Listing $listing): void
+    {
+        if (false === $this->entityManager->getConnection()->fetchOne(
+            'SELECT 1 FROM listing_listing WHERE id = :id FOR UPDATE',
+            ['id' => $listing->id()->toString()],
+        )) {
+            throw ListingNotFound::withId($listing->id());
+        }
+    }
+
+    /**
      * Delete-then-insert, the aggregate's own state rewritten whole (as Doctrine rewrites a `jsonb`
      * column) — legitimate per ADR-0012: no invariant lives on a single row.
      *
@@ -158,10 +194,10 @@ final readonly class DoctrineListingRepository implements ListingRepository
         // rows and its INSERT dies on the primary key (23505 → 500). The row lock serialises them.
         // Do not rely on the flush's UPDATE for this — it only happens because revise() swaps VO
         // instances, which Doctrine compares by identity.
-        $connection->executeStatement(
-            'SELECT 1 FROM listing_listing WHERE id = :id FOR UPDATE',
-            ['id' => $listingId],
-        );
+        //
+        // It also refuses a listing deleted since it was loaded. The flush says nothing then (an UPDATE of
+        // no row), and values inserted for a missing listing would count as "in use" for good (C-25, C-26).
+        $this->lockRow($listing);
 
         $connection->executeStatement(
             'DELETE FROM listing_attribute_value WHERE listing_id = :id',

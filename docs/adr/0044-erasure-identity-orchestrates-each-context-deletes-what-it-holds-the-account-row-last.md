@@ -63,3 +63,9 @@ advance: challenge rows go before the account row, and retention windows do not 
   through the real transports, so it fails first.
 - Not built: self-service deletion on `/account`. It would call the same handler and is the next slice
   if wanted.
+
+### Amendment, 2026-12-25: a late listing save leaves no values (`admin-delete-listing`)
+
+A seller's save that loaded a listing before an erase and wrote after it used to insert attribute values for a
+listing that was gone. `DoctrineListingRepository::save()` now refuses it (ADR-0042 amendment, 4). The other
+orphans under *Consequences* are unchanged.

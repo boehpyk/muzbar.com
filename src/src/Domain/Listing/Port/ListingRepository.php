@@ -26,6 +26,8 @@ interface ListingRepository
     /**
      * Persists the aggregate, new or changed. Never for a renewal reminder — see `saveRenewalReminder()` —
      * and never for a moderator's act — see `saveModeration()`.
+     *
+     * @throws ListingNotFound deleted since it was loaded
      */
     public function save(Listing $listing): void;
 
@@ -79,4 +81,14 @@ interface ListingRepository
      * Window = one request; the fix is a `version` column (ADR-0036 d.10's shape) when it matters.
      */
     public function saveModeration(Listing $listing, ListingStatus $from): bool;
+
+    /**
+     * Deletes the listing for good, with everything kept about it: its values, its enquiries and every
+     * waiting message that mentions it. Waits for a save in progress first, so nothing that save wrote
+     * is left behind; a later `save()` of a loaded copy throws `ListingNotFound`. Call inside
+     * `Categories::holdSteady()`, like every Listing write (ADR-0019 d.5).
+     *
+     * @throws ListingNotFound deleted since it was loaded
+     */
+    public function remove(Listing $listing): void;
 }

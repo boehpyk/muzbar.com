@@ -69,4 +69,11 @@ final readonly class ObservedListingRepository implements ListingRepository
 
         return $this->inner->saveModeration($listing, $from);
     }
+
+    public function remove(Listing $listing): void
+    {
+        $this->categories->record(__FUNCTION__);
+
+        $this->inner->remove($listing);
+    }
 }

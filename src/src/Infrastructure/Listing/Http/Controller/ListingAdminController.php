@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Listing\Http\Controller;
 
+use App\Application\Listing\Command\DeleteListing;
 use App\Application\Listing\Command\ReinstateListing;
 use App\Application\Listing\Command\TakeDownListing;
+use App\Application\Listing\Handler\DeleteListingHandler;
 use App\Application\Listing\Handler\ReinstateListingHandler;
 use App\Application\Listing\Handler\TakeDownListingHandler;
 use App\Domain\Listing\Exception\InvalidSellerId;
+use App\Domain\Listing\Exception\ListingDeletionNotConfirmed;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Exception\ListingNotPublished;
 use App\Domain\Listing\ValueObject\ListingStatus;
@@ -24,7 +27,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The moderator's listings (ADR-0042): browse every listing, inspect one, take it down, reinstate it.
+ * The moderator's listings (ADR-0042): browse every listing, inspect one, take it down, reinstate it,
+ * delete it for good.
  * `PlaceAdminController`'s shape — two locks, filters dropped never refused, CSRF before the lookup.
  * The listing write is a **claim** (D6): `false` from the handler means the status moved between the
  * load and the write, and nothing was written — the moderator is told, the seller's edit is intact.
@@ -62,12 +66,7 @@ final class ListingAdminController extends AbstractController
     #[Route('/{id}', name: 'admin_listing_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
     public function show(string $id): Response
     {
-        $listing = $this->listings->find($id) ?? throw $this->createNotFoundException();
-
-        return $this->render('listing/admin/show.html.twig', [
-            'listing' => $listing,
-            'path' => LeafCategoryChoices::paths($this->outline->rows())[$listing['categoryId']] ?? null,
-        ]);
+        return $this->showPage($id);
     }
 
     /** POST only: no GET may change state (ADR-0015). */
@@ -102,6 +101,37 @@ final class ListingAdminController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_listing_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /** Every status, for good. The title is typed as confirmation; the handler checks it. The flash names nothing. */
+    #[Route('/{id}/delete', name: 'admin_listing_delete', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function delete(string $id, Request $request, DeleteListingHandler $delete): Response
+    {
+        $this->assertToken('delete-listing-'.$id, $request);
+        $confirmation = $request->request->all()['confirmation'] ?? '';
+
+        try {
+            $delete(new DeleteListing($id, \is_string($confirmation) ? $confirmation : ''));
+        } catch (ListingNotFound) {
+            throw $this->createNotFoundException();
+        } catch (ListingDeletionNotConfirmed $e) {
+            return $this->showPage($id, $e->getMessage());
+        }
+
+        $this->addFlash('success', 'Listing deleted.');
+
+        return $this->redirectToRoute('admin_listing_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function showPage(string $id, ?string $deleteError = null): Response
+    {
+        $listing = $this->listings->find($id) ?? throw $this->createNotFoundException();
+
+        return $this->render('listing/admin/show.html.twig', [
+            'listing' => $listing,
+            'path' => LeafCategoryChoices::paths($this->outline->rows())[$listing['categoryId']] ?? null,
+            'deleteError' => $deleteError,
+        ], new Response(null, null === $deleteError ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /** The token before the lookup (ADR-0021 d.13): a bad token is the same 403 for every id. */
