@@ -155,3 +155,9 @@ published, edited, unpublished. Forces:
 Decision 1 expected Brand and Model articles to need a port into Catalog one day. They will not: articles
 link to Editorial's own `GearBrand` and `GearModel` (their subjects, replaced by every revise and never frozen).
 Budgets become: article page one statement without subjects, at most four with; admin edit page at most two.
+
+### Amendment, 2026-12-25 — an article may have a header image ([ADR-0046](./0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md))
+
+`Article` gains one optional `HeaderImage` with required alt text (E-14…E-16), set and removed by their own
+commands in any status; it never changes status, slug or `published_at`. Pictures **in the text** are still
+rendered as their alt text. Statement budgets are unchanged: the image is a column of the row already read.
