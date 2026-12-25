@@ -68,7 +68,7 @@ A feature ships only when, per Constitution §6:
 
 1. php-cs-fixer clean · 2. PHPStan max zero errors · 3. Deptrac zero violations ·
 4. PHPUnit green with new Domain + Application/Feature tests · 5. Reviewer PASS ·
-6. All acceptance criteria checked · 7. Docs updated (CLAUDE.md / ADR / FORboehpyk.md as needed).
+6. All acceptance criteria checked · 7. Docs updated (CLAUDE.md / `.claude/rules/` / `docs/history.md` / ADR / FORboehpyk.md as needed).
 
 ## Branching & commits
 
