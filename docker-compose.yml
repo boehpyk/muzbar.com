@@ -11,6 +11,7 @@ services:
       # this with a ./src/public bind mount. Only default.conf is shipped to the box.
       - public_assets:/var/www/html/public:ro
       - ./docker/nginx/default.conf:/etc/nginx/templates/default.conf.template:ro
+      - media:/srv/media:ro
     environment:
       # Read by nginx's templates/ envsubst at start (the tile cache's User-Agent contact, Q10).
       # Interpolated from the box .env; empty is refused by deploy.yml. Not `env_file:` - nginx has
@@ -39,6 +40,7 @@ services:
     env_file: .env
     volumes:
       - public_assets:/mnt/public   # entrypoint publishes this image's public/ here for nginx
+      - media:/srv/media            # uploaded pictures (ADR-0046)
     networks:
       default:
         # nginx resolves php-fpm by this name at runtime (default.conf). Unique on purpose: nginx is
@@ -67,6 +69,8 @@ services:
     # container's own filesystem for nobody to read — once an hour, forever, thanks to the restart
     # loop below. Cleared rather than tolerated; `command:` is a full argv and needs no wrapper.
     entrypoint: []
+    volumes:
+      - media:/srv/media            # the daily media sweep runs here
     command: ["php", "bin/console", "messenger:consume", "scheduler_default", "async", "--time-limit=3600", "--memory-limit=128M"]
     # No `ports:` and no `public_assets` volume: this process serves nothing over HTTP. It drains
     # two transports, in priority order: `scheduler_default` — the recurring work in
@@ -124,3 +128,4 @@ volumes:
   postgres_data:
   redis_data:
   public_assets:   # nginx serves this; the app container fills it on start (prod only)
+  media:           # uploaded pictures; `down -v` deletes them with the database
