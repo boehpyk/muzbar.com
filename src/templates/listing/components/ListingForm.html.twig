@@ -14,7 +14,8 @@
         {{ form_row(form.description) }}
         {{ form_row(form.price) }}
         {{ form_row(form.currency) }}
-        {# The one element that asks for a morph (AC-9); every other field only syncs (norender|*). #}
+        {# Asks for a morph (AC-9), as does Brand beside a Model field (`ListingFormType`, ADR-0045);
+           every other field only syncs (norender|*). #}
         {{ form_row(form.category, {attr: {'data-action': 'change->live#$render'}}) }}
         {{ form_widget(form.details_for) }}
         {% if form.attributes is defined %}
@@ -30,6 +31,10 @@
                 {% for field in form.attributes %}
                     {{ form_row(field) }}
                 {% endfor %}
+                {# What the Model input's `list` points at (ADR-0045); absent or empty, it is a plain text field. #}
+                <datalist id="listing-model-suggestions">
+                    {% for name in modelSuggestions %}<option value="{{ name }}"></option>{% endfor %}
+                </datalist>
             </fieldset>
         {% endif %}
         {# listing-location (L-34/L-35): the pin picker, outside the Details fieldset so its dimming

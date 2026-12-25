@@ -1,0 +1,26 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Unmatched brand options{% endblock %}
+
+{% block body %}
+    <h1>Brand options missing from the gear list</h1>
+    <p>Sellers can pick these brands, but no gear brand has the same name, so they get no model suggestions.</p>
+    <p><a href="{{ path('admin_gear_index') }}">Back to the gear list</a></p>
+
+    {% for root in roots|filter(r => not r.brand or not r.model) %}
+        <p class="gear-missing">“{{ root.name }}” has no active {{ not root.brand and not root.model ? 'choice attribute “brand” and no text attribute “model”' : not root.brand ? 'choice attribute “brand”' : 'text attribute “model”' }}, so its sellers get no suggestions.</p>
+    {% endfor %}
+
+    {% if options is empty %}
+        <p>None missing.</p>
+    {% else %}
+        <table class="gear-unmatched">
+            <thead><tr><th>Brand option</th><th>Category</th></tr></thead>
+            <tbody>
+                {% for option in options %}
+                    <tr><td>{{ option.label }}</td><td>{{ option.category }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

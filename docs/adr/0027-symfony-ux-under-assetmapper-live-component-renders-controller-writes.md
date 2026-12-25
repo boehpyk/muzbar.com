@@ -221,3 +221,9 @@ Recorded by the `listing-location` slice ([ADR-0039](./0039-listing-location-a-g
 - **Decision 1 is untouched:** `ListingForm` gained no PHP and no `#[LiveAction]`; the coordinates
   ride `formValues` like `title`, and the POST is still the only write. No new controller or package,
   so decision 7 adds no `ls` line.
+
+### Amendment, 2026-12-25 — Brand morphs too ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+The Brand select asks for a re-render as the category select does, **only when the schema also has a
+`model` text**. The suggestions are a public property, not a LiveProp: hundreds of names must not become
+client-held state. Budgets with a brand chosen: `/sell` morph ≤ 4 statements, edit ≤ 6; otherwise unchanged.

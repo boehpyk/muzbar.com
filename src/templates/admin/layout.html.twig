@@ -38,6 +38,8 @@
                         {{ _self.item(path('admin_article_index', {kind: case.value}), case.label, route == 'admin_article_index' and kind == case.value, true) }}
                     {% endfor %}
 
+                    {{ _self.item(path('admin_gear_index'), 'Gear list', route starts with 'admin_gear_') }}
+
                     <p class="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-stone-500 uppercase">Directory</p>
                     {{ _self.item(path('admin_place_index'), 'All places', route starts with 'admin_place_' and kind is empty) }}
                     {% for case in enum_cases('App\\Domain\\Directory\\ValueObject\\ProviderKind') %}

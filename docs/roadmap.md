@@ -559,6 +559,13 @@ launch is not a Phase 2 item.
       mail instead (phase2-gate AC-22, docs/infrastructure.md §*real-mail monitoring*).
 - [x] `admin-delete-listing` *(unnumbered; done 2026-12-25 — [spec](./specs/archive/admin-delete-listing/feature-spec.md))* —
       an admin deletes one listing for good, any status, title typed as confirmation. Not for sellers, not for places.
+- [x] `catalog-brand-import` + `catalog-category-import` *(unnumbered; done 2026-12-25, PRs #69 and #70)* — the
+      old muzbar's 119 categories and the brands of all five roots (445 for Instruments; 232, 62, 39 and 36
+      for the others), from reviewed CSVs, plus an optional `model` text attribute on each root. On dev and
+      production.
+- [ ] `gear-reference` *(unnumbered; S1 and S2 built 2026-12-25, not yet deployed; S3 to do — [spec](./specs/gear-reference/feature-spec.md))* —
+      one curated brand → model list in `Editorial`, in three slices: the list and its import; model
+      suggestions while selling; articles and listings about the same gear shown to each other.
 
 ## Phase 3 — Directory, monetization & API sync *(PRD Phase 3)*
 
@@ -668,7 +675,7 @@ Billing so content has time to be indexed before launch)*:
         (one admin). Only **drafts** may be hard-deleted; a published article can only be unpublished.
         No domain event (no consumer — add it with its first listener).
       - **Kind is fixed at creation.** Brand/Model articles are **free-standing** — no reference to a
-        Catalog option (Model options do not exist yet, ADR-0017 D14); a nullable link is a later slice.
+        Catalog option (Model options do not exist yet, ADR-0017 D14); superseded by `gear-reference` (ADR-0045).
       - **URLs per kind:** `/news/{slug}`, `/articles/{slug}`, `/brands/{slug}`, `/models/{slug}`, each
         with an index at the bare path. Slug from the title via the existing `AsciiSlugger('en', [])`,
         editable until first publish, then **frozen** (no redirect table); `^[a-z0-9]+(-[a-z0-9]+)*$`,
@@ -742,6 +749,18 @@ Billing so content has time to be indexed before launch)*:
       read from Stripe, not recomputed by us — a console report or the Stripe dashboard, owner's
       call in the plan; "cost" is the box's line in docs/infrastructure.md. Completion rate needs a
       definition first (lean: `/sell` opened → published within the session, from Umami events).
+
+---
+
+## Waiting for the user UI
+
+Specified, but not started until work on the user-facing (seller) UI begins, because the form is most of
+the work.
+
+- [ ] `listing-unlisted-brand` — "My brand isn't listed" in the seller form; the admin approves the typed
+      name, maps it to an existing brand, or ignores it. Behaviour agreed 2026-12-23
+      ([spec](./specs/listing-unlisted-brand/feature-spec.md)); no technical plan yet. The Brand
+      import it needs is done.
 
 ---
 

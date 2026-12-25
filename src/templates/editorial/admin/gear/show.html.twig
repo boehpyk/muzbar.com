@@ -1,0 +1,43 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}{{ brand.name }}{% endblock %}
+
+{% block body %}
+    {% set token = csrf_token('gear') %}
+    <h1>{{ brand.name }}</h1>
+    <p><a href="{{ path('admin_gear_index') }}">Back to the gear list</a></p>
+
+    <form method="post" action="{{ path('admin_gear_rename', {id: brand.id}) }}">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="text" name="name" value="{{ brand.name }}" aria-label="Brand name" required>
+        <button type="submit">Rename</button>
+    </form>
+    <form method="post" action="{{ path('admin_gear_delete', {id: brand.id}) }}">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit">Delete brand</button>
+    </form>
+
+    <h2>Models</h2>
+    <form method="post" action="{{ path('admin_gear_model_add', {id: brand.id}) }}">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="text" name="name" aria-label="New model" required>
+        <button type="submit">Add model</button>
+    </form>
+    <ul class="gear-models">
+        {% for model in models %}
+            <li>
+                <form method="post" action="{{ path('admin_gear_model_rename', {id: brand.id, modelId: model.id}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="text" name="name" value="{{ model.name }}" aria-label="Model name" required>
+                    <button type="submit">Rename</button>
+                </form>
+                <form method="post" action="{{ path('admin_gear_model_delete', {id: brand.id, modelId: model.id}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit">Delete</button>
+                </form>
+            </li>
+        {% else %}
+            <li>No models yet.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

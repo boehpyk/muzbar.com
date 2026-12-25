@@ -66,7 +66,7 @@ final class AdminLayoutTest extends WebTestCase
         $page = $this->client->request('GET', '/admin/articles?kind=brand');
         $menu = $page->filter('nav[aria-label="Admin"] a');
         self::assertSame(
-            ['/admin/categories', '/admin/articles', '/admin/articles?kind=news', '/admin/articles?kind=general', '/admin/articles?kind=brand', '/admin/articles?kind=model', '/admin/places', '/admin/places?kind=studio', '/admin/places?kind=rehearsal_space', '/admin/places?kind=shop', '/admin/listings', '/admin/users'],
+            ['/admin/categories', '/admin/articles', '/admin/articles?kind=news', '/admin/articles?kind=general', '/admin/articles?kind=brand', '/admin/articles?kind=model', '/admin/gear', '/admin/places', '/admin/places?kind=studio', '/admin/places?kind=rehearsal_space', '/admin/places?kind=shop', '/admin/listings', '/admin/users'],
             $menu->each(static fn ($a): string => (string) $a->attr('href')),
         );
         self::assertSame(['/admin/articles?kind=brand'], $page->filter('nav[aria-label="Admin"] a[aria-current="page"]')->each(static fn ($a): string => (string) $a->attr('href')));
@@ -80,7 +80,7 @@ final class AdminLayoutTest extends WebTestCase
         foreach (['/admin/articles', '/admin/places', '/admin/listings', '/admin/users'] as $path) {
             $page = $this->client->request('GET', $path.'?kind[]=news');
             self::assertResponseIsSuccessful($path);
-            self::assertCount(12, $page->filter('nav[aria-label="Admin"] a'), $path);
+            self::assertCount(13, $page->filter('nav[aria-label="Admin"] a'), $path);
         }
     }
 

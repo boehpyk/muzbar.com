@@ -51,6 +51,7 @@ final class ErasureCompletenessTest extends KernelTestCase
         'catalog_attribute', 'catalog_attribute_option', 'catalog_category', // the admin's schema
         'doctrine_migration_versions',
         'editorial_article', // no author column, on purpose (ADR-0041)
+        'editorial_gear_brand', 'editorial_gear_model', // the admin's brand and model list (ADR-0045)
     ];
 
     private Connection $db;

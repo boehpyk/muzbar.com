@@ -197,3 +197,9 @@ ADR's test on a place's rooms: nothing references a room from outside and a plac
 stay **parts** of `ServiceProvider` — and D-16 (names unique per place) needs neither the lock nor the
 index C-17 needs, because the consistency boundary is the guarantee. Options remain the case that
 fails the test.
+
+### Amendment, 2026-12-25 — Model is text with suggestions ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+Model options that depend on a Brand are no longer planned: Model stays a text attribute, and a curated
+list outside Catalog suggests names. That list runs this ADR's parts test once more: a gear model is its
+own aggregate.
