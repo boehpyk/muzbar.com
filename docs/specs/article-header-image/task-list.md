@@ -15,7 +15,7 @@
 - [x] T4: port `HeaderImages` (plan D4).
 
 ## Application [domain-modeler]
-- [ ] T5: `SetHeaderImage` and handler; the write order explained at the call site (D6).
+- [x] T5: `SetHeaderImage` and handler; the write order explained at the call site (D6).
 - [ ] T6: `RemoveHeaderImage` and handler; `DeleteArticleHandler` discards after `remove()`. **Lands together with T12**:
       a port without an adapter breaks the existing delete route.
 
