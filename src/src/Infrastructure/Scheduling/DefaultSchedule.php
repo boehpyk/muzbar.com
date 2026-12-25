@@ -24,6 +24,9 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
  * restart re-derives the next :23 UTC. **Not stateful, no `processOnlyLastMissedRun`** (the
  * recipe's defaults, removed): a missed tick is simply not replayed, because the selection is "due
  * and not reminded", not "due this hour" — the next tick catches up.
+ *
+ * The media sweep (ADR-0046) runs once a day, anchored for the same reason. A missed day is skipped:
+ * an orphaned file one day longer on disk is harmless.
  */
 #[AsSchedule('default')]
 final class DefaultSchedule implements ScheduleProviderInterface
@@ -35,6 +38,11 @@ final class DefaultSchedule implements ScheduleProviderInterface
                 '1 hour',
                 new RunCommandMessage('muzbar:listing:remind-renewals'),
                 from: '2026-01-01T00:23:00+00:00',
+            ),
+            RecurringMessage::every(
+                '1 day',
+                new RunCommandMessage('muzbar:media:sweep'),
+                from: '2026-01-01T03:41:00+00:00',
             ),
         );
     }

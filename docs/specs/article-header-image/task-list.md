@@ -34,7 +34,7 @@
 - [x] T14: `ArticleImageFormType`, the upload and Remove actions, the edit page's section and shared rendering.
 - [x] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.
 - [x] T16: `MediaReferences`, its tag, `ArticleImages::keysInUse()`, `SweepMediaCommand`, the `media` log channel.
-- [ ] T17: the daily entry in `DefaultSchedule`.
+- [x] T17: the daily entry in `DefaultSchedule`.
 - [ ] T18: `disk` in `/health/ready`.
 
 ## Tests [qa]

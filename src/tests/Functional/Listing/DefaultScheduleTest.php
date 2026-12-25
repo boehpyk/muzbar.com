@@ -13,8 +13,8 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
 
 /**
  * listing-renewal-reminder AC-13 / mutation (s): the `default` schedule is the job's only trigger
- * (the old "scheduler is not installed" guard was retired with T9), so it is pinned here — one
- * recurring message, that command, hourly at :23 UTC, taken from the container.
+ * (the old "scheduler is not installed" guard was retired with T9), so it is pinned here — that
+ * command, hourly at :23 UTC, taken from the container. The media sweep is the only other entry.
  */
 final class DefaultScheduleTest extends KernelTestCase
 {
@@ -27,11 +27,11 @@ final class DefaultScheduleTest extends KernelTestCase
         return $provider->getSchedule();
     }
 
-    public function testTheScheduleHoldsExactlyOneRecurringMessageRunningTheReminderCommand(): void
+    public function testTheScheduleHoldsTwoRecurringMessagesTheFirstRunningTheReminderCommand(): void
     {
         $messages = $this->schedule()->getRecurringMessages();
 
-        self::assertCount(1, $messages);
+        self::assertCount(2, $messages);
         $generated = [...$messages[0]->getMessages(new MessageContext('default', $messages[0]->getId(), $messages[0]->getTrigger(), new \DateTimeImmutable('2026-12-02T10:23:00+00:00')))];
         self::assertCount(1, $generated);
         self::assertInstanceOf(RunCommandMessage::class, $generated[0]);
@@ -44,6 +44,20 @@ final class DefaultScheduleTest extends KernelTestCase
 
         self::assertEquals(new \DateTimeImmutable('2026-12-02T10:23:00+00:00'), $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-02T10:20:00+00:00')));
         self::assertEquals(new \DateTimeImmutable('2026-12-02T11:23:00+00:00'), $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-02T10:23:00+00:00')));
+    }
+
+    /** article-header-image AC-21: the media sweep, daily at 03:41 UTC. */
+    public function testTheSecondEntryRunsTheMediaSweepDailyAtThreeFortyOneUtc(): void
+    {
+        $message = $this->schedule()->getRecurringMessages()[1];
+        $trigger = $message->getTrigger();
+        $generated = [...$message->getMessages(new MessageContext('default', $message->getId(), $trigger, new \DateTimeImmutable('2026-12-02T03:41:00+00:00')))];
+
+        self::assertCount(1, $generated);
+        self::assertInstanceOf(RunCommandMessage::class, $generated[0]);
+        self::assertSame('muzbar:media:sweep', $generated[0]->input);
+        self::assertEquals(new \DateTimeImmutable('2026-12-02T03:41:00+00:00'), $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-02T00:00:00+00:00')));
+        self::assertEquals(new \DateTimeImmutable('2026-12-03T03:41:00+00:00'), $trigger->getNextRunDate(new \DateTimeImmutable('2026-12-02T03:41:00+00:00')));
     }
 
     public function testTheWorkerConsumesTheSchedulerTransportBeforeAsync(): void
