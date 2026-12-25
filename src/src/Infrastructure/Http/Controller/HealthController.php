@@ -16,6 +16,7 @@ use App\Infrastructure\Listing\Console\RemindRenewalsCommand;
 use Doctrine\DBAL\Connection;
 use Predis\ClientInterface as RedisClient;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -71,6 +72,9 @@ final class HealthController extends AbstractController
      */
     public const int RENEWAL_REMINDERS_OVERDUE_GRACE_SECONDS = 10800;
 
+    /** How full the disk may get before `/health/ready` calls it low, in percent. */
+    public const int DISK_LOW_FROM_PERCENT = 90;
+
     #[Route('/health/live', name: 'health_live', methods: ['GET'])]
     public function live(): JsonResponse
     {
@@ -85,6 +89,8 @@ final class HealthController extends AbstractController
         PasswordResetRequestRepository $resetRequests,
         ListingRepository $listings,
         Clock $clock,
+        #[Autowire('%app.media_dir%')]
+        string $mediaDir,
     ): JsonResponse {
         $checks = [
             'postgres' => $this->probe(static fn () => $db->executeQuery('SELECT 1')),
@@ -110,6 +116,7 @@ final class HealthController extends AbstractController
                     'messenger' => $this->messengerStatus($db, $clock),
                     'renewal_reminders' => $this->renewalRemindersStatus($redis, $listings, $clock),
                 ],
+                'disk' => $this->diskStatus($mediaDir),
             ],
             $ready ? JsonResponse::HTTP_OK : JsonResponse::HTTP_SERVICE_UNAVAILABLE,
         );
@@ -364,6 +371,30 @@ final class HealthController extends AbstractController
         }
 
         return $status;
+    }
+
+    /**
+     * How full the disk under the media volume is — Docker's disk, which also holds PostgreSQL
+     * (ADR-0046). **Reported, never gated on**, as in `challengePruningStatus()`: a 503 frees no space.
+     *
+     * `low` starts `true` and is only argued down: "could not read" is never "enough". Percent only,
+     * because the endpoint is public. Key order is contract: the external monitor matches
+     * `"disk":{"low":true`.
+     *
+     * @return array{low: bool, used_percent: int|null}
+     */
+    private function diskStatus(string $mediaDir): array
+    {
+        $total = @disk_total_space($mediaDir);
+        $free = @disk_free_space($mediaDir);
+
+        if (false === $total || false === $free || $total <= 0) {
+            return ['low' => true, 'used_percent' => null];
+        }
+
+        $usedPercent = (int) floor(100 * ($total - $free) / $total);
+
+        return ['low' => $usedPercent >= self::DISK_LOW_FROM_PERCENT, 'used_percent' => $usedPercent];
     }
 
     /**

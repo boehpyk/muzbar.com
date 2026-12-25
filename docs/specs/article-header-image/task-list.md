@@ -35,7 +35,7 @@
 - [x] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.
 - [x] T16: `MediaReferences`, its tag, `ArticleImages::keysInUse()`, `SweepMediaCommand`, the `media` log channel.
 - [x] T17: the daily entry in `DefaultSchedule`.
-- [ ] T18: `disk` in `/health/ready`.
+- [x] T18: `disk` in `/health/ready`.
 
 ## Tests [qa]
 - [ ] T19: Domain unit tests (AC-1–AC-3); handler order tests (AC-18).
