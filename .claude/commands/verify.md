@@ -16,5 +16,5 @@ back to the owning agent, fix, and re-verify — up to **3 iterations**. After 3
 and bring it to the user**: repeated failure means the spec or design is wrong, not the code.
 
 On PASS with all criteria met: confirm the feature is done, remind the user to update docs
-(CLAUDE.md / ADR / FORboehpyk.md) where behaviour changed, and that the spec in `docs/specs/$1/` may
+(CLAUDE.md / `.claude/rules/` / `docs/history.md` / ADR / FORboehpyk.md) where behaviour changed, and that the spec in `docs/specs/$1/` may
 now be archived — its behaviour lives in tests and code.

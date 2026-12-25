@@ -127,7 +127,7 @@ A change is **done** only when all of these are green:
 4. `phpunit` — all pass; new behaviour has Domain unit tests + at least one Application/Feature test.
 5. **Reviewer agent** returns PASS (zero CRITICAL, zero MAJOR) — see [tooling.md](./tooling.md).
 6. The feature spec's enumerated acceptance criteria are all checked off.
-7. Docs updated where behaviour changed (CLAUDE.md, relevant ADR, [FORboehpyk.md](../FORboehpyk.md)).
+7. Docs updated where behaviour changed (CLAUDE.md or the matching `.claude/rules/` file, `docs/history.md`, relevant ADR, [FORboehpyk.md](../FORboehpyk.md)).
 
 ## 7. Performance & operational budgets
 
