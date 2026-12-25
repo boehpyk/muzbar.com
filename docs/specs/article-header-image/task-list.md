@@ -11,7 +11,7 @@
 ## Domain [domain-modeler]
 - [x] T1: `AltText`, `InvalidAltText` (E-16).
 - [x] T2: `HeaderImage`, `InvalidHeaderImage` (E-14).
-- [ ] T3: `Article::illustrate()`, `removeHeaderImage()`, `headerImage()`; class docblock E-14…E-16.
+- [x] T3: `Article::illustrate()`, `removeHeaderImage()`, `headerImage()`; class docblock E-14…E-16.
 - [ ] T4: port `HeaderImages` (plan D4).
 
 ## Application [domain-modeler]

@@ -14,6 +14,7 @@ use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\HeaderImage;
 use App\Domain\Editorial\ValueObject\Subjects;
 
 /**
@@ -38,6 +39,10 @@ use App\Domain\Editorial\ValueObject\Subjects;
  *   (`ArticleMarkdown`), not here: nothing inside the hexagon renders an article.
  * - G-8, the gear it is about (`Subjects`, ADR-0045): parts of the article, replaced by every revise,
  *   in every status; unlike the slug they are never frozen.
+ * - E-14, no header image or one complete one (ADR-0046) — kept by `HeaderImage`, held whole or not at all.
+ * - E-15, the header image may be set, replaced, re-described or removed in every status, and never
+ *   changes status, slug or `publishedAt`. `revise()` does not carry it, so it keeps it.
+ * - E-16, its alt text — kept by `AltText`.
  *
  * THE LIFECYCLE IS `Listing`'S SHAPE, COPIED A THIRD TIME, NOT SHARED (decision 3; `ServiceProvider`
  * is the second copy). Two differences, on purpose — do not "align" them:
@@ -62,6 +67,8 @@ final class Article
     private ArticleStatus $status = ArticleStatus::Draft;
 
     private ?\DateTimeImmutable $publishedAt = null;
+
+    private ?HeaderImage $headerImage = null;
 
     private function __construct(
         private ArticleId $id,
@@ -106,6 +113,18 @@ final class Article
         $this->lede = $lede;
         $this->text = $text;
         $this->subjects = $subjects;
+    }
+
+    /** Sets the header image, or replaces the current one (E-15). The old files are the handler's. */
+    public function illustrate(HeaderImage $image): void
+    {
+        $this->headerImage = $image;
+    }
+
+    /** Without a header image a no-op (E-15). */
+    public function removeHeaderImage(): void
+    {
+        $this->headerImage = null;
     }
 
     /**
@@ -192,6 +211,11 @@ final class Article
     public function subjects(): Subjects
     {
         return $this->subjects;
+    }
+
+    public function headerImage(): ?HeaderImage
+    {
+        return $this->headerImage;
     }
 
     public function status(): ArticleStatus
