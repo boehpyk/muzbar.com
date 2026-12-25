@@ -30,7 +30,7 @@
 - [x] T11: `MediaStore`, `StoredImage`, `UnusableUpload`, `app.media_dir` with its test override. Checks, resize,
       write, URL, discard; **no rotation yet**.
 - [x] T12: rotation: JPEG, and the WebP `EXIF` chunk. Then `ArticleImages` as `HeaderImages` with its alias.
-- [ ] T13: `DbalArticles` returns the image; the `article_image()` Twig function.
+- [x] T13: `DbalArticles` returns the image; the `article_image()` Twig function.
 - [ ] T14: `ArticleImageFormType`, the upload and Remove actions, the edit page's section and shared rendering.
 - [ ] T15: `_article.html.twig`, `index.html.twig`, `og:image` tags, SCSS.
 - [ ] T16: `MediaReferences`, its tag, `ArticleImages::keysInUse()`, `SweepMediaCommand`, the `media` log channel.

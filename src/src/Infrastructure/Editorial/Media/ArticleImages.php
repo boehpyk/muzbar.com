@@ -10,6 +10,7 @@ use App\Domain\Editorial\ValueObject\AltText;
 use App\Domain\Editorial\ValueObject\HeaderImage;
 use App\Infrastructure\Media\MediaStore;
 use App\Infrastructure\Media\UnusableUpload;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * Editorial's side of the media volume (ADR-0046 decision 2): translates `HeaderImages` to the shared
@@ -42,5 +43,16 @@ final readonly class ArticleImages implements HeaderImages
     public function discard(HeaderImage $image): void
     {
         $this->store->discard(self::DIRECTORY, $image->key());
+    }
+
+    /**
+     * The picture's URL path, for the templates.
+     *
+     * @param 'large'|'thumb' $size
+     */
+    #[AsTwigFunction('article_image')]
+    public function path(HeaderImage $image, string $size): string
+    {
+        return $this->store->path(self::DIRECTORY, $image->key(), $size);
     }
 }
