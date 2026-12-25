@@ -1358,6 +1358,9 @@ Findings 2026-12-06 (before round 1):
 
 - **`make db.dump`** → custom-format `pg_dump -Fc --no-owner --no-privileges` into `backups/`
   (portable, parallel-restorable), same pattern as samolit.
+- **`make media.dump`** → `backups/media_<timestamp>.tar`, the uploaded pictures (no gzip: WebP does
+  not compress). **Database first, then media, straight after**; see *Media (runbook)*. A database
+  dump without its media archive is not a backup.
 - Schedule a daily dump (cron on the host or a Scheduler task) with off-box copy (rsync/object store).
   **This is now coupled to a data-retention decision and is no longer only an availability concern.**
   As of `identity-challenge-pruning` the system deletes rows on a schedule (7 days / 30 days after
@@ -1388,6 +1391,10 @@ mkdir -p backups
 DUMP=backups/muzbar_$(date +%Y%m%d_%H%M%S).dump
 time docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner --no-privileges' > "$DUMP"
 ls -lh "$DUMP"
+# 1b. The pictures, straight after — the command line of `make media.dump`.
+MEDIA=backups/media_$(date +%Y%m%d_%H%M%S).tar
+docker compose exec -T app tar -C /srv/media -cf - . > "$MEDIA"; echo "exit $?"
+ls -lh "$MEDIA"
 
 # 2. The scratch database. Fails if it already exists — run step 6 first, then retry.
 docker compose exec -T postgres sh -c 'createdb -U "$POSTGRES_USER" muzbar_restore_rehearsal'
@@ -1410,12 +1417,18 @@ SCRATCH='URL=$(printf %s "$DATABASE_URL" | sed -E "s#^([^/]*//[^/]*/)[^/?]*#\1mu
 docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:migrations:up-to-date"; echo "exit $?"
 docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:schema:validate --skip-mapping"; echo "exit $?"
 
+# 5b. Every picture the restored database names has both files in the archive. Expect "missing 0".
+#     Nothing is unpacked over production.
+docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT header_image->>'key' FROM editorial_article WHERE header_image IS NOT NULL\"" > /tmp/media_keys.txt
+tar -tf "$MEDIA" > /tmp/media_files.txt
+missing=0; while read -r k; do for s in large thumb; do grep -qxF "./articles/$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt; echo "keys $(wc -l < /tmp/media_keys.txt), missing $missing"
+
 # 6. Drop the scratch database (safe to run on its own after any failure), and confirm.
 docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists muzbar_restore_rehearsal'
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT datname FROM pg_database ORDER BY 1"'
 ```
 
-Keep the dump (it is a real backup now); copy it off the box if you can.
+Keep the dump and the media archive (they are a real backup now); copy both off the box if you can.
 
 - **`pg_restore` errors or a non-zero exit** → the rehearsal **failed**. Paste the output into the
   log, do not tick the gate, open a fix (dump flags, roles, extensions). Prod is untouched.
@@ -1435,7 +1448,8 @@ Keep the dump (it is a real backup now); copy it off the box if you can.
 
 One entry per run: date · dump file and size · dump duration · `pg_restore` exit status and
 duration · count diff (empty, or each difference explained) · `migrations:up-to-date` exit ·
-`schema:validate --skip-mapping` exit · scratch database dropped (step 6 no longer lists it).
+`schema:validate --skip-mapping` exit · step 5b's `keys N, missing 0` · scratch database dropped
+(step 6 no longer lists it).
 
 - **2026-11-22 (17:11–17:17 UTC), on the box, by the owner — PASSED.** Dump
   `backups/muzbar_20261122_171105.dump`, **21K**, dumped in **0.23 s**. `pg_restore` into
@@ -1455,6 +1469,66 @@ duration · count diff (empty, or each difference explained) · `migrations:up-t
   without one. This run's URL had one — the up-to-date check ran against the scratch database.)* Both console commands also print Doctrine DBAL
   `deprecation` INFO lines to stderr in prod; harmless noise, not a failure.
 
+## Media (runbook)
+
+Uploaded pictures ([ADR-0046](./adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md)):
+WebP files in the named volume `media`, at `/srv/media` in `app` and `messenger-worker` (rw) and in
+`nginx` (ro), served at `/media/`. Originals are not kept. `docker compose down -v` deletes the
+pictures along with the database. `deploy-probe.webp` at the top of the volume is `deploy.yml`'s
+and stays.
+
+### Backup
+
+In this order, the second straight after the first:
+
+```bash
+make db.dump       # first
+make media.dump    # second -> backups/media_<timestamp>.tar
+# On the box, without make:
+docker compose exec -T app tar -C /srv/media -cf - . > backups/media_$(date +%Y%m%d_%H%M%S).tar
+```
+
+A picture added between the two is only an orphan; the other order would give a row without its
+file. A picture *removed* in between is the remaining (rare) gap. The off-box copy is still the open
+item in *Backups & recovery*.
+
+### Restore
+
+This overwrites the live database. Set `DUMP` and `MEDIA` to the pair taken together.
+
+```bash
+# 1. Stop the worker: the sweep must not meet a half-restored database.
+docker compose stop messenger-worker
+# 2. The database.
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges --exit-on-error' < "$DUMP"; echo "exit $?"
+# 3. The pictures (tar keeps mtime, which the sweep's 7 days are counted from).
+docker compose exec -T app tar -C /srv/media -xpf - < "$MEDIA"; echo "exit $?"
+# 4. Check. Expect `missing 0`; deletes nothing.
+docker compose exec -T app php bin/console muzbar:media:sweep --dry-run
+# 5. Only then.
+docker compose start messenger-worker
+```
+
+Rehearse with step 5b of *Restore rehearsal (runbook)*.
+
+### The sweep
+
+`muzbar:media:sweep [--dry-run]` runs daily at **03:41 UTC** from Symfony Scheduler inside
+`messenger-worker`. It deletes files older than **7 days** that nothing refers to, and reports kept,
+deleted and **missing** (referenced, not on disk) per directory. On any doubt (an owner's list
+cannot be read, or is empty while its directory has files due) it **deletes nothing**, exits
+non-zero and reaches Sentry as `critical`. A day the worker is down is skipped, which is harmless.
+
+```bash
+make console cmd="muzbar:media:sweep --dry-run"    # report only
+```
+
+### Disk monitor (owner, once)
+
+Pictures share the disk with PostgreSQL; a full disk stops both. `/health/ready` reports
+`"disk":{"low":…,"used_percent":…}` (`low` from 90 %, or when it cannot be read) and the status code
+never depends on it, so add a keyword monitor on `"disk":{"low":true`.
+
 ## Monitoring & observability
 
 - **Umami** for product analytics — the **shared instance already running on the VDS**, not a muzbar
@@ -1466,7 +1540,7 @@ duration · count diff (empty, or each difference explained) · `migrations:up-t
   the `failed` transport). It does **not** see crash loops or pre-boot failures — see
   *Sentry (runbook)*.
 - Structured application logs to `storage/logs`, mounted out of the container.
-- Uptime ping against `/health/ready` — **keyword** monitors on `"messenger":{"stale":true` (see *The external monitor* above) and `"renewal_reminders":{"stale":true` (see *Listing: renewal reminders*), plus non-200.
+- Uptime ping against `/health/ready` — **keyword** monitors on `"messenger":{"stale":true` (see *The external monitor* above) and `"renewal_reminders":{"stale":true` (see *Listing: renewal reminders*) and `"disk":{"low":true` (see *Media (runbook)*), plus non-200.
 
 ## Environments
 

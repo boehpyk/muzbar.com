@@ -61,6 +61,14 @@ db.dump: ## Dump the database (custom format) to backups/
 		mv "$$out.part" "$$out"; echo "Done: $$out"; \
 	else rm -f "$$out.part"; echo "pg_dump failed." >&2; exit 1; fi
 
+media.dump: ## Archive uploaded pictures to backups/ — always right after db.dump
+	@mkdir -p $(DUMP_DIR)
+	@out="$(if $(file),$(file),$(DUMP_DIR)/media_$$(date +%Y%m%d_%H%M%S).tar)"; \
+	echo "Archiving to $$out ..."; \
+	if $(DC) exec -T app tar -C /srv/media -cf - . > "$$out.part"; then \
+		mv "$$out.part" "$$out"; echo "Done: $$out"; \
+	else rm -f "$$out.part"; echo "media archive failed." >&2; exit 1; fi
+
 #-----------------------------------------------------------
 # Quality gates
 #-----------------------------------------------------------
@@ -102,4 +110,4 @@ help: ## Show this help
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: up.dev down.dev up.prod down.prod logs bash console migrate migration.make \
-        sass sass.watch tailwind tailwind.watch composer db.dump cs cs.check stan deptrac test.db test check hooks.install help
+        sass sass.watch tailwind tailwind.watch composer db.dump media.dump cs cs.check stan deptrac test.db test check hooks.install help
