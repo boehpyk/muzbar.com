@@ -9,7 +9,7 @@
       **Constitution §3**: a "File storage" row. Commit with the owner's pending roadmap edit, if they agree.
 
 ## Domain [domain-modeler]
-- [ ] T1: `AltText`, `InvalidAltText` (E-16).
+- [x] T1: `AltText`, `InvalidAltText` (E-16).
 - [ ] T2: `HeaderImage`, `InvalidHeaderImage` (E-14).
 - [ ] T3: `Article::illustrate()`, `removeHeaderImage()`, `headerImage()`; class docblock E-14…E-16.
 - [ ] T4: port `HeaderImages` (plan D4).
