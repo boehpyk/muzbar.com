@@ -557,6 +557,8 @@ launch is not a Phase 2 item.
       external SMTP relay. **WAIVED by the owner 2026-12-06, not met:** Gmail inbox, a fresh Yahoo
       inbox Spam with every check passing (reputation of a day-old sending domain); judged on real
       mail instead (phase2-gate AC-22, docs/infrastructure.md §*real-mail monitoring*).
+- [x] `admin-delete-listing` *(unnumbered; done 2026-12-25 — [spec](./specs/archive/admin-delete-listing/feature-spec.md))* —
+      an admin deletes one listing for good, any status, title typed as confirmation. Not for sellers, not for places.
 
 ## Phase 3 — Directory, monetization & API sync *(PRD Phase 3)*
 

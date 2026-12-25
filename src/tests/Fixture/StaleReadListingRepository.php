@@ -57,4 +57,9 @@ final readonly class StaleReadListingRepository implements ListingRepository
     {
         return $this->inner->saveModeration($listing, $from);
     }
+
+    public function remove(Listing $listing): void
+    {
+        $this->inner->remove($listing);
+    }
 }

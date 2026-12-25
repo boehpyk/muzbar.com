@@ -13,12 +13,7 @@ use App\Domain\Identity\Port\QueuedMail;
 use App\Domain\Identity\Port\UserRepository;
 use App\Domain\Identity\ValueObject\Email;
 use App\Domain\Identity\ValueObject\UserId;
-use App\Domain\Listing\Entity\Listing;
 use App\Domain\Listing\Port\Categories;
-use App\Domain\Listing\Port\EnquiryRepository;
-use App\Domain\Listing\ValueObject\BuyerId;
-use App\Domain\Listing\ValueObject\MessageText;
-use App\Infrastructure\Identity\Integration\RelayForListing;
 use App\Infrastructure\Identity\Persistence\Dbal\DbalQueuedMail;
 use App\Infrastructure\Listing\Integration\ListingPersonalData;
 use App\Tests\Factory\AttributeFactory;
@@ -30,14 +25,10 @@ use App\Tests\Factory\PasswordResetRequestFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Fixture\ObservedCategories;
 use App\Tests\Fixture\QueryRecordingStatement;
+use App\Tests\Support\QueuesEnquiryMail;
 use App\Tests\Support\QueuesRealMail;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email as Mail;
-use Symfony\Component\Mime\RawMessage;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -53,6 +44,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final class ErasureCompletenessTest extends KernelTestCase
 {
+    use QueuesEnquiryMail;
     use QueuesRealMail;
 
     private const array HOLDS_NO_PERSON = [
@@ -272,38 +264,6 @@ final class ErasureCompletenessTest extends KernelTestCase
         self::assertCount(3, $list);
 
         return $list;
-    }
-
-    /** Saves the enquiry and queues both of its mails exactly as `RelayForListing` composes them. */
-    private function enquire(Listing $listing, User $buyer): string
-    {
-        $repository = $this->service(EnquiryRepository::class);
-        $enquiry = $listing->enquire($repository->nextIdentity(), BuyerId::fromString($buyer->id()->toString()), new \DateTimeImmutable('@'.time()));
-        $repository->save($enquiry);
-
-        $queue = function (Mail $mail): void {
-            $this->queue($mail);
-            $this->queue($mail, 'failed');
-        };
-        $mailer = new class($queue) implements MailerInterface {
-            /** @param \Closure(Mail): void $queue */
-            public function __construct(private readonly \Closure $queue)
-            {
-            }
-
-            public function send(RawMessage $message, ?Envelope $envelope = null): void
-            {
-                if (!$message instanceof Mail) {
-                    throw new \LogicException('Not an Email.');
-                }
-                ($this->queue)($message);
-            }
-        };
-        $relay = new RelayForListing($this->service(UserRepository::class), $mailer, $this->service(UrlGeneratorInterface::class));
-        $relay->forwardEnquiry($enquiry, $listing->title(), MessageText::firstMessage('Is it still available?'));
-        $relay->forwardAnswer($enquiry, $listing->title(), MessageText::fromString('Yes.'));
-
-        return $enquiry->id()->toString();
     }
 
     /** @return list<string> */

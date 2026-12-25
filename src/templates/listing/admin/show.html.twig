@@ -37,4 +37,19 @@
 
     <h2>Description</h2>
     <div class="text-sm">{{ listing.description|nl2br }}</div>
+
+    <section class="mt-10">
+        <h2>Delete listing</h2>
+        <p class="text-sm text-stone-600">Deletes the listing, its details and undelivered mail about it. This cannot be undone.{% if listing.status.value in ['published', 'withdrawn'] %} To hide it instead, use “Take down”.{% endif %}</p>
+        {% if listing.enquiries > 0 %}
+            <p class="admin-listing-enquiries">{{ listing.enquiries }} {{ listing.enquiries == 1 ? 'enquiry' : 'enquiries' }} from buyers will be deleted too{% if listing.reported > 0 %}, including {{ listing.reported }} reported as spam. The {{ listing.reported == 1 ? 'report' : 'reports' }} will be lost{% endif %}.</p>
+        {% endif %}
+        <form method="post" action="{{ path('admin_listing_delete', {id: listing.id}) }}" class="admin-listing-delete">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete-listing-' ~ listing.id) }}">
+            <label for="delete-confirmation">Type the listing's title to confirm</label>
+            {% if deleteError %}<ul id="delete-error" role="alert"><li>{{ deleteError }}</li></ul>{% endif %}
+            <input type="text" id="delete-confirmation" name="confirmation" required autocomplete="off"{% if deleteError %} aria-invalid="true" aria-describedby="delete-error"{% endif %}>
+            <button type="submit">Delete listing</button>
+        </form>
+    </section>
 {% endblock %}

@@ -89,3 +89,20 @@ the site. Forces:
 - Watch: the D6 seller race; a second admin (add `taken_down_by` first); "simplifying" reinstate to
   `Published` (mutation (h)); a new owner write path that forgets L-37.
 - **Migrate before or with the code** (`Version20261221120000`, `taken_down_at` on both tables).
+
+### Amendment, 2026-12-25: an admin may delete a listing for good (`admin-delete-listing`)
+
+Take-down hides; nothing could remove. A draft could not even be taken down, and a category stays undeletable
+while any listing uses it (C-23), so test data kept categories alive for ever.
+
+1. **`DeleteListing` works in every status and has no aggregate method.** Nothing about a listing refuses it,
+   and an aggregate does not govern its own non-existence (ADR-0012). The handler asks for the **title typed
+   as confirmation**, comparing runs of spaces as one, because that is how a browser shows and copies them.
+2. **`ListingRepository::remove()` takes everything found through the listing**: values, enquiries (spam reports
+   included; the page warns) and every waiting or `failed` message that mentions its id. Search text cascades.
+3. **It locks the row first.** A seller's save in progress may have inserted values this transaction cannot see yet.
+4. **`save()` refuses a listing deleted since it was loaded** (`ListingNotFound`, a 404). Doctrine updates no row
+   and says nothing, and the values it then inserted would count as "in use" for good (C-25, C-26).
+5. **Take-down stays the moderation tool.** As there: no event, no mail, no record of who.
+6. **Accepted:** a renewal reminder already queued names the title, not the id, and still goes out; an enquiry
+   racing the delete may leave a row without a listing.

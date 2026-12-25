@@ -533,6 +533,11 @@ Docker Compose · Traefik · Nginx.
 > `ErasureCompletenessTest` scans every table and fails on an unclassified one. No migration. All 20 mutations bit; 4603 tests.
 > [ADR-0044](./docs/adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md)
 > + ADR-0009/0010/0012/0019 amendments.
+> `admin-delete-listing` (2026-12-25) — "Delete listing" on the admin listing page: **any status, for good**, title
+> typed as confirmation (runs of spaces compared as one). No aggregate method and no ADR of its own (ADR-0012: nothing
+> refuses it). `ListingRepository::remove()` locks the row, then deletes waiting messages by listing id, enquiries,
+> values, listing. **`save()` now throws `ListingNotFound` for a listing deleted since it was loaded.** No migration.
+> 11 of 12 mutations bit; (b) is equivalent (the transaction undoes it). ADR-0042/0044 amendments.
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -1759,6 +1764,10 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **Add `taken_down_by` before a second `ROLE_ADMIN` is granted** (ADR-0042 D4).
 - **Never `kind` as a controller variable in an admin template** — `admin/layout.html.twig` `set`s its own
   `kind` (the raw query value) in the shared context, which overwrites yours (`placeKind` on `/admin/places`).
+- **A new table with a `listing_id` belongs in `DoctrineListingRepository::remove()`** — `DeleteListingTest` finds tables
+  by that column and fails until the fixture has a row in it. Lock the row **first**, delete the listing **last**.
+- **Never drop `lockRow()`'s refusal from `writeValues()`**: an `UPDATE` of a deleted listing is silent, and the values
+  inserted after it block C-25/C-26 for good, with nothing in the admin to clear them.
 - Admin lists drop bad filters (`query->all()`, `tryFrom`), clamp `page` to 1…10 000, and are one
   statement each; only `forAdmin*`/`DbalAdminListings` select `owner_id`/`seller_id` for display.
 
