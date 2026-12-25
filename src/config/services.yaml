@@ -18,6 +18,9 @@ services:
     _instanceof:
         App\Domain\Identity\Port\PersonalDataHolder:
             tags: [app.personal_data_holder]
+        # Which stored files each context still uses, for the media sweep (ADR-0046).
+        App\Infrastructure\Media\MediaReferences:
+            tags: [app.media_references]
 
     # Register application code as services, excluding the pure-Domain layer and
     # framework entry points (which must not be services).
@@ -86,6 +89,11 @@ services:
     App\Application\Identity\Handler\EraseUserHandler:
         arguments:
             $holders: !tagged_iterator app.personal_data_holder
+
+    # The media sweep (ADR-0046): every `MediaReferences` is tagged by `_instanceof` above.
+    App\Infrastructure\Media\SweepMediaCommand:
+        arguments:
+            $owners: !tagged_iterator app.media_references
 
     # A Messenger handler without Symfony in Application (ADR-0034 d.8): the tag registers it on the
     # default bus; `handles` is inferred from `__invoke`'s parameter type (`MatchSearchAlerts`).
