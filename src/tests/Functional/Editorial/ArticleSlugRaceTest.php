@@ -57,7 +57,7 @@ final class ArticleSlugRaceTest extends WebTestCase
             DoctrineArticleRepository::class,
             new RacingArticleRepository(new DoctrineArticleRepository($em), function () use ($slug): void {
                 $this->db->executeStatement(
-                    "INSERT INTO editorial_article (id, kind, title, slug, lede, text, status, published_at) VALUES (?, 'news', ?, ?, 'The other admin''s lede.', 'Text', 'draft', NULL)",
+                    "INSERT INTO editorial_article (id, kind, title, slug, lede, text, subjects, status, published_at) VALUES (?, 'news', ?, ?, 'The other admin''s lede.', 'Text', '{\"brands\": [], \"models\": []}', 'draft', NULL)",
                     [Uuid::v7()->toRfc4122(), 'The other admin\'s article', $slug],
                 );
             }),

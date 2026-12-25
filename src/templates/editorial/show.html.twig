@@ -14,6 +14,17 @@
 {% block body %}
     <main class="article-page">
         {{ include('editorial/_article.html.twig') }}
+        {# Outside the partial: that is also the admin preview (ADR-0045). #}
+        {% if listings is not empty %}
+            <aside class="article-listings">
+                <h2>For sale now</h2>
+                <ul>
+                    {% for listing in listings %}
+                        <li><a href="{{ path('app_listing_show', {id: listing.id}) }}">{{ listing.title }}</a> <span class="article-listing-price">{{ listing.price }} {{ listing.currency }}</span></li>
+                    {% endfor %}
+                </ul>
+            </aside>
+        {% endif %}
         <p class="article-back"><a href="{{ path('app_articles', {section: section}) }}">All {{ section }}</a></p>
     </main>
 {% endblock %}

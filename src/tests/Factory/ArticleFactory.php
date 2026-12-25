@@ -11,6 +11,9 @@ use App\Domain\Editorial\ValueObject\ArticleLede;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\Subjects;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -43,6 +46,7 @@ final class ArticleFactory extends PersistentObjectFactory
             'slug' => ArticleSlug::fromString('a-'.bin2hex(random_bytes(6))),
             'lede' => ArticleLede::fromString('The first Fender-run shop in Scandinavia opens on Saturday.'),
             'text' => ArticleText::fromString("## Opening day\n\nDoors open at **10:00**."),
+            'subjects' => Subjects::none(),
         ];
     }
 
@@ -62,7 +66,10 @@ final class ArticleFactory extends PersistentObjectFactory
             /** @var ArticleText $text */
             $text = $attributes['text'];
 
-            return Article::draft($id, $kind, $title, $slug, $lede, $text);
+            /** @var Subjects $subjects */
+            $subjects = $attributes['subjects'];
+
+            return Article::draft($id, $kind, $title, $slug, $lede, $text, $subjects);
         });
     }
 
@@ -79,6 +86,17 @@ final class ArticleFactory extends PersistentObjectFactory
     public function slugged(string $slug): static
     {
         return $this->with(['slug' => ArticleSlug::fromString($slug)]);
+    }
+
+    /**
+     * Any ids: the factory does not check that the gear exists.
+     *
+     * @param list<string> $brandIds
+     * @param list<string> $modelIds
+     */
+    public function about(array $brandIds, array $modelIds = []): static
+    {
+        return $this->with(['subjects' => Subjects::of(array_map(GearBrandId::fromString(...), $brandIds), array_map(GearModelId::fromString(...), $modelIds))]);
     }
 
     public function ledeOf(string $lede): static

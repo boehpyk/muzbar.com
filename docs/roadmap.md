@@ -563,7 +563,7 @@ launch is not a Phase 2 item.
       old muzbar's 119 categories and the brands of all five roots (445 for Instruments; 232, 62, 39 and 36
       for the others), from reviewed CSVs, plus an optional `model` text attribute on each root. On dev and
       production.
-- [ ] `gear-reference` *(unnumbered; S1 and S2 built 2026-12-25, not yet deployed; S3 to do — [spec](./specs/gear-reference/feature-spec.md))* —
+- [ ] `gear-reference` *(unnumbered; S1 and S2 deployed 2026-12-25, PR #72; S3 built 2026-12-25, passed `/verify` first time, not yet deployed — [spec](./specs/gear-reference/feature-spec.md))* —
       one curated brand → model list in `Editorial`, in three slices: the list and its import; model
       suggestions while selling; articles and listings about the same gear shown to each other.
 

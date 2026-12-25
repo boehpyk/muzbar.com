@@ -15,7 +15,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * The new/edit article form; the payload is `article_form[kind|title|slug|lede|text|_token]` plus a
+ * The new/edit article form; the payload is `article_form[kind|title|slug|lede|text|about|_token]` plus a
  * `save` or `publish` button. Array data (`ServiceProviderFormType`'s shape).
  *
  * - **`trim: false` on every text field** — Symfony's form trim strips control characters, so
@@ -60,6 +60,7 @@ final class ArticleFormType extends AbstractType
             ] + $text)
             ->add('lede', TextareaType::class, ['label' => 'Lede', 'attr' => ['rows' => 3], 'help' => 'One paragraph, no line breaks. It is also the page description search engines show.'] + $text)
             ->add('text', TextareaType::class, ['label' => 'Text', 'attr' => ['rows' => 25], 'help' => 'Markdown. Start headings at ## — the title is the page’s only top-level heading.'] + $text)
+            ->add('about', TextareaType::class, ['label' => 'About', 'attr' => ['rows' => 5], 'help' => 'Optional. Brands and models from the gear list, one per line: “Roland” or “Roland > SH-200”. A model alone does not include its brand.'] + $text)
             ->add('save', SubmitType::class, ['label' => $options['save_label']]);
 
         if ($options['with_publish']) {

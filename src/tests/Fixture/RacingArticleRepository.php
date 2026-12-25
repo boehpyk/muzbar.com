@@ -9,6 +9,8 @@ use App\Domain\Editorial\Port\ArticleRepository;
 use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
 
 /**
  * Delegates to the real repository, but its pre-check lies once: `isSlugTaken()` runs the
@@ -48,6 +50,16 @@ final class RacingArticleRepository implements ArticleRepository
 
         // The lie: the pre-check saw the slug free, though the interloper has just taken it.
         return false;
+    }
+
+    public function anyAboutBrand(GearBrandId $id): bool
+    {
+        return $this->inner->anyAboutBrand($id);
+    }
+
+    public function anyAboutModel(GearModelId $id): bool
+    {
+        return $this->inner->anyAboutModel($id);
     }
 
     public function save(Article $article): void

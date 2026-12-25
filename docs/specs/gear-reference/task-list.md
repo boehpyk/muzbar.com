@@ -1,7 +1,7 @@
 # Task List: gear-reference
 
 > One commit each, reviewable in under five minutes, `make check` before each. S1 and S2 built 2026-12-25
-> in one go; S3 to do. Three slices, three PRs; S2 and S3 can swap.
+> in one go; S3 built 2026-12-25 (T34: deploy open). Three slices, three PRs; S2 and S3 can swap.
 
 - [x] T0: ADR-0045 with its amendments (0017, 0019, 0027, 0041; 0021 and 0031 belong to S3) and the Constitution §4 row.
 
@@ -47,21 +47,21 @@
 ## S3: articles and listings
 
 ### Domain and Application
-- [ ] T23: `Subjects`, `TooManySubjects` + test (G-8).
-- [ ] T24: `Article::draft()`/`revise()` take `Subjects`; both commands and handlers with `UnknownGear`; every
+- [x] T23: `Subjects`, `TooManySubjects` + test (G-8).
+- [x] T24: `Article::draft()`/`revise()` take `Subjects`; both commands and handlers with `UnknownGear`; every
       caller and `ArticleFactory` in the same commit.
-- [ ] T25: `anyAboutBrand()`/`anyAboutModel()` in the port and the delete handlers (AC-17).
+- [x] T25: `anyAboutBrand()`/`anyAboutModel()` in the port and the delete handlers (AC-17).
 
 ### Infrastructure
-- [ ] T26: `SubjectsType`, mapping, migration, the adapter's new methods. **Lands together with T24–T25** if a
+- [x] T26: `SubjectsType`, mapping, migration, the adapter's new methods. **Lands together with T24–T25** if a
       commit in between would not boot.
-- [ ] T27: `DbalGear::subjectsOf()` and `resolve()`; the About field on both forms (AC-16).
-- [ ] T28: `DbalGear::articlesAbout()` + test (model first, else brand, published only).
-- [ ] T29: the listing page section (AC-13, AC-14, AC-18).
-- [ ] T30: `DbalSellerDrafts::liveWithBrand()` and the shared `LIVE` constant + test.
-- [ ] T31: `ListingsForArticle`, the article page section (AC-15, AC-18).
-- [ ] T32: SCSS for the two asides.
+- [x] T27: `DbalGear::subjectsOf()` and `resolve()`; the About field on both forms (AC-16).
+- [x] T28: `DbalGear::articlesAbout()` + test (model first, else brand, published only).
+- [x] T29: the listing page section (AC-13, AC-14, AC-18).
+- [x] T30: `DbalSellerDrafts::liveWithBrand()` and the shared `LIVE` constant + test.
+- [x] T31: `ListingsForArticle`, the article page section (AC-15, AC-18).
+- [x] T32: SCSS for the two asides.
 
 ### Close
-- [ ] T33: S3 mutations (i), (o)–(u); full suite twice; CI-mode run (AC-21).
+- [x] T33: S3 mutations (i), (o)–(u); full suite twice; CI-mode run (AC-21).
 - [ ] T34: docs as in T17, `/verify`. Deploy: **migrate before the code**.

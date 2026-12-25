@@ -358,3 +358,8 @@ L-12 gains `Published | Withdrawn → TakenDown` (`takeDown()`, L-36) and `Taken
 (`reinstate()`, L-38) — a moderator's. L-37: the seller's `publish()` refuses a taken-down listing,
 `withdraw()` is a no-op on it. `taken_down_at` is set once per take-down and kept by reinstate.
 Still nothing returns to `Draft`, and still only `Published` is public.
+
+### Amendment, 2026-12-25 — one more statement, for articles ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+A listing that shows a Brand issues one more statement, for articles about the same gear: at most **six**. It reads
+Editorial's tables by the two labels already on the page, and names no seller. Without a Brand nothing changes.

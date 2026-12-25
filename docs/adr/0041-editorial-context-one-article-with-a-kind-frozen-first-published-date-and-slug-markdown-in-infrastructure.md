@@ -153,4 +153,5 @@ published, edited, unpublished. Forces:
 ### Amendment, 2026-12-25 — Editorial also owns the gear list ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
 
 Decision 1 expected Brand and Model articles to need a port into Catalog one day. They will not: articles
-will link to Editorial's own `GearBrand` and `GearModel`.
+link to Editorial's own `GearBrand` and `GearModel` (their subjects, replaced by every revise and never frozen).
+Budgets become: article page one statement without subjects, at most four with; admin edit page at most two.

@@ -14,6 +14,7 @@ use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Domain\Editorial\ValueObject\Subjects;
 
 /**
  * One editorial page — a news item, a general article, a brand or a model page (ADR-0041). Written
@@ -35,6 +36,8 @@ use App\Domain\Editorial\ValueObject\ArticleTitle;
  * - E-12, an article is public iff `Published` — kept by the two public reads, in SQL.
  * - E-13, the rendered body is safe HTML — a presentation rule, kept in Infrastructure
  *   (`ArticleMarkdown`), not here: nothing inside the hexagon renders an article.
+ * - G-8, the gear it is about (`Subjects`, ADR-0045): parts of the article, replaced by every revise,
+ *   in every status; unlike the slug they are never frozen.
  *
  * THE LIFECYCLE IS `Listing`'S SHAPE, COPIED A THIRD TIME, NOT SHARED (decision 3; `ServiceProvider`
  * is the second copy). Two differences, on purpose — do not "align" them:
@@ -67,6 +70,7 @@ final class Article
         private ArticleSlug $slug,
         private ArticleLede $lede,
         private ArticleText $text,
+        private Subjects $subjects,
     ) {
     }
 
@@ -80,17 +84,18 @@ final class Article
         ArticleSlug $slug,
         ArticleLede $lede,
         ArticleText $text,
+        Subjects $subjects,
     ): self {
-        return new self($id, $kind, $title, $slug, $lede, $text);
+        return new self($id, $kind, $title, $slug, $lede, $text, $subjects);
     }
 
     /**
-     * Replaces title, slug, lede and text at once, in every status; never changes the kind (E-1), the
+     * Replaces title, slug, lede, text and subjects at once, in every status; never changes the kind (E-1), the
      * status or `publishedAt`. Order: E-10 → assign.
      *
      * @throws ArticleSlugFrozen E-10 — before anything is assigned, so a refusal leaves the article as it was
      */
-    public function revise(ArticleTitle $title, ArticleSlug $slug, ArticleLede $lede, ArticleText $text): void
+    public function revise(ArticleTitle $title, ArticleSlug $slug, ArticleLede $lede, ArticleText $text, Subjects $subjects): void
     {
         if ($this->wasEverPublished() && !$this->slug->equals($slug)) {
             throw ArticleSlugFrozen::create();
@@ -100,6 +105,7 @@ final class Article
         $this->slug = $slug;
         $this->lede = $lede;
         $this->text = $text;
+        $this->subjects = $subjects;
     }
 
     /**
@@ -181,6 +187,11 @@ final class Article
     public function text(): ArticleText
     {
         return $this->text;
+    }
+
+    public function subjects(): Subjects
+    {
+        return $this->subjects;
     }
 
     public function status(): ArticleStatus

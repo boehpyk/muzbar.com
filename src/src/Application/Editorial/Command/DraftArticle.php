@@ -12,12 +12,18 @@ namespace App\Application\Editorial\Command;
  */
 final readonly class DraftArticle
 {
+    /**
+     * @param list<string> $brandIds the gear brands it is about
+     * @param list<string> $modelIds the gear models it is about
+     */
     public function __construct(
         public string $kind,
         public string $title,
         public string $slug,
         public string $lede,
         public string $text,
+        public array $brandIds,
+        public array $modelIds,
     ) {
     }
 }

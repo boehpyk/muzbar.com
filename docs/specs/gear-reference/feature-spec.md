@@ -17,7 +17,7 @@
   [0031](../../adr/0031-listing-expiry-a-predicate-on-a-stored-instant-renew-rechecks-like-publish.md),
   [0041](../../adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md),
   and **ADR-0045** (new, task T0).
-- **Status:** Q1–Q5 answered 2026-12-23. **S1 and S2 built 2026-12-25**; S3 to do
+- **Status:** Q1–Q5 answered 2026-12-23. **S1 and S2 built and deployed 2026-12-25**; S3 built 2026-12-25
 - **Date:** 2026-12-23
 
 > **What this teaches.** (1) ADR-0017's part-or-aggregate test twice in one feature, with opposite
@@ -213,7 +213,7 @@ row; both are dropped by every join.
 | Listing whose Brand is **dormant** (category moved off the lineage) | not matched on its own page; may still appear on an article page (accepted, plan D6) |
 | Two names meaning one thing | two rows; no aliases (accepted) |
 | Two products with one key (`A-1`, `A1`) | one row, matched together (accepted; none of the used legacy models show it) |
-| Code before migration | S1: `/admin/gear…` 500. S3: every article page 500. **Migrate first.** |
+| Code before migration | S1: `/admin/gear…` 500. S3: every article page and every listing page with a Brand 500. **Migrate first.** |
 
 ## Owner's answers (2026-12-23)
 

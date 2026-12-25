@@ -541,8 +541,11 @@ Docker Compose · Traefik · Nginx.
 > `gear-reference` S1+S2 (2026-12-25) — a curated **brand → model list** in `Editorial` (`GearBrand`, `GearModel`;
 > `/admin/gear`, `muzbar:editorial:import-gear`), joined to listings **by name on read, never stored**: one PHP key,
 > `MatchKey`. Choosing a Brand morphs the listing form and Model gets a native `<datalist>`; any text still saves.
-> S3 (articles ↔ listings) to do. [ADR-0045](./docs/adr/0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md)
-> + ADR-0017/0019/0027/0041 amendments. **Migrate before or with the code** (`Version20261225150000`).
+> **S3** (2026-12-25): `Article` gains **`Subjects`** (≤ 20 brands + 20 models, ids in `jsonb`, parts not an aggregate);
+> the "About" field (`Brand > Model` per line); a listing page shows ≤ 5 articles and an article page ≤ 6 live
+> listings, **model matches first, brand only when there are none**. Gear an article is about cannot be deleted.
+> [ADR-0045](./docs/adr/0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md)
+> + ADR-0017/0019/0021/0027/0031/0041 amendments. **Migrate before the code** (`Version20261225150000`, `Version20261225200000`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -728,7 +731,7 @@ established by `listing-draft`, inherited by every context:
 - **The public listing page is the fifth crossing** — a UI read of Catalog's read model
   (`DbalCategoryOutline`, `effectiveFor()`, and `DbalAttributeSchema::optionLabels()`, which loads
   only the stored option ids — never `optionsFor()`, a 5 000-entry Brand list to label one value).
-  3 queries without values, ≤ 5 with (AC-24).
+  3 queries without values, ≤ 5 with, ≤ 6 when a Brand is shown (its articles, ADR-0045).
 - **`ListingIsolationTest` admits `App\Domain\Shared`** (`RecordsEvents`, `DomainEvent`, `Clock`,
   `DomainEventDispatcher`) — the shared kernel is not a bounded context. Widened by the first Listing
   event; listing-publish's AC-7 ("unchanged") was wrong in that one respect. Admit nothing else.
@@ -1732,7 +1735,7 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 **Editorial** ([ADR-0041](./docs/adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)):
 
 - **Editorial imports nothing from another context** — no port, no foreign VO, no lock
-  (`EditorialIsolationTest`). Brand and Model articles will link to Editorial's own gear list (ADR-0045).
+  (`EditorialIsolationTest`). Articles link to Editorial's own gear list (ADR-0045).
 - **The lifecycle is a third copy — never share it.** No gate (every field required at birth), and
   `published_at` is set **once**: a republish after a typo fix must not bump an old story up `/news`.
 - **E-10 keys on "ever published" (`publishedAt !== null`), never on the status**, and refuses before
@@ -1765,6 +1768,11 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
   a backfill migration in the same PR (`MatchKeyTest` pins literals). It is not `AttributeLabel::key()`.
 - **Suggestions find the fields by code** (`brand` choice + `model` text). A recode or a new root without both
   switches them off silently; `/admin/gear/unmatched` names each **root** that lacks either, and nothing else does.
+- **`subjects`' JSON keys are frozen** and named in SQL (`DbalGear::articlesAbout()`, `anyAbout()`); match with `@>`,
+  never jsonb's `?` (PDO reads it as a placeholder).
+- **Revise replaces subjects; blank "About" clears them** — `ReviseArticle::$brandIds`/`$modelIds` have no default.
+- **A listing matches by what it shows**: work from the rendered details, so a dormant Brand drops out and a stale
+  one stays. `gearAttributes()` returns **archived options too** — the unmatched page filters them itself.
 - **Suggest, never restrict**: no "unknown model" refusal, no select. `modelSuggestions` is not a LiveProp.
 - **A BOM before a quoted first cell keeps its quotes in `fgetcsv`** — skip the BOM on the stream first.
 

@@ -9,6 +9,8 @@ use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
+use App\Domain\Editorial\ValueObject\Subjects;
+use App\Infrastructure\Editorial\Persistence\Doctrine\Type\SubjectsType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
@@ -27,10 +29,10 @@ use Doctrine\DBAL\Types\Types;
  * ponytail: no index for the section lists — a few hundred rows are a seq scan cheaper than a plan.
  * Add `(kind, status, published_at DESC)` when a section passes ~1 000 published articles.
  *
- * @phpstan-type PublicArticle array{kind: ArticleKind, slug: string, title: string, lede: string, text: string, publishedAt: \DateTimeImmutable}
+ * @phpstan-type PublicArticle array{kind: ArticleKind, slug: string, title: string, lede: string, text: string, subjects: Subjects, publishedAt: \DateTimeImmutable}
  * @phpstan-type ArticleCard array{slug: string, title: string, lede: string, publishedAt: \DateTimeImmutable}
  * @phpstan-type AdminArticleRow array{id: string, kind: ArticleKind, title: string, slug: string, status: ArticleStatus, publishedAt: ?\DateTimeImmutable}
- * @phpstan-type EditableArticle array{id: string, kind: ArticleKind, title: string, slug: string, lede: string, text: string, status: ArticleStatus, publishedAt: ?\DateTimeImmutable}
+ * @phpstan-type EditableArticle array{id: string, kind: ArticleKind, title: string, slug: string, lede: string, text: string, subjects: Subjects, status: ArticleStatus, publishedAt: ?\DateTimeImmutable}
  */
 final readonly class DbalArticles
 {
@@ -53,9 +55,9 @@ final readonly class DbalArticles
      */
     public function findPublished(ArticleKind $kind, ArticleSlug $slug): ?array
     {
-        /** @var array{kind: string, slug: string, title: string, lede: string, text: string, published_at: string}|false $row */
+        /** @var array{kind: string, slug: string, title: string, lede: string, text: string, subjects: string, published_at: string}|false $row */
         $row = $this->connection->fetchAssociative(
-            "SELECT kind, slug, title, lede, text, published_at
+            "SELECT kind, slug, title, lede, text, subjects, published_at
              FROM editorial_article
              WHERE kind = :kind AND slug = :slug AND status = 'published'",
             ['kind' => $kind->value, 'slug' => $slug->toString()],
@@ -71,6 +73,7 @@ final readonly class DbalArticles
             'title' => $row['title'],
             'lede' => $row['lede'],
             'text' => $row['text'],
+            'subjects' => $this->subjects($row['subjects']),
             // A published row always has one (E-9).
             'publishedAt' => $this->instant($row['published_at']) ?? throw new \UnexpectedValueException('A published article has no published_at.'),
         ];
@@ -170,9 +173,9 @@ final readonly class DbalArticles
             return null;
         }
 
-        /** @var array{id: string, kind: string, title: string, slug: string, lede: string, text: string, status: string, published_at: ?string}|false $row */
+        /** @var array{id: string, kind: string, title: string, slug: string, lede: string, text: string, subjects: string, status: string, published_at: ?string}|false $row */
         $row = $this->connection->fetchAssociative(
-            'SELECT id, kind, title, slug, lede, text, status, published_at FROM editorial_article WHERE id = :id',
+            'SELECT id, kind, title, slug, lede, text, subjects, status, published_at FROM editorial_article WHERE id = :id',
             ['id' => $articleId->toString()],
         );
 
@@ -187,9 +190,17 @@ final readonly class DbalArticles
             'slug' => $row['slug'],
             'lede' => $row['lede'],
             'text' => $row['text'],
+            'subjects' => $this->subjects($row['subjects']),
             'status' => ArticleStatus::from($row['status']),
             'publishedAt' => $this->instant($row['published_at']),
         ];
+    }
+
+    private function subjects(string $stored): Subjects
+    {
+        $subjects = $this->connection->convertToPHPValue($stored, SubjectsType::NAME);
+
+        return $subjects instanceof Subjects ? $subjects : throw new \UnexpectedValueException('An article has no subjects value.');
     }
 
     private function instant(?string $stored): ?\DateTimeImmutable

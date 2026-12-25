@@ -108,3 +108,8 @@ amendment): expired rows are 87 % of what S-19's predicate removes, and p95 rose
 `ponytail:` now reads its trigger through ADR-0026 d.4 (a gating scenario failing a re-run) and names
 the catch the measurement found: the closest scenario (B7) pays in `search_listing_text`, which keeps
 expired rows, so a partial index on `listing_listing` would not move it.
+
+## Amendment, 2026-12-25 — a second public read shares the predicate ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+`DbalSellerDrafts::liveWithBrand()`, the listings on an article page, uses the same private `LIVE` constant as
+`findPublished()`. The number of copies of "live" does not grow.

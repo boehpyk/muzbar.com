@@ -234,8 +234,8 @@ final class GearAdminTest extends WebTestCase
         $sql = $this->recorded('/admin/gear/unmatched');
         self::assertLessThanOrEqual(2, \count($sql));
         self::assertSame([
-            '“Lighting” has no active choice attribute “brand” and no text attribute “model”, so its sellers get no suggestions.',
-            '“Sound” has no active text attribute “model”, so its sellers get no suggestions.',
+            '“Lighting” has no active choice attribute “brand” and no text attribute “model”, so its listings get no model suggestions and are not linked with articles.',
+            '“Sound” has no active text attribute “model”, so its listings get no model suggestions and are not linked with articles.',
         ], $this->client->getCrawler()->filter('.gear-missing')->each(static fn ($p) => $p->text()));
         self::assertSame(['Zoom Instruments'], $this->unmatched());
 

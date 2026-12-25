@@ -22,9 +22,12 @@ use App\Domain\Editorial\Exception\InvalidArticleLede;
 use App\Domain\Editorial\Exception\InvalidArticleSlug;
 use App\Domain\Editorial\Exception\InvalidArticleText;
 use App\Domain\Editorial\Exception\InvalidArticleTitle;
+use App\Domain\Editorial\Exception\TooManySubjects;
+use App\Domain\Editorial\Exception\UnknownGear;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
+use App\Infrastructure\Editorial\Form\AboutLines;
 use App\Infrastructure\Editorial\Form\ArticleFormType;
 use App\Infrastructure\Editorial\Form\ArticleSlugDeriver;
 use App\Infrastructure\Editorial\Persistence\Doctrine\DbalArticles;
@@ -61,6 +64,7 @@ final class ArticleAdminController extends AbstractController
     public function __construct(
         private readonly DbalArticles $articles,
         private readonly ArticleSlugDeriver $slugDeriver,
+        private readonly AboutLines $about,
     ) {
     }
 
@@ -90,13 +94,13 @@ final class ArticleAdminController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = self::submitted($form);
 
-            if (null !== ($slug = $this->slugFor($form, $data))) {
+            if (null !== ($about = $this->aboutFrom($form, $data['about'])) && null !== ($slug = $this->slugFor($form, $data))) {
                 try {
-                    $id = $draft(new DraftArticle($data['kind'], $data['title'], $slug, $data['lede'], $data['text']));
+                    $id = $draft(new DraftArticle($data['kind'], $data['title'], $slug, $data['lede'], $data['text'], $about['brandIds'], $about['modelIds']));
                     $this->addFlash('success', 'Article saved as a draft.');
 
                     return $this->redirectToRoute('admin_article_edit', ['id' => $id], Response::HTTP_SEE_OTHER);
-                } catch (InvalidArticleKind|InvalidArticleTitle|InvalidArticleSlug|InvalidArticleLede|InvalidArticleText|ArticleSlugTaken $e) {
+                } catch (InvalidArticleKind|InvalidArticleTitle|InvalidArticleSlug|InvalidArticleLede|InvalidArticleText|TooManySubjects|UnknownGear|ArticleSlugTaken $e) {
                     self::mapRefusal($form, $e);
                 }
             }
@@ -115,6 +119,7 @@ final class ArticleAdminController extends AbstractController
             'slug' => $article['slug'],
             'lede' => $article['lede'],
             'text' => $article['text'],
+            'about' => $this->about->textOf($article['subjects']),
         ], [
             'slug_frozen' => null !== $article['publishedAt'],
             'with_publish' => ArticleStatus::Published !== $article['status'],
@@ -124,18 +129,18 @@ final class ArticleAdminController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $data = self::submitted($form);
 
-            if (null !== ($slug = $this->slugFor($form, $data))) {
+            if (null !== ($about = $this->aboutFrom($form, $data['about'])) && null !== ($slug = $this->slugFor($form, $data))) {
                 $publish = self::publishClicked($form);
 
                 try {
-                    $revise(new ReviseArticle($article['id'], $data['title'], $slug, $data['lede'], $data['text'], $publish));
+                    $revise(new ReviseArticle($article['id'], $data['title'], $slug, $data['lede'], $data['text'], $about['brandIds'], $about['modelIds'], $publish));
                     $this->addFlash('success', $publish ? 'Article published.' : 'Article saved.');
 
                     return $this->redirectToRoute('admin_article_edit', ['id' => $article['id']], Response::HTTP_SEE_OTHER);
                 } catch (ArticleNotFound) {
                     // Deleted in another tab since this page read it.
                     throw $this->createNotFoundException();
-                } catch (InvalidArticleTitle|InvalidArticleSlug|InvalidArticleLede|InvalidArticleText|ArticleSlugTaken|ArticleSlugFrozen $e) {
+                } catch (InvalidArticleTitle|InvalidArticleSlug|InvalidArticleLede|InvalidArticleText|TooManySubjects|UnknownGear|ArticleSlugTaken|ArticleSlugFrozen $e) {
                     self::mapRefusal($form, $e);
                 }
             }
@@ -195,11 +200,30 @@ final class ArticleAdminController extends AbstractController
     }
 
     /**
+     * The ids the "About" lines name, or null, with an error per line that names nothing — then no
+     * command is sent at all. An unknown line is never dropped: the save would silently lose it.
+     *
+     * @param FormInterface<array<string, mixed>> $form
+     *
+     * @return array{brandIds: list<string>, modelIds: list<string>, unknown: list<int>}|null
+     */
+    private function aboutFrom(FormInterface $form, string $text): ?array
+    {
+        $about = $this->about->resolve($text);
+
+        foreach ($about['unknown'] as $line) {
+            $form->get('about')->addError(new FormError(\sprintf('Line %d: no such brand or model in the gear list.', $line)));
+        }
+
+        return [] === $about['unknown'] ? $about : null;
+    }
+
+    /**
      * The slug to send: the submitted one, or one derived from the title. Null, with a field error,
      * when neither exists — then no command is sent at all (`CategoryAdminController`'s shape).
      *
-     * @param FormInterface<array<string, mixed>>                                          $form
-     * @param array{kind: string, title: string, slug: string, lede: string, text: string} $data
+     * @param FormInterface<array<string, mixed>>                                                         $form
+     * @param array{kind: string, title: string, slug: string, lede: string, text: string, about: string} $data
      */
     private function slugFor(FormInterface $form, array $data): ?string
     {
@@ -240,6 +264,7 @@ final class ArticleAdminController extends AbstractController
             $e instanceof ArticleSlugTaken => ['slug', $e->getMessage()],
             $e instanceof InvalidArticleLede => ['lede', $e->getMessage()],
             $e instanceof InvalidArticleText => ['text', $e->getMessage()],
+            $e instanceof TooManySubjects, $e instanceof UnknownGear => ['about', $e->getMessage()],
             default => throw $e,
         };
 
@@ -261,11 +286,11 @@ final class ArticleAdminController extends AbstractController
     /**
      * @param FormInterface<array<string, mixed>> $form
      *
-     * @return array{kind: string, title: string, slug: string, lede: string, text: string}
+     * @return array{kind: string, title: string, slug: string, lede: string, text: string, about: string}
      */
     private static function submitted(FormInterface $form): array
     {
-        /** @var array{kind?: ?string, title: string, slug: ?string, lede: string, text: string} $data */
+        /** @var array{kind?: ?string, title: string, slug: ?string, lede: string, text: string, about: string} $data */
         $data = $form->getData();
 
         // An unchosen radio is null; the handler answers '' with InvalidArticleKind (the contract's text).
@@ -275,6 +300,7 @@ final class ArticleAdminController extends AbstractController
             'slug' => $data['slug'] ?? '',
             'lede' => $data['lede'],
             'text' => $data['text'],
+            'about' => $data['about'],
         ];
     }
 
