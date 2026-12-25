@@ -54,9 +54,17 @@ final class ListingForm
     public array $buttons = [];
 
     /**
+     * The Model input's suggestions (ADR-0045). Not a LiveProp: hundreds of names are the page's
+     * output, never state the browser sends back.
+     *
+     * @var list<string>
+     */
+    public array $modelSuggestions = [];
+
+    /**
      * What `morph()` decided for this render, read by `instantiateForm()`.
      *
-     * @var array{choices: array<string, string>, schema: list<array{id: string, label: string, type: string, required: bool, unit: ?string, options: list<array{id: string, label: string}>}>, detailsFor: string, published: bool, storedCategory: ?string}|null
+     * @var array{choices: array<string, string>, schema: list<array{id: string, code: string, label: string, type: string, required: bool, unit: ?string, options: list<array{id: string, label: string}>}>, detailsFor: string, published: bool, storedCategory: ?string}|null
      */
     private ?array $spec = null;
 
@@ -111,7 +119,7 @@ final class ListingForm
         // forced into the state (AC-7). `details()` reads nothing for a value it does not offer (AC-6).
         $selected = $this->formValues['category'] ?? null;
         $category = $published ? $storedCategory : (\is_string($selected) ? $selected : null);
-        [$schema] = $this->forms->details($choices, $category, $stored);
+        [$schema, $noLongerOffered] = $this->forms->details($choices, $category, $stored);
 
         // D6.3: one value per field of the new schema — the submitted one when the field was on the
         // page (even `''`: a deliberate clear is not undone, AC-4), else the stored one, else none.
@@ -132,6 +140,8 @@ final class ListingForm
         } else {
             $this->formValues['attributes'] = $attributes;
         }
+
+        $this->modelSuggestions = $this->forms->modelSuggestions($schema, $noLongerOffered, $attributes);
 
         // D6.4: what the Details on this render are for — the POST builds its form for it (D4).
         $detailsFor = null !== $category && isset($choices[$category]) ? $category : '';
@@ -168,9 +178,9 @@ final class ListingForm
     }
 
     /**
-     * Overrides the trait's `on(change)|*`: every field syncs its value, none re-renders. The
-     * category select alone asks for a morph (AC-9). Protected, not private, only so that PHPStan
-     * sees the trait's call to it.
+     * Overrides the trait's `on(change)|*`: every field syncs its value, none re-renders. Only the
+     * category select, and the Brand select beside a Model field (ADR-0045), ask for a morph (AC-9).
+     * Protected, not private, only so that PHPStan sees the trait's call to it.
      */
     protected function getDataModelValue(): string
     {

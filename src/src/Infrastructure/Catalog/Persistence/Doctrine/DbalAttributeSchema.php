@@ -38,6 +38,10 @@ use Doctrine\DBAL\ParameterType;
  */
 final readonly class DbalAttributeSchema
 {
+    /** The attributes the gear list works with, found by code on each read, never stored (ADR-0045). */
+    public const string BRAND_CODE = 'brand';
+    public const string MODEL_CODE = 'model';
+
     // `bigint`, not `int`: a bound is any PHP int (`NumberRules` sets no range), and an int4 cast
     // would 500 the list, edit and delete pages of a number whose bound exceeds 2^31 - 1.
     private const string COLUMNS = "a.id, a.category_id, a.code, a.label, a.type, a.is_required,
@@ -118,6 +122,45 @@ final readonly class DbalAttributeSchema
         );
 
         return array_map(fn (array $row): array => $this->row($row) + ['archivedAt' => $row['archived_at']], $rows);
+    }
+
+    /**
+     * What `/admin/gear/unmatched` shows: every active option of every active `brand` choice, with its
+     * category, and for each **root** whether it defines an active `brand` choice and `model` text
+     * itself. Per root, because one recoded attribute or one new root fails with no other sign.
+     *
+     * @return array{roots: list<array{name: string, brand: bool, model: bool}>, brandOptions: list<array{label: string, category: string}>}
+     */
+    public function gearAttributes(): array
+    {
+        /** @var list<array{id: string, category: string, is_root: bool, code: ?string, label: ?string}> $rows */
+        $rows = $this->connection->fetchAllAssociative(
+            "SELECT c.id, c.name AS category, (c.parent_id IS NULL) AS is_root, a.code, o.label
+             FROM catalog_category c
+             LEFT JOIN catalog_attribute a ON a.category_id = c.id AND a.archived_at IS NULL
+                AND ((a.code = :brand AND a.type = 'choice') OR (a.code = :model AND a.type = 'text'))
+             LEFT JOIN catalog_attribute_option o ON o.attribute_id = a.id AND o.archived_at IS NULL
+             WHERE c.parent_id IS NULL OR a.id IS NOT NULL
+             ORDER BY lower(c.name), c.id, lower(o.label), o.id",
+            ['brand' => self::BRAND_CODE, 'model' => self::MODEL_CODE],
+        );
+
+        $roots = [];
+        $options = [];
+
+        foreach ($rows as $row) {
+            if ($row['is_root']) {
+                $roots[$row['id']] ??= ['name' => $row['category'], 'brand' => false, 'model' => false];
+                $roots[$row['id']]['brand'] = $roots[$row['id']]['brand'] || self::BRAND_CODE === $row['code'];
+                $roots[$row['id']]['model'] = $roots[$row['id']]['model'] || self::MODEL_CODE === $row['code'];
+            }
+
+            if (null !== $row['label']) {
+                $options[] = ['label' => $row['label'], 'category' => $row['category']];
+            }
+        }
+
+        return ['roots' => array_values($roots), 'brandOptions' => $options];
     }
 
     /**

@@ -159,7 +159,10 @@ final class SellController extends AbstractController
         }
 
         // `ListingForm` shows "Save and publish" only beside Details (its `details_for` is set).
-        return $this->render('listing/sell.html.twig', ['form' => self::view($form, $detailsFor)], $this->statusFor($form));
+        return $this->render('listing/sell.html.twig', [
+            'form' => self::view($form, $detailsFor),
+            'modelSuggestions' => $this->forms->modelSuggestions($schema, $noLongerOffered, $data->attributes),
+        ], $this->statusFor($form));
     }
 
     #[Route('/drafts', name: 'app_sell_drafts', methods: ['GET'])]
@@ -194,7 +197,8 @@ final class SellController extends AbstractController
         $data->longitude = null === $draft['longitude'] ? '' : (string) $draft['longitude'];
 
         // The page's data is five queries however many choice attributes there are (AC-25): the
-        // draft, the outline, the stored values, the effective schema, every option of every choice.
+        // draft, the outline, the stored values, the effective schema, every option of every choice (and
+        // a sixth for the Model suggestions when a Brand is chosen beside a Model field, ADR-0045).
         // The values come first so a stored choice whose option was archived is still among the
         // options (`keep`, ADR-0022 D10): it renders selected as "… (no longer offered)" instead of
         // an empty select that "blank = clear" would silently drop on save.
@@ -293,7 +297,11 @@ final class SellController extends AbstractController
             }
         }
 
-        return $this->render('listing/edit.html.twig', ['form' => self::view($form, $detailsFor), 'draft' => $draft], $this->statusFor($form));
+        return $this->render('listing/edit.html.twig', [
+            'form' => self::view($form, $detailsFor),
+            'draft' => $draft,
+            'modelSuggestions' => $this->forms->modelSuggestions($schema, $noLongerOffered, $data->attributes),
+        ], $this->statusFor($form));
     }
 
     #[Route('/drafts/{id}/withdraw', name: 'app_sell_draft_withdraw', methods: ['POST'])]

@@ -11,6 +11,8 @@ use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\RoomId;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Domain\Editorial\ValueObject\ArticleId;
+use App\Domain\Editorial\ValueObject\GearBrandId;
+use App\Domain\Editorial\ValueObject\GearModelId;
 use App\Domain\Identity\ValueObject\EmailVerificationRequestId;
 use App\Domain\Identity\ValueObject\PasswordResetRequestId;
 use App\Domain\Identity\ValueObject\UserId;
@@ -78,7 +80,9 @@ final class UuidIdShapeTest extends TestCase
         yield 'Directory OwnerId vs RoomId' => [OwnerId::class, RoomId::class];
         yield 'Directory RoomId vs ServiceProviderId' => [RoomId::class, ServiceProviderId::class];
         yield 'Directory RoomId vs Editorial ArticleId' => [RoomId::class, ArticleId::class];
-        yield 'Editorial ArticleId vs Identity UserId (closes the ring)' => [ArticleId::class, UserId::class];
+        yield 'Editorial ArticleId vs GearBrandId' => [ArticleId::class, GearBrandId::class];
+        yield 'Editorial GearBrandId vs GearModelId' => [GearBrandId::class, GearModelId::class];
+        yield 'Editorial GearModelId vs Identity UserId (closes the ring)' => [GearModelId::class, UserId::class];
     }
 
     /**

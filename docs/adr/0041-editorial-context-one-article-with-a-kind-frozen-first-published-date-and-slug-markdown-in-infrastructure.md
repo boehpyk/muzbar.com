@@ -149,3 +149,8 @@ published, edited, unpublished. Forces:
 - **`editorial_article` holds no personal data** — not on ADR-0009's erasure list.
 - Migrate before or with the code; until then `/admin/articles…` and the four sections are 500s and
   nothing else is affected.
+
+### Amendment, 2026-12-25 — Editorial also owns the gear list ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+Decision 1 expected Brand and Model articles to need a port into Catalog one day. They will not: articles
+will link to Editorial's own `GearBrand` and `GearModel`.

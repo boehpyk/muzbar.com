@@ -1,0 +1,31 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Gear list{% endblock %}
+
+{% block body %}
+    <h1>Gear list</h1>
+    <p>Brands and their models. Sellers get a brand's models as suggestions; they can still type anything.</p>
+    <p><a href="{{ path('admin_gear_unmatched') }}">Brand options missing from this list</a></p>
+
+    <form method="post" action="{{ path('admin_gear_add') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('gear') }}">
+        <input type="text" name="name" aria-label="New brand" required>
+        <button type="submit">Add brand</button>
+    </form>
+
+    {% if brands is empty %}
+        <p>No brands yet.</p>
+    {% else %}
+        <table>
+            <thead><tr><th>Brand</th><th>Models</th></tr></thead>
+            <tbody>
+                {% for brand in brands %}
+                    <tr>
+                        <td><a href="{{ path('admin_gear_show', {id: brand.id}) }}">{{ brand.name }}</a></td>
+                        <td>{{ brand.models }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

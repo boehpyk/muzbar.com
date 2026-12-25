@@ -6,6 +6,10 @@ namespace App\Tests\Functional\Listing;
 
 use App\Application\Catalog\Command\ArchiveAttributeOption;
 use App\Application\Catalog\Handler\ArchiveAttributeOptionHandler;
+use App\Application\Editorial\Command\AddGearBrand;
+use App\Application\Editorial\Command\AddGearModel;
+use App\Application\Editorial\Handler\AddGearBrandHandler;
+use App\Application\Editorial\Handler\AddGearModelHandler;
 use App\Domain\Catalog\Entity\Attribute;
 use App\Domain\Identity\Entity\User;
 use App\Domain\Listing\Entity\Listing;
@@ -567,6 +571,155 @@ final class ListingFormComponentTest extends WebTestCase
 
         self::assertLessThanOrEqual(5, $few);
         self::assertSame($few, $many, 'Three more choice attributes must not add a statement.');
+    }
+
+    // ---------------------------------------------------------------- gear-reference AC-10 … AC-12
+
+    /** A `model` text beside the tree's `brand`, and a gear list with Fender (not Gibson). */
+    private function withGear(): Attribute
+    {
+        $brand = self::getContainer()->get(AddGearBrandHandler::class);
+        $model = self::getContainer()->get(AddGearModelHandler::class);
+        $fender = $brand(new AddGearBrand('FENDER'));
+        $model(new AddGearModel($fender, 'Telecaster'));
+        $model(new AddGearModel($fender, 'Jazz Bass'));
+        $model(new AddGearModel($brand(new AddGearBrand('Roland')), 'SH-200'));
+
+        return AttributeFactory::new()->inCategory($this->guitars)->coded('model')->labelled('Model')->text()->create();
+    }
+
+    /** @return list<?string> */
+    private function suggestions(Crawler $page): array
+    {
+        return $page->filter('datalist#listing-model-suggestions option')->each(static fn (Crawler $o): ?string => $o->attr('value'));
+    }
+
+    public function testChoosingABrandSuggestsItsModelsAndKeepsWhatWasTyped(): void
+    {
+        $model = $this->withGear();
+        $this->signIn();
+        $component = $this->component();
+        $this->update($component, ['category' => $this->electric->id()->toString()]);
+        $page = $this->page($component);
+        self::assertSame([], $this->suggestions($page), 'No brand is chosen yet.');
+        self::assertSame('change->live#$render', $page->filter('#listing_form_'.$this->detailField($this->brand))->attr('data-action'));
+        self::assertSame('listing-model-suggestions', $page->filter('#listing_form_'.$this->detailField($model))->attr('list'));
+
+        $fender = $this->optionIdOf($this->brand, 'Fender');
+        $statements = $this->recorded(fn () => $this->update($component, [
+            'title' => 'My guitar',
+            $this->attributePath($this->brand) => $fender,
+            $this->attributePath($model) => 'Totally Unknown 9000',
+        ]));
+        $page = $this->page($component);
+
+        self::assertSame(['Jazz Bass', 'Telecaster'], $this->suggestions($page));
+        self::assertSame('Totally Unknown 9000', $this->valueOf($page, $this->detailField($model)));
+        self::assertSame('My guitar', $this->valueOf($page, 'title'));
+        self::assertLessThanOrEqual(4, \count($statements), implode("\n", array_column($statements, 'sql')));
+
+        // In no gear brand: no suggestions, and Fender's are gone.
+        $gibson = $this->optionIdOf($this->brand, 'Gibson');
+        $this->update($component, [$this->attributePath($this->brand) => $gibson]);
+        self::assertSame([], $this->suggestions($this->page($component)));
+
+        $this->gear('Gibson', 'SG');
+        $this->update($component, [$this->attributePath($this->brand) => $fender]);
+        $this->update($component, [$this->attributePath($this->brand) => $gibson]);
+        self::assertSame(['SG'], $this->suggestions($this->page($component)), "One brand's models replace another's.");
+    }
+
+    public function testAnEditMorphSuggestsForTheChosenBrandNotTheStoredOneWithinSixStatements(): void
+    {
+        $this->withGear();
+        $this->gear('Gibson', 'SG');
+        $ann = $this->signIn();
+        $draft = ListingFactory::new()->soldBy($ann)->inCategory($this->electric)->withValues($this->completeDetails())->create();
+        $component = $this->component($draft);
+        self::assertSame(['Jazz Bass', 'Telecaster'], $this->suggestions($this->page($component)), 'The stored brand.');
+        $gibson = $this->optionIdOf($this->brand, 'Gibson');
+
+        $statements = $this->recorded(fn () => $this->update($component, [$this->attributePath($this->brand) => $gibson]));
+
+        self::assertSame(['SG'], $this->suggestions($this->page($component)));
+        self::assertLessThanOrEqual(6, \count($statements), implode("\n", array_column($statements, 'sql')));
+    }
+
+    public function testAnArchivedStoredBrandStillSuggestsItsModels(): void
+    {
+        $this->withGear();
+        $ann = $this->signIn();
+        $draft = ListingFactory::new()->soldBy($ann)->inCategory($this->electric)->withValues($this->completeDetails())->create();
+        $this->db->executeStatement('UPDATE catalog_attribute_option SET archived_at = now() WHERE id = ?', [$this->optionIdOf($this->brand, 'Fender')]);
+
+        $page = $this->client->request('GET', '/sell/drafts/'.$draft->id()->toString().'/edit');
+
+        self::assertStringContainsString('Fender (no longer offered)', $page->filter('#listing_form_'.$this->detailField($this->brand))->text());
+        self::assertSame(['Jazz Bass', 'Telecaster'], $this->suggestions($page));
+    }
+
+    public function testARefusedSellPageHasTheSuggestionsForTheBrandOnIt(): void
+    {
+        $this->withGear();
+        $this->signIn();
+        $token = $this->client->request('GET', '/sell')->filter('input[name="listing_form[_token]"]')->attr('value');
+        $electric = $this->electric->id()->toString();
+
+        $page = $this->client->request('POST', '/sell', ['listing_form' => [
+            '_token' => $token, 'title' => '', 'description' => '', 'price' => '100', 'currency' => 'EUR', 'latitude' => '', 'longitude' => '',
+            'category' => $electric, 'details_for' => $electric, 'attributes' => $this->completeDetails(),
+        ]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['Jazz Bass', 'Telecaster'], $this->suggestions($page));
+    }
+
+    private function gear(string $brand, string $model): void
+    {
+        $id = self::getContainer()->get(AddGearBrandHandler::class)(new AddGearBrand($brand));
+        self::getContainer()->get(AddGearModelHandler::class)(new AddGearModel($id, $model));
+    }
+
+    public function testWithoutAModelFieldTheBrandSelectAsksForNoRender(): void
+    {
+        $this->signIn();
+        $component = $this->component();
+        $this->update($component, ['category' => $this->electric->id()->toString()]);
+
+        self::assertNull($this->page($component)->filter('#listing_form_'.$this->detailField($this->brand))->attr('data-action'));
+    }
+
+    public function testTheEditPageHasTheStoredBrandsSuggestionsWithoutJavaScriptAndTakesAnyModel(): void
+    {
+        $model = $this->withGear();
+        $ann = $this->signIn();
+        $draft = ListingFactory::new()->soldBy($ann)->inCategory($this->electric)->withValues($this->completeDetails())->create();
+        $path = '/sell/drafts/'.$draft->id()->toString().'/edit';
+
+        $statements = $this->recorded(fn () => $this->client->request('GET', $path));
+        $page = $this->client->getCrawler();
+        self::assertSame(['Jazz Bass', 'Telecaster'], $this->suggestions($page));
+        self::assertLessThanOrEqual(6, \count($statements), implode("\n", array_column($statements, 'sql')));
+
+        $form = $page->selectButton('Save and publish')->form();
+        $this->client->submit($form, ['listing_form[attributes]['.$model->id()->toString().']' => 'Totally Unknown 9000']);
+        self::assertResponseRedirects('/listings/'.$draft->id()->toString());
+        self::assertSame('Totally Unknown 9000', $this->db->fetchOne('SELECT value_text FROM listing_attribute_value WHERE listing_id = ? AND attribute_id = ?', [$draft->id()->toString(), $model->id()->toString()]));
+
+        // The refused page (a blank title) has them for the brand **on the page**, not the stored one.
+        $this->gear('Gibson', 'SG');
+        $page = $this->client->request('GET', $path);
+        $page = $this->client->submit($page->selectButton('Save changes')->form(), [
+            'listing_form[title]' => '',
+            'listing_form[attributes]['.$this->brand->id()->toString().']' => $this->optionIdOf($this->brand, 'Gibson'),
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['SG'], $this->suggestions($page));
+    }
+
+    private function attributePath(Attribute $attribute): string
+    {
+        return 'attributes.'.$attribute->id()->toString();
     }
 
     // ---------------------------------------------------------------- listing-location AC-14

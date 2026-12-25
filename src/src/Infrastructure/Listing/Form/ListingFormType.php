@@ -45,7 +45,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  * `Location::fromInput()`), `trim: false` (Symfony's trim would launder control characters the VO
  * must refuse), and the pin picker's targets in `attr` so they travel with the field.
  *
- * @phpstan-type SchemaField array{id: string, label: string, type: string, required: bool, unit: ?string, options: list<array{id: string, label: string}>}
+ * @phpstan-type SchemaField array{id: string, code: string, label: string, type: string, required: bool, unit: ?string, options: list<array{id: string, label: string}>}
  *
  * @extends AbstractType<ListingFormData>
  */
@@ -125,6 +125,8 @@ final class ListingFormType extends AbstractType
     {
         $details = $builder->create('attributes', FormType::class, ['label' => false]);
 
+        $gear = ListingFormBuilder::gearFields($schema);
+
         foreach ($schema as $field) {
             $common = [
                 'label' => null !== $field['unit'] && 'number' === $field['type']
@@ -133,6 +135,12 @@ final class ListingFormType extends AbstractType
                 'help' => $field['required'] ? 'required to publish' : null,
                 // A draft may leave any detail empty (L-11): "required" is a publish rule.
                 'required' => false,
+                // Choosing a Brand morphs the form, so Model suggests that brand's models (ADR-0045).
+                'attr' => match ($field['id']) {
+                    $gear['brand'] ?? null => ['data-action' => 'change->live#$render'],
+                    $gear['model'] ?? null => ['list' => 'listing-model-suggestions', 'autocomplete' => 'off'],
+                    default => [],
+                },
             ];
 
             $details->add($field['id'], ...match ($field['type']) {

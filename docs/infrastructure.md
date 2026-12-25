@@ -1121,6 +1121,21 @@ make console cmd="messenger:failed:retry"   # safe: members already told are ski
 3. Open the unsubscribe link: one button, the alert still on `/alerts`. Press it: gone.
 4. `curl -s -o /dev/null -w '%{http_code}' -X POST '<the same link>'` with no cookie → `200`.
 
+## Editorial: gear list import (`gear-reference`)
+
+The reviewed CSV (`brand`, `model`, `action`) lives outside the repository. After the deploy, back the database
+up, copy the file into the container, then run it (whole file or nothing; safe to repeat, it only adds):
+
+```bash
+docker compose cp gear-reference.csv app:/tmp/gear-reference.csv
+docker compose exec -T app php bin/console muzbar:editorial:import-gear /tmp/gear-reference.csv --dry-run
+docker compose exec -T app php bin/console muzbar:editorial:import-gear /tmp/gear-reference.csv
+docker compose exec -T -u root app rm /tmp/gear-reference.csv
+```
+
+Then read `/admin/gear/unmatched`: Brand options with no gear brand, and root categories without a `brand` or
+`model` attribute. A spreadsheet that treats `;` as a separator shifts cells: open the file with comma only.
+
 ## Directory: rooms (`directory-rooms-equipment`)
 
 [ADR-0037](./adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md).

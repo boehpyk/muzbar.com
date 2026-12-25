@@ -14,7 +14,9 @@ use App\Domain\Catalog\Exception\InvalidAttributeCode;
  * Infrastructure's job (`CategorySlugDeriver`, plan D9).
  *
  * Uniqueness within the defining category (C-11) is not this class's job — a value cannot see other
- * attributes. Codes are editable, so nothing may reference an attribute by code; hold `AttributeId`.
+ * attributes. Codes are editable, so nothing may **store** a reference to an
+ * attribute by code; hold `AttributeId`. The gear list looks two codes up on each read
+ * (`DbalAttributeSchema::BRAND_CODE`, `MODEL_CODE`; ADR-0045): a recode only switches it off.
  */
 final readonly class AttributeCode
 {

@@ -96,7 +96,7 @@ final class EditorialIsolationTest extends TestCase
         self::assertSame([], $offences);
     }
 
-    public function testTheArticleTableIsNamedOnlyUnderEditorialInfrastructureAndTheMigration(): void
+    public function testEditorialsTablesAreNamedOnlyUnderEditorialInfrastructureAndTheMigration(): void
     {
         $scanned = 0;
         $named = [];
@@ -104,7 +104,7 @@ final class EditorialIsolationTest extends TestCase
         foreach (['src', 'templates', 'config', 'migrations'] as $dir) {
             foreach ($this->sourcesUnder($dir, ['php', 'twig', 'yaml', 'xml']) as $path => $code) {
                 ++$scanned;
-                if (1 === preg_match('/(?<!\w)editorial_article(?!\w)/', $code)) {
+                if (1 === preg_match('/(?<!\w)editorial_(?:article|gear_brand|gear_model)(?!\w)/', $code)) {
                     $named[] = $path;
                 }
             }
@@ -115,7 +115,7 @@ final class EditorialIsolationTest extends TestCase
         foreach ($named as $path) {
             self::assertTrue(
                 str_starts_with($path, 'src/Infrastructure/Editorial/') || str_starts_with($path, 'migrations/'),
-                $path.' names editorial_article outside Infrastructure/Editorial and the migration.',
+                $path.' names an Editorial table outside Infrastructure/Editorial and the migration.',
             );
         }
     }
@@ -136,6 +136,25 @@ final class EditorialIsolationTest extends TestCase
 
         self::assertGreaterThan(0, $scanned);
         self::assertSame([], $offences, 'Editorial reads no table of another context (ADR-0041 D1).');
+    }
+
+    /**
+     * Gear names are folded in one place (G-2, ADR-0045). Two halves: no PHP outside `MatchKey` keeps
+     * `+` and `#` beside letters, and no SQL strips characters at all (`regexp_replace`, `translate`),
+     * which any SQL copy of the key would have to do.
+     */
+    public function testTheMatchKeyIsFoldedOnlyInItsValueObject(): void
+    {
+        $folds = [];
+        foreach (['src', 'migrations'] as $dir) {
+            foreach ($this->sourcesUnder($dir, ['php', 'xml']) as $path => $code) {
+                if (1 === preg_match('/\\[\^(?=[^\]]*\+)(?=[^\]]*#)(?=[^\]]*\\\\p\{L\})|\b(?:regexp_replace|translate)\s*\(/i', $code)) {
+                    $folds[] = $path;
+                }
+            }
+        }
+
+        self::assertSame(['src/Domain/Editorial/ValueObject/MatchKey.php'], $folds);
     }
 
     public function testNoEditorialTemplateUsesTheRawFilterOrSwitchesAutoescapingOff(): void

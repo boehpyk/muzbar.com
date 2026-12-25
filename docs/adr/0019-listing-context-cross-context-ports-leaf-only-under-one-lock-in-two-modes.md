@@ -430,3 +430,9 @@ Identity's `PersonalDataHolder` is the first cross-context port with several imp
 a service tag. The adapters live with the data's owner, as decision 4 says. Listing's runs inside
 `Categories::holdSteady()` (decision 5) and calls Identity's `QueuedMail` for relay mail, so no Listing
 class names `messenger_messages`.
+
+### Amendment, 2026-12-25 — two more UI crossings ([ADR-0045](./0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md))
+
+The listing form reads Editorial's `DbalGear`, and `/admin/gear/unmatched` reads Catalog's
+`DbalAttributeSchema`. Both are Infrastructure reading another context's read model, as decision 4 allows;
+no Domain or Application class crosses, so there is no port.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- `GearBrand` (ADR-0045, ADR-0007 conventions). The unique index is the guarantee behind the handlers'
+     pre-check. No FK, no personal data. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Domain\Editorial\Entity\GearBrand" table="editorial_gear_brand">
+
+        <unique-constraints>
+            <unique-constraint name="uniq_editorial_gear_brand_match_key" columns="match_key"/>
+        </unique-constraints>
+
+        <id name="id" type="editorial_gear_brand_id" column="id">
+            <generator strategy="NONE"/>
+        </id>
+
+        <!-- Lengths mirror `GearName::MAX_LENGTH`; a key is never longer than its name. -->
+        <field name="name" column="name" type="editorial_gear_name" length="100" nullable="false"/>
+        <field name="matchKey" column="match_key" type="string" length="100" nullable="false"/>
+
+    </entity>
+
+</doctrine-mapping>

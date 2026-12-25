@@ -104,6 +104,10 @@ doctrine:
             editorial_article_slug: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleSlugType
             editorial_article_lede: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleLedeType
             editorial_article_text: App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleTextType
+            # Added by `gear-reference` (ADR-0045): the curated brand and model list.
+            editorial_gear_brand_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearBrandIdType
+            editorial_gear_model_id: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearModelIdType
+            editorial_gear_name: App\Infrastructure\Editorial\Persistence\Doctrine\Type\GearNameType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore

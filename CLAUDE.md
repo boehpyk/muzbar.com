@@ -538,6 +538,11 @@ Docker Compose · Traefik · Nginx.
 > refuses it). `ListingRepository::remove()` locks the row, then deletes waiting messages by listing id, enquiries,
 > values, listing. **`save()` now throws `ListingNotFound` for a listing deleted since it was loaded.** No migration.
 > 11 of 12 mutations bit; (b) is equivalent (the transaction undoes it). ADR-0042/0044 amendments.
+> `gear-reference` S1+S2 (2026-12-25) — a curated **brand → model list** in `Editorial` (`GearBrand`, `GearModel`;
+> `/admin/gear`, `muzbar:editorial:import-gear`), joined to listings **by name on read, never stored**: one PHP key,
+> `MatchKey`. Choosing a Brand morphs the listing form and Model gets a native `<datalist>`; any text still saves.
+> S3 (articles ↔ listings) to do. [ADR-0045](./docs/adr/0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md)
+> + ADR-0017/0019/0027/0041 amendments. **Migrate before or with the code** (`Version20261225150000`).
 > One Phase 0 item still carries over — the Claude Code hooks from
 > [docs/tooling.md](./docs/tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 > failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
@@ -883,6 +888,8 @@ make console cmd="muzbar:catalog:import-categories /tmp/categories.csv --dry-run
 # Brand import (Catalog): defines/extends the optional `brand` choice on a ROOT category from a reviewed CSV
 #   (columns `label`,`action`); safe to re-run, only adds. The file must be inside the container (docker cp).
 make console cmd="muzbar:catalog:import-brands instruments /tmp/brands.csv --dry-run"
+# Gear list import (Editorial): brands and models from a reviewed CSV (`brand`,`model`,`action`); whole file or nothing
+make console cmd="muzbar:editorial:import-gear /tmp/gear-reference.csv --dry-run"
 # Challenge pruning — cron line (`17 * * * *`) is documented but NOT YET INSTALLED: deferred to the
 #   end of the roadmap (2026-08-02). Run by hand until then. See docs/infrastructure.md's runbook.
 make console cmd="muzbar:identity:prune-challenges --dry-run"    # report only; deletes nothing
@@ -1351,7 +1358,8 @@ These are documented failure modes we design against (see [docs/infrastructure.m
   (`details_for` neither submitted nor stored → 422) is the only thing that stops a wedged page from
   saving the wrong Details** (blank = clear). Never "simplify" that guard away. Recovery handling
   is a known ceiling; re-check after any ux-live-component upgrade.
-- **The morph's statement budget (AC-8: `/sell` ≤ 3, edit ≤ 5) excludes the one `identity_user`
+- **The morph's statement budget (AC-8: `/sell` ≤ 3, edit ≤ 5; one more with a
+  Brand chosen beside a Model field, ADR-0045) excludes the one `identity_user`
   SELECT** — Symfony refreshing the signed-in user on every authenticated request, not the
   component. Count it and every budget is off by one; filter it by name, nothing else.
 - **No user or someone else's listing on a live request is a 404 — never `AccessDenied`.** The
@@ -1724,7 +1732,7 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 **Editorial** ([ADR-0041](./docs/adr/0041-editorial-context-one-article-with-a-kind-frozen-first-published-date-and-slug-markdown-in-infrastructure.md)):
 
 - **Editorial imports nothing from another context** — no port, no foreign VO, no lock
-  (`EditorialIsolationTest`). A Brand/Model ↔ option link would be Editorial's own port into Catalog.
+  (`EditorialIsolationTest`). Brand and Model articles will link to Editorial's own gear list (ADR-0045).
 - **The lifecycle is a third copy — never share it.** No gate (every field required at birth), and
   `published_at` is set **once**: a republish after a typo fix must not bump an old story up `/news`.
 - **E-10 keys on "ever published" (`publishedAt !== null`), never on the status**, and refuses before
@@ -1750,6 +1758,15 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **`editorial_article` holds no personal data** (no author column) — not on the erasure list.
 - **Migrate before or with the code** (`Version20261220193949`); until then the four sections and
   `/admin/articles` are 500s.
+
+**The gear list** ([ADR-0045](./docs/adr/0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md)):
+
+- **`MatchKey` is the only "same name" rule, and it is persisted.** Never repeat it in SQL; changing it needs
+  a backfill migration in the same PR (`MatchKeyTest` pins literals). It is not `AttributeLabel::key()`.
+- **Suggestions find the fields by code** (`brand` choice + `model` text). A recode or a new root without both
+  switches them off silently; `/admin/gear/unmatched` names each **root** that lacks either, and nothing else does.
+- **Suggest, never restrict**: no "unknown model" refusal, no select. `modelSuggestions` is not a LiveProp.
+- **A BOM before a quoted first cell keeps its quotes in `fgetcsv`** — skip the BOM on the stream first.
 
 **Moderation** ([ADR-0042](./docs/adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md)):
 
