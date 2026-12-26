@@ -16,7 +16,7 @@ that teaches DDD honestly.
 Tailwind (admin UI) + hand-authored SCSS (public UI) · Doctrine · PostgreSQL 16 · Redis 7 ·
 Docker Compose · Traefik · Nginx.
 
-**Status (2026-12-25):** Phases 0, 1 and 2 are complete. Phase 3 is in progress: Directory, listing location,
+**Status (2026-12-26):** Phases 0, 1 and 2 are complete. Phase 3 is in progress: Directory, listing location,
 `search-near`, Editorial, the admin slices and `gear-reference` are built; **Images are in progress (5g–5i left)**, then Billing
 ([roadmap](./docs/roadmap.md)). Still open from Phase 0: the Claude Code hooks from
 [docs/tooling.md](./docs/tooling.md). What each slice shipped, and why: [docs/history.md](./docs/history.md).
