@@ -13,7 +13,7 @@
 
 ## Infrastructure [symfony-dev]
 - [x] T2: `MediaStore::sizeOf()`.
-- [ ] T3: `BodyPictures`: directory, URL pattern, `keep()`, `markdown()`, `find()`; the refusal `match` shared with `ArticleImages`. The docblock states M-6 and why it is **not** a `MediaReferences`.
+- [x] T3: `BodyPictures`: directory, URL pattern, `keep()`, `markdown()`, `find()`; the refusal `match` shared with `ArticleImages`. The docblock states M-6 and why it is **not** a `MediaReferences`.
 - [ ] T4: `ArticleImageRenderer` replaces `ImageAsAltTextRenderer`; `ArticleMarkdown` takes `BodyPictures`; its docblock follows. **With it**, `ArticleMarkdownTest::setUp()` gets the new argument [qa], or the build is red.
 - [ ] T5: `ArticleBodyPictureFormType`, the route, `admin/picture.html.twig` (snippet or refusal).
 - [ ] T6: `_picture_form.html.twig` on the new and edit pages, `target="_blank"`. Complete without JavaScript from here. **With it**, `ArticleImageAdminTest.php:328` counts two file inputs [qa].
