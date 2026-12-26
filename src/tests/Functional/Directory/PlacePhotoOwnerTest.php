@@ -813,7 +813,7 @@ final class PlacePhotoOwnerTest extends WebTestCase
         self::assertStringContainsString('25 megapixels', $help);
     }
 
-    public function testTheSectionAddsNoScript(): void
+    public function testTheOnlyScriptOfTheSectionIsTheUploadController(): void
     {
         $id = $this->placeOf($this->signIn());
         $this->givePhotos($id, 2);
@@ -823,6 +823,9 @@ final class PlacePhotoOwnerTest extends WebTestCase
         $edit = $this->client->request('GET', self::editPath($id));
 
         self::assertSame($new, $scripts($edit), 'The edit page loads what the new-place page does.');
+        $section = $edit->filter('section.photo-manager');
+        self::assertSame('photo-upload', $section->attr('data-controller'));
+        self::assertSame('submit->photo-upload#upload', $section->attr('data-action'));
         // The form theme puts `csrf-protection` on every token input of the site; that one is not added here.
         self::assertSame([], $edit->filter('section.photo-manager script, section.photo-manager [data-controller]:not([data-controller="csrf-protection"]), section.photo-manager [data-action], section.photo-manager [onclick], section.photo-manager [onchange]')->each(static fn (Crawler $n): string => $n->outerHtml()));
     }

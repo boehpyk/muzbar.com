@@ -723,7 +723,8 @@ photos from the old site.
       slice because it changes the search query: **re-run the benchmark on the box** (before the deploy).
 - [x] 5f. `place-photos` — up to **10** per shop, studio or rehearsal space, reusing 5d's gallery and
       controls; cover in the `/places` list. The place's `version` guards parallel uploads. Admin removal.
-- [ ] 5g. `multi-file-upload` — choose several photos at once, for listings and places. A Stimulus
+- [x] 5g. `multi-file-upload` *(implemented 2026-12-26 — no PHP change and no JSON reply: the script reads the edit page each upload
+      already redirects to)* — choose several photos at once, for listings and places. A Stimulus
       controller sends them **one request per file, in turn**, so the request limits stay as they are;
       progress and an error per file, and files past the cap are refused by name. Without JavaScript,
       one at a time still works.
