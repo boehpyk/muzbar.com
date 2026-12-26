@@ -704,7 +704,7 @@ WebP, ≤ 10 MB and ≤ 25 megapixels, dimensions checked before decoding. Outpu
 1600 px, thumbnail 400 px), rotation fixed, EXIF/GPS dropped, **the original not kept**. Each aggregate
 holds its own image data and each context states its own port; one engine in `Infrastructure/Media`
 serves them all, through one adapter per context. Deleting an image, its owner or the account deletes the files, and a daily job removes files
-nothing refers to after 7 days. Photos of a withdrawn listing or place stay reachable by their
+nothing refers to after 7 days. (Exception: pictures inside an article's text, 5i, are never deleted automatically.) Photos of a withdrawn listing or place stay reachable by their
 unguessable URL; admin removal deletes the file. **Out:** room photos, cropping, images in emails,
 photos from the old site.
 
@@ -731,7 +731,7 @@ photos from the old site.
 - [ ] 5h. `photo-drag-ordering` — drag photos into order, for listings and places; the first is the cover.
       One reorder operation on each aggregate, refused if the ids sent are not exactly the ones held (a
       stale page). "Move earlier/later" buttons do the same for keyboard and no-JavaScript users.
-- [ ] 5i. `article-body-images` — an upload button in the article editor inserts `![alt](/media/…)` at the
+- [x] 5i. `article-body-images` *(implemented 2026-12-27, before 5h — body pictures are never deleted automatically)* — an upload button in the article editor inserts `![alt](/media/…)` at the
       cursor. Only our own article images render; external ones stay as alt text.
 
 **Billing** (US-4, FR-5):

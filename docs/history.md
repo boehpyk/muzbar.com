@@ -611,6 +611,13 @@ usable answer does ("not confirmed", never retried). `multiple` is set by the sc
 server contract is pinned by `PhotoUploadContractTest`; **the loop itself is checked by hand**, there is no JavaScript runner.
 No new ADR, no migration.
 
+`article-body-images` (2026-12-27) — Phase 3 item 5i, built before 5h: pictures **inside an article's text**. "Add a picture to the
+text" on the new and edit pages posts to `/admin/articles/pictures`, which answers a small HTML page with the finished Markdown;
+`article_picture_controller.js` inserts it at the cursor (undo works), and without JavaScript the page opens in a new tab to copy from.
+Only `/media/article-body/{key}-large.webp` with an existing file renders; `src`, `width` and `height` are ours, every other image stays
+alt text (E-13 extended). **No row names a body picture, so nothing ever deletes one (M-6)**: its directory is unclaimed on purpose.
+Editorial's Infrastructure only: no port, command, event, table or migration. No new ADR: ADR-0041/0046 amendments. Deploy order is free.
+
 One Phase 0 item still carries over — the Claude Code hooks from
 [docs/tooling.md](./tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

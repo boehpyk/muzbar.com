@@ -45,7 +45,7 @@
 
 ## Close
 - [ ] T14 [owner + devops]: hand checks on dev, AC-12 to AC-18: Chrome and Firefox, a phone, a screen reader, JavaScript off. Write each result here.
-- [ ] T15: docs.
+- [x] T15: docs (disk figures are recorded at the deploy, T17).
       `.claude/rules/editorial.md`: the "images as alt text" rule becomes E-13's new form; the server writes the snippet; the markup the script reads; changing the URL shape or directory turns every existing body picture into text.
       `.claude/rules/media.md`: M-6; `article-body` is unclaimed on purpose, **never claim it with a search of the raw text**; `ArticleImages` does not cover it.
       `.claude/rules/frontend.md`: the controller reads the answer page; `execCommand` is deliberate.

@@ -47,4 +47,6 @@ paths:
 - **`photo_upload_controller.js` reads the edit page as its answer**: the `body` target in `_photo_manager.html.twig`, a file input
   in it exactly when there is room, and `.flash-success` / `.flash-error` from `base.html.twig`. Renaming any of them breaks
   uploads silently; `PhotoUploadContractTest` is the guard. Never fetch with `redirect: 'manual'`: the flashes would pile up.
+- **`article_picture_controller.js` reads its answer page the same way** (contract: `editorial`). Its `document.execCommand('insertText')` is
+  deprecated and deliberate: the only insertion that keeps Ctrl+Z. Do not "modernise" it to `setRangeText()`, which is the fallback.
 - **`multiple` never goes in the HTML of an upload field**: the script sets it. Without the script PHP keeps only the last file.
