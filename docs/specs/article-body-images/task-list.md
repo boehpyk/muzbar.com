@@ -24,7 +24,7 @@
 - [x] T9: `ArticleMarkdownTest`: AC-1 to AC-5, the round trip AC-7. Expected outputs of the existing cases stay untouched.
 - [x] T10: `MediaStoreTest` (`sizeOf()`: present, missing, not an image) and the sweep (AC-20).
 - [x] T11: `ArticleBodyPictureTest`: AC-6, AC-8 to AC-11, AC-21, AC-22, and the markup the script reads.
-- [ ] T12: `ArticlePictureScanTest`: AC-19, AC-23.
+- [x] T12: `ArticlePictureScanTest`: AC-19, AC-23.
 - [ ] T13: mutations (a) to (j), one at a time, each result written here; the suite twice, never two at once; once with `-d zend.assertions=-1` (AC-24).
 
 ## Close

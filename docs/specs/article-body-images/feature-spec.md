@@ -102,7 +102,7 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 - [ ] **AC-16 [H]** Keyboard only: choose, describe, add, go on typing. A screen reader hears "Adding…" and the result. No `alert()` and no `prompt()`. A second press while one is being sent does nothing.
 - [ ] **AC-17 [H]** Without JavaScript: the answer opens in a new tab with the picture and the snippet; the article page keeps its unsaved text.
 - [ ] **AC-18 [H]** On a phone-wide public page the picture stays inside the column, and the text does not jump while it loads.
-- [ ] **AC-19 [T]** The script writes no HTML from a string (`innerHTML`, `insertAdjacentHTML`, `outerHTML` do not occur).
+- [x] **AC-19 [T]** The script writes no HTML from a string (`innerHTML`, `insertAdjacentHTML`, `outerHTML` do not occur).
 
 ### Files, and nothing else moved
 
@@ -110,7 +110,7 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
       deletes an old orphan in `articles/`.
 - [x] **AC-21 [T]** The same picture in two articles shows in both. After one of them drops it, or is a draft and is deleted, the files are still there; putting the snippet back shows it again.
 - [x] **AC-22 [T]** Statement budgets are unchanged: an article page with body pictures runs exactly as many statements as without.
-- [ ] **AC-23 [T]** The Dockerfile `ls`-asserts the compiled controller and `deploy.yml` fetches it as JavaScript.
+- [x] **AC-23 [T]** The Dockerfile `ls`-asserts the compiled controller and `deploy.yml` fetches it as JavaScript.
 - [ ] **AC-24** `make check` is green twice in a row and in CI; mutations (a) to (j) are all caught.
 
 ## Failure contract
