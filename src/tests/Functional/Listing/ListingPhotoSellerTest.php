@@ -161,7 +161,7 @@ final class ListingPhotoSellerTest extends WebTestCase
 
     private function limiter(User $user): \Symfony\Component\RateLimiter\LimiterInterface
     {
-        $factory = self::getContainer()->get('limiter.listing_photo_upload');
+        $factory = self::getContainer()->get('limiter.photo_upload');
         self::assertInstanceOf(RateLimiterFactory::class, $factory);
 
         return $factory->create($user->id()->toString());

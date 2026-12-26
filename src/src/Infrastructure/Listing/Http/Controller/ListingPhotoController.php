@@ -49,7 +49,7 @@ final class ListingPhotoController extends AbstractController
     }
 
     #[Route('', name: 'app_sell_photo_add', methods: ['POST'])]
-    public function add(string $id, Request $request, #[CurrentUser] SecurityUser $user, AddListingPhotoHandler $addPhoto, RateLimiterFactoryInterface $listingPhotoUploadLimiter): Response
+    public function add(string $id, Request $request, #[CurrentUser] SecurityUser $user, AddListingPhotoHandler $addPhoto, RateLimiterFactoryInterface $photoUploadLimiter): Response
     {
         // Before the form: a bad token must not tell someone else's listing from an unknown one.
         $listing = $this->drafts->find($id, $user->id()) ?? throw $this->createNotFoundException();
@@ -62,7 +62,7 @@ final class ListingPhotoController extends AbstractController
         $refusal = match (true) {
             !$file instanceof File => self::firstError($form),
             $listing['photos']->isFull() => TooManyPhotos::MESSAGE,
-            !$listingPhotoUploadLimiter->create($user->id())->consume()->isAccepted() => self::TOO_MANY_TODAY,
+            !$photoUploadLimiter->create($user->id())->consume()->isAccepted() => self::TOO_MANY_TODAY,
             default => null,
         };
 

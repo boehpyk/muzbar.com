@@ -27,7 +27,7 @@
 - [ ] T12: `DirectoryPersonalData`: transaction, lock, files, rows; the comment names M-4 and says why it is inverted (plan D11).
 - [ ] T13: `photos` in `findPublished()`, `findOwned()`, `ownedBy()`, `findForAdmin()`.
 - [ ] T14: the subselect in `published()`, with the measurement in its comment (plan D8).
-- [ ] T15: rename the limiter to `photo_upload`, its reasons in the file updated for both contexts; `ListingPhotoController` and its test follow.
+- [x] T15: rename the limiter to `photo_upload`, its reasons in the file updated for both contexts; `ListingPhotoController` and its test follow.
 
 ## UI [symfony-dev]
 - [ ] T16: `_photo_gallery.html.twig` and `_photo_manager.html.twig` out of the listing templates; neutral CSS class names; three test selectors. **No visible change.**
