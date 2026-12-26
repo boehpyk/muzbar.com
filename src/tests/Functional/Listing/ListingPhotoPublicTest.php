@@ -325,7 +325,7 @@ final class ListingPhotoPublicTest extends WebTestCase
         self::assertInstanceOf(RouterInterface::class, $router);
         $paths = [];
         foreach ($router->getRouteCollection() as $route) {
-            if (str_starts_with($route->getPath(), '/admin/') && str_contains($route->getPath(), 'photo')) {
+            if (str_starts_with($route->getPath(), '/admin/listings') && str_contains($route->getPath(), 'photo')) {
                 $paths[] = $route->getPath();
             }
         }

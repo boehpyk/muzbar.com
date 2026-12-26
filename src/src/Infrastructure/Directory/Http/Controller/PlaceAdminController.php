@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Directory\Http\Controller;
 
 use App\Application\Directory\Command\ReinstateServiceProvider;
+use App\Application\Directory\Command\RemovePhotoAsModerator;
 use App\Application\Directory\Command\TakeDownServiceProvider;
 use App\Application\Directory\Handler\ReinstateServiceProviderHandler;
+use App\Application\Directory\Handler\RemovePhotoAsModeratorHandler;
 use App\Application\Directory\Handler\TakeDownServiceProviderHandler;
 use App\Domain\Directory\Exception\InvalidOwnerId;
 use App\Domain\Directory\Exception\ServiceProviderNotFound;
@@ -24,7 +26,8 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The moderator's places (ADR-0042): browse every place, inspect one, take it down, reinstate it.
+ * The moderator's places (ADR-0042): browse every place, inspect one, take it down, reinstate it,
+ * remove one photo.
  * `#[IsGranted]` is belt and braces with `security.yaml`'s anchored `^/admin(/|$)` (ADR-0005's two locks).
  *
  * - **Reads are `DbalPlaces`' admin methods** (DBAL, one statement each) — no GET loads an aggregate.
@@ -103,6 +106,24 @@ final class PlaceAdminController extends AbstractController
         try {
             $reinstate(new ReinstateServiceProvider($id));
             $this->addFlash('success', 'Reinstated. The owner can publish it again.');
+        } catch (ServiceProviderNotFound) {
+            throw $this->createNotFoundException();
+        } catch (OptimisticLockException) {
+            $this->addFlash('error', self::RACED);
+        }
+
+        return $this->redirectToRoute('admin_place_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /** Every status (D-28); not recorded, nobody is told. A photo already gone is the same success. */
+    #[Route('/{id}/photos/{key}/remove', name: 'admin_place_photo_remove', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function removePhoto(string $id, string $key, Request $request, RemovePhotoAsModeratorHandler $removePhoto): Response
+    {
+        $this->assertToken('remove-place-photo-'.$key, $request);
+
+        try {
+            $removePhoto(new RemovePhotoAsModerator($id, $key));
+            $this->addFlash('success', 'Photo removed.');
         } catch (ServiceProviderNotFound) {
             throw $this->createNotFoundException();
         } catch (OptimisticLockException) {

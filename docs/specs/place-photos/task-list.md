@@ -35,7 +35,7 @@
       `/my-places/new` says "Save the place first, then add its photos and rooms."
 - [x] T18: gallery and `og:image` on the public page.
 - [x] T19: cover and placeholder on `/places` cards, cover on "Your places"; SCSS. No JavaScript.
-- [ ] T20: photos and the remove action on the admin place page, with the "Take down keeps the files" sentence.
+- [x] T20: photos and the remove action on the admin place page, with the "Take down keeps the files" sentence.
 
 ## Tests [qa]
 - [ ] T21: Domain unit tests (AC-1 to AC-3).
