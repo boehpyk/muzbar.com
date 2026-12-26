@@ -12,9 +12,10 @@ use App\Domain\Editorial\Exception\InvalidArticleText;
  * valid UTF-8; **no length cap** (owner — `post_max_size` bounds it in practice).
  *
  * This class judges only whether the source is well-formed. Whether the HTML it becomes is safe to
- * show (no raw HTML, no unsafe link, no image — E-13) is a presentation rule, owned and tested in
- * Infrastructure (`ArticleMarkdown`, ADR-0041 decision 6): a `<script>` in here is accepted, and
- * stripped on render.
+ * show (no raw HTML, no unsafe link, no image but our own body pictures: any other is its alt text —
+ * E-13) is a presentation rule, owned and tested in Infrastructure (`ArticleMarkdown`, ADR-0041
+ * decision 6): a `<script>` in here is accepted, and stripped on render. Nor does it know which
+ * pictures it names.
  *
  * Trim is an explicit list, never `trim()`'s default (which also strips "\0" and "\x0B" and would
  * launder them), and it runs **before** the emptiness check, so `" \n\t "` is blank.

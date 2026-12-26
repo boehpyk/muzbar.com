@@ -6,7 +6,7 @@
 - [x] T0 [owner]: answer Q1 and Q2 (plan). **Both at their default (owner, 2026-12-26).** **Then** [devops, owner reviews]: the dated amendments of ADR-0046 and ADR-0041 (plan D9).
 
 ## Domain [domain-modeler]
-- [ ] T1: docblocks only: `ArticleText` (E-13 now allows our own body pictures) and `InvalidHeaderImage` (its sentences serve both kinds). No behaviour.
+- [x] T1: docblocks only: `ArticleText` (E-13 now allows our own body pictures) and `InvalidHeaderImage` (its sentences serve both kinds). No behaviour.
 
 ## Application
 - [ ] None (plan D2).
