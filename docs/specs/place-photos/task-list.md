@@ -7,10 +7,10 @@
 
 ## Domain [domain-modeler]
 - [x] T1: `Photo`, `InvalidPhoto` (copies; the docblocks name the twins).
-- [ ] T2: `Photos` (`MAX = 10`, `withCover()` returns `$this` for the current cover), `TooManyPhotos`, `PhotoNotFound` (D-26).
+- [x] T2: `Photos` (`MAX = 10`, `withCover()` returns `$this` for the current cover), `TooManyPhotos`, `PhotoNotFound` (D-26).
 - [ ] T3: `ServiceProvider`: the four photo methods and `photos()`; class docblock D-26 to D-29. **Lands with T5 and T6**: an unmapped property is
       uninitialised on every loaded place.
-- [ ] T4: port `PhotoFiles`.
+- [x] T4: port `PhotoFiles`.
 
 ## Persistence [symfony-dev]
 - [ ] T5: `ServiceProviderPhotosType` and its registration.
