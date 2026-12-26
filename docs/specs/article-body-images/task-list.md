@@ -17,8 +17,8 @@
 - [x] T4: `ArticleImageRenderer` replaces `ImageAsAltTextRenderer`; `ArticleMarkdown` takes `BodyPictures`; its docblock follows. **With it**, `ArticleMarkdownTest::setUp()` gets the new argument [qa], or the build is red.
 - [x] T5: `ArticleBodyPictureFormType`, the route, `admin/picture.html.twig` (snippet or refusal).
 - [x] T6: `_picture_form.html.twig` on the new and edit pages, `target="_blank"`. Complete without JavaScript from here. **With it**, `ArticleImageAdminTest.php:328` counts two file inputs [qa].
-- [ ] T7: `article_picture_controller.js`, the wrapper, the target on the text field, the status line. The docblock says why `execCommand`, why trying again is safe, and why the answer is a page.
-- [ ] T8 [devops]: the Dockerfile `ls` line and the `deploy.yml` pattern (AC-23).
+- [x] T7: `article_picture_controller.js`, the wrapper, the target on the text field, the status line. The docblock says why `execCommand`, why trying again is safe, and why the answer is a page.
+- [x] T8 [devops]: the Dockerfile `ls` line and the `deploy.yml` pattern (AC-23).
 
 ## Tests [qa]
 - [ ] T9: `ArticleMarkdownTest`: AC-1 to AC-5, the round trip AC-7. Expected outputs of the existing cases stay untouched.

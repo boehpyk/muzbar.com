@@ -11,12 +11,15 @@
         {% endif %}
     </p>
 
-    {{ form_start(form) }}
-        {{ form_errors(form) }}
-        {{ form_rest(form) }}
-    {{ form_end(form) }}
+    {# The script puts the picture form's answer into the text field. #}
+    <div data-controller="article-picture">
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            {{ form_rest(form) }}
+        {{ form_end(form) }}
 
-    {{ include('editorial/_picture_form.html.twig') }}
+        {{ include('editorial/_picture_form.html.twig') }}
+    </div>
 
     {# Its own form and route: a file input is never refilled, so an article 422 would drop the file. #}
     <section aria-labelledby="picture-heading">
