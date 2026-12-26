@@ -25,6 +25,7 @@ use App\Domain\Directory\Exception\ServiceProviderNotPublished;
 use App\Domain\Directory\Exception\ServiceProviderTakenDown;
 use App\Domain\Directory\Exception\TooManyServiceProviders;
 use App\Domain\Directory\ValueObject\ProviderStatus;
+use App\Infrastructure\Directory\Form\PlacePhotoFormType;
 use App\Infrastructure\Directory\Form\ServiceProviderFormType;
 use App\Infrastructure\Directory\Persistence\Doctrine\DbalPlaces;
 use App\Infrastructure\Identity\Security\SecurityUser;
@@ -299,6 +300,8 @@ final class MyPlacesController extends AbstractController
         return $this->render('directory/form.html.twig', [
             'form' => $form->createView(),
             'place' => $place,
+            // Its own form and route (`PlacePhotosController`); this page only shows it. A new place has no id yet.
+            'photoForm' => null === $place ? null : $this->createForm(PlacePhotoFormType::class, options: ['action' => $this->generateUrl('app_place_photo_add', ['id' => $place['id']])])->createView(),
         ], new Response(null, $status));
     }
 }

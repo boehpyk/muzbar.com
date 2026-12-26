@@ -904,7 +904,7 @@ final class MyPlacesTest extends WebTestCase
         $page = $this->submit('/my-places/'.$id.'/edit', ['name' => 'Typed in tab B', 'phone' => '', 'telegram' => '', 'website' => '', 'kind' => 'studio', 'address' => 'Gatan 1', 'latitude' => '1', 'longitude' => '1', 'description' => '']);
 
         self::assertResponseStatusCodeSame(409);
-        self::assertStringContainsString(self::RACE_ERROR, $page->filter('form')->text());
+        self::assertStringContainsString(self::RACE_ERROR, $page->filter('form[name="service_provider_form"]')->text());
         self::assertSame('Typed in tab B', $page->filter('input[name="service_provider_form[name]"]')->attr('value'));
         self::assertSame(['phone' => '+46311234567', 'phone_shown' => true], $this->phoneState($id));
         $row = $this->row($id);
