@@ -22,7 +22,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * exception propagates — exit ≠ 0, `critical` → Sentry — and nothing has been deleted yet.
  *
  * A file in use or in upload is safe: its key is written to a row seconds after the file, and is
- * never used again once dropped, so a file unreferenced after 7 days stays unreferenced.
+ * never used again once dropped (an owner that rewrites a row without new files must check that the
+ * row still names the key: `ArticleRepository::redescribeHeaderImage()`), so a file unreferenced after 7 days stays unreferenced.
  *
  * It never creates a directory: run as root in dev, it would leave one PHP-FPM cannot write to.
  */

@@ -33,6 +33,7 @@ database row **cannot commit together**.
 6. **Every upload gets a new random 128-bit key and a stored file never changes**, so it is cached as `immutable`.
 7. **Files are written before the row that names them and deleted after the row stops naming them.** An orphan
    file is harmless and a row without its file is not. This is ADR-0009's ordering rule across two *stores*.
+   A change without a new file (the alt text) is a compare-and-set on the key, so it cannot name discarded files.
 8. **A daily sweep deletes orphans older than 7 days, and every doubt ends in "delete nothing"**: every owner's
    list of keys is read before the first delete; one that cannot be read, or that is empty while its directory
    has files due, stops the whole run. Unknown names and unclaimed directories are never touched, so a context

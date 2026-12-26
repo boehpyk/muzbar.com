@@ -181,6 +181,8 @@ final class ArticleAdminController extends AbstractController
                 $form->get('alt')->addError(new FormError($e->getMessage()));
             } catch (InvalidHeaderImage $e) {
                 $form->get('file')->addError(new FormError($e->getMessage()));
+                // Another request may have changed the picture: show the stored one, not the one read above.
+                $article = $this->articles->findForAdmin($id) ?? throw $this->createNotFoundException();
             }
         }
 

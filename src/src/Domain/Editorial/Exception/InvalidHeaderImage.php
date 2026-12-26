@@ -16,6 +16,12 @@ final class InvalidHeaderImage extends \DomainException
         return new self('Choose a picture.');
     }
 
+    /** Another request replaced or removed the picture being re-described. */
+    public static function changedMeanwhile(): self
+    {
+        return new self('The picture was changed or removed in the meantime. Check it and try again.');
+    }
+
     /** Another type, animated, or unreadable. */
     public static function unusable(): self
     {

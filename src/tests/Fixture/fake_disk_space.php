@@ -7,14 +7,14 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http\Controller;
 
-function disk_total_space(string $directory): float
+function disk_total_space(string $directory): float|false
 {
-    return 100.0;
+    return is_numeric($GLOBALS['fakeUsedPercent'] ?? null) ? 100.0 : false;
 }
 
-function disk_free_space(string $directory): float
+function disk_free_space(string $directory): float|false
 {
     $used = $GLOBALS['fakeUsedPercent'] ?? null;
 
-    return 100.0 - (is_numeric($used) ? (float) $used : 0.0);
+    return is_numeric($used) ? 100.0 - (float) $used : false;
 }

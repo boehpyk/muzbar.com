@@ -18,7 +18,8 @@ final class DiskLowThresholdTest extends TestCase
     #[TestWith([89.9, false, 89])]
     #[TestWith([90.0, true, 90])]
     #[TestWith([100.0, true, 100])]
-    public function testLowFromNinetyPercent(float $used, bool $low, int $percent): void
+    #[TestWith([null, true, null])] // unreadable disk
+    public function testLowFromNinetyPercent(?float $used, bool $low, ?int $percent): void
     {
         require_once \dirname(__DIR__, 3).'/Fixture/fake_disk_space.php';
         $GLOBALS['fakeUsedPercent'] = $used;

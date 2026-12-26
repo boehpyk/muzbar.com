@@ -43,6 +43,7 @@ final class HeaderImageHandlersTest extends TestCase
     private HeaderImages $images;
     private ?\Throwable $keepFails = null;
     private ?\Throwable $saveFails = null;
+    private bool $pictureChangedMeanwhile = false;
 
     protected function setUp(): void
     {
@@ -63,6 +64,11 @@ final class HeaderImageHandlersTest extends TestCase
             if (null !== $this->saveFails) {
                 throw $this->saveFails;
             }
+        });
+        $this->articles->method('redescribeHeaderImage')->willReturnCallback(function (ArticleId $id, HeaderImage $image): bool {
+            $this->log[] = 'redescribe '.$image->key()[0].' '.$image->alt()->toString();
+
+            return !$this->pictureChangedMeanwhile;
         });
         $this->articles->method('remove')->willReturnCallback(function (): void {
             $this->log[] = 'remove';
@@ -114,8 +120,22 @@ final class HeaderImageHandlersTest extends TestCase
 
         $this->set(null);
 
-        self::assertSame(['save a'], $this->log);
-        self::assertSame('New', $this->article->headerImage()?->alt()->toString());
+        self::assertSame(['redescribe a New'], $this->log);
+    }
+
+    public function testAnAltTextForAPictureChangedMeanwhileIsRefused(): void
+    {
+        $this->article->illustrate(self::image('a'));
+        $this->pictureChangedMeanwhile = true;
+
+        try {
+            $this->set(null);
+            self::fail('Refused.');
+        } catch (InvalidHeaderImage $e) {
+            self::assertSame('The picture was changed or removed in the meantime. Check it and try again.', $e->getMessage());
+        }
+
+        self::assertSame(['redescribe a New'], $this->log);
     }
 
     public function testAFailedSaveDiscardsNothing(): void

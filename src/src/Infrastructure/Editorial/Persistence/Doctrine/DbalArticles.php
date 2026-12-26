@@ -167,6 +167,8 @@ final readonly class DbalArticles
      * The edit page's prefill and preview: the article in any status; null for an unknown or a
      * malformed id (no statement).
      *
+     * @phpstan-impure a second call may see another tab's change
+     *
      * @return EditableArticle|null
      */
     public function findForAdmin(string $id): ?array

@@ -1417,11 +1417,15 @@ SCRATCH='URL=$(printf %s "$DATABASE_URL" | sed -E "s#^([^/]*//[^/]*/)[^/?]*#\1mu
 docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:migrations:up-to-date"; echo "exit $?"
 docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:schema:validate --skip-mapping"; echo "exit $?"
 
-# 5b. Every picture the restored database names has both files in the archive. Expect "missing 0".
+# 5b. Every picture the restored database names has both files in the archive. Expect "PASSED".
+#     A failed psql or tar, or no picture at all, is "FAILED": then nothing was proven.
 #     Nothing is unpacked over production.
-docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT header_image->>'key' FROM editorial_article WHERE header_image IS NOT NULL\"" > /tmp/media_keys.txt
-tar -tf "$MEDIA" > /tmp/media_files.txt
-missing=0; while read -r k; do for s in large thumb; do grep -qxF "./articles/$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt; echo "keys $(wc -l < /tmp/media_keys.txt), missing $missing"
+docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT header_image->>'key' FROM editorial_article WHERE header_image IS NOT NULL\"" > /tmp/media_keys.txt; keys_exit=$?
+expected=$(docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT count(*) FROM editorial_article WHERE header_image IS NOT NULL\"")
+tar -tf "$MEDIA" > /tmp/media_files.txt; tar_exit=$?
+missing=0; while read -r k; do for s in large thumb; do grep -qxF "./articles/$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt
+keys=$(wc -l < /tmp/media_keys.txt); echo "psql exit $keys_exit, tar exit $tar_exit, keys $keys of ${expected:-unknown}, missing $missing"
+if [ "$keys_exit" = 0 ] && [ "$tar_exit" = 0 ] && [ "$missing" = 0 ] && [ "$keys" -gt 0 ] && [ "$keys" = "$expected" ]; then echo PASSED; else echo FAILED; fi
 
 # 6. Drop the scratch database (safe to run on its own after any failure), and confirm.
 docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists muzbar_restore_rehearsal'

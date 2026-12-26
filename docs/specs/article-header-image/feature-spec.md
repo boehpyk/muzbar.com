@@ -189,6 +189,7 @@ Fixture: **Ada**, `ROLE_ADMIN`; **Bob**, a member without it; draft article **A*
 | Crash after the row, before discarding old files | New picture live; old files swept |
 | Old file cannot be deleted | Request succeeds, one `warning`; swept later |
 | Two tabs upload at once | Last write wins; the loser's files are orphans |
+| Alt text saved while another tab replaces or removes the picture | 422 on the picture field, nothing written; the page shows the stored picture |
 | Article deleted in another tab during an upload | No row changes; the files are orphans; next page 404 |
 | Sweep cannot read an owner's list, or it is empty while its files are due for deletion | Nothing deleted anywhere, exit ≠ 0, `critical` → Sentry, next run tomorrow |
 | Worker down at 03:41 | That day is skipped; harmless |

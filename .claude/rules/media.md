@@ -18,6 +18,8 @@ runbook docs/infrastructure.md §*Media (runbook)*):
   translates to `MediaStore`, owns one directory name and implements `MediaReferences` (tagged by `_instanceof`).
 - **Files before the row, old files after it (M-4).** The reverse leaves a public page with a broken picture and no
   original to repair it from. A failed save cleans up nothing: the sweep does.
+- **Rewriting a row without new files is a compare-and-set on its key** (`redescribeHeaderImage()`), never `save()`: a
+  request that lost a race would name files the winner has already discarded. 5d's photos need the same.
 - **The sweep deletes nothing on any doubt (M-5)**: an owner's list that throws, or that is empty while its directory has
   files due, or two owners on one directory. Never add a catch there. Originals are not kept, so a wrong delete is final.
 - **A context that forgets to register leaks files instead of losing them**: unclaimed directories are never swept.

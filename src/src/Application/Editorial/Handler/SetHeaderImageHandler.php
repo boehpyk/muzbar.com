@@ -16,6 +16,7 @@ use App\Domain\Editorial\ValueObject\ArticleId;
 /**
  * Sets, replaces or — without a file — re-describes an article's header image, in every status
  * (E-15). Order: the article → the alt text, before the slow work → the files → save → the old files.
+ * Without a file nothing is stored or discarded, and the row changes only if it still names the same key.
  * A double-submitted upload replaces itself.
  */
 final readonly class SetHeaderImageHandler
@@ -29,7 +30,8 @@ final readonly class SetHeaderImageHandler
     /**
      * @throws ArticleNotFound                                (incl. a malformed id)
      * @throws \App\Domain\Editorial\Exception\InvalidAltText E-16
-     * @throws InvalidHeaderImage                             a refused file, or no file and no current picture
+     * @throws InvalidHeaderImage                             a refused file, no file and no current picture, or a
+     *                                                        picture changed by another request meanwhile
      */
     public function __invoke(SetHeaderImage $command): void
     {
@@ -38,20 +40,27 @@ final readonly class SetHeaderImageHandler
         $alt = AltText::fromString($command->altText);
         $previous = $article->headerImage();
 
+        if (null === $command->uploadedFile) {
+            $image = $previous?->describedAs($alt) ?? throw InvalidHeaderImage::missing();
+
+            // Not `save()`: if another request replaced or removed the picture since the `find()`, its
+            // files are gone, and a save would name them again (M-4).
+            if (!$this->articles->redescribeHeaderImage($article->id(), $image)) {
+                throw InvalidHeaderImage::changedMeanwhile();
+            }
+
+            return;
+        }
+
         // NEW FILES, THEN THE ROW, THEN THE OLD FILES (M-4, ADR-0046 decision 7). ADR-0009's rule —
         // the order whose crash window is benign — across two stores: verification saves user-first,
         // reset request-first, and here a crash or a failed save leaves files no row names, which the
         // sweep deletes. The reverse would leave a public page with a broken picture and no original
         // to repair it from. A failed save therefore cleans up nothing here.
-        $image = null !== $command->uploadedFile
-            ? $this->images->keep($command->uploadedFile, $alt)
-            : ($previous?->describedAs($alt) ?? throw InvalidHeaderImage::missing());
-
-        $article->illustrate($image);
+        $article->illustrate($this->images->keep($command->uploadedFile, $alt));
         $this->articles->save($article);
 
-        // The same key means the same files: only the alt text changed, and they are still in use.
-        if (null !== $previous && $previous->key() !== $image->key()) {
+        if (null !== $previous) {
             $this->images->discard($previous);
         }
     }
