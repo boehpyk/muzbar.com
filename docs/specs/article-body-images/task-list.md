@@ -12,7 +12,7 @@
 - [ ] None (plan D2).
 
 ## Infrastructure [symfony-dev]
-- [ ] T2: `MediaStore::sizeOf()`.
+- [x] T2: `MediaStore::sizeOf()`.
 - [ ] T3: `BodyPictures`: directory, URL pattern, `keep()`, `markdown()`, `find()`; the refusal `match` shared with `ArticleImages`. The docblock states M-6 and why it is **not** a `MediaReferences`.
 - [ ] T4: `ArticleImageRenderer` replaces `ImageAsAltTextRenderer`; `ArticleMarkdown` takes `BodyPictures`; its docblock follows. **With it**, `ArticleMarkdownTest::setUp()` gets the new argument [qa], or the build is red.
 - [ ] T5: `ArticleBodyPictureFormType`, the route, `admin/picture.html.twig` (snippet or refusal).
