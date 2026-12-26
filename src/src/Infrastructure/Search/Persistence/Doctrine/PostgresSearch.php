@@ -10,6 +10,7 @@ use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Search\Port\SearchPort;
 use App\Domain\Search\ValueObject\AttributeId;
 use App\Domain\Search\ValueObject\CategoryId;
+use App\Domain\Search\ValueObject\Cover;
 use App\Domain\Search\ValueObject\Facet;
 use App\Domain\Search\ValueObject\FacetAttribute;
 use App\Domain\Search\ValueObject\FacetedQuery;
@@ -91,8 +92,11 @@ use Doctrine\DBAL\ParameterType;
  */
 final readonly class PostgresSearch implements SearchPort
 {
-    /** What a hit shows — named columns, never `seller_id` (S-9), shared by `search()` and `hit()`. */
-    private const string HIT_COLUMNS = 'l.id, l.title, l.price_amount, l.price_currency, l.published_at';
+    /**
+     * What a hit shows — named columns, never `seller_id` (S-9), shared by `search()` and `hit()`. The
+     * cover is the listing's first photo, or null (S-23): shown only, so nothing in `matching()` names it.
+     */
+    private const string HIT_COLUMNS = 'l.id, l.title, l.price_amount, l.price_currency, l.published_at, l.photos->0 AS cover';
 
     public function __construct(
         private Connection $connection,
@@ -169,7 +173,7 @@ final readonly class PostgresSearch implements SearchPort
 
         [$with, $body, $params, $types] = $this->matching($query, $match, $now);
 
-        /** @var list<array{id: string, title: string, price_amount: int, price_currency: string, published_at: string}> $rows */
+        /** @var list<array{id: string, title: string, price_amount: int, price_currency: string, published_at: string, cover: ?string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
             $with.'SELECT '.self::HIT_COLUMNS.' '.$body
             .' ORDER BY l.published_at DESC, l.id DESC LIMIT :limit OFFSET :offset',
@@ -192,7 +196,7 @@ final readonly class PostgresSearch implements SearchPort
         $now = $this->clock->now()->format('Y-m-d H:i:sP');
         [$with, $body, $params, $types] = $this->matching($query, null === $query->text() ? null : TextMatch::Exact, $now);
 
-        /** @var array{id: string, title: string, price_amount: int, price_currency: string, published_at: string}|false $row */
+        /** @var array{id: string, title: string, price_amount: int, price_currency: string, published_at: string, cover: ?string}|false $row */
         $row = $this->connection->fetchAssociative(
             $with.'SELECT '.self::HIT_COLUMNS.' '.$body.' AND l.id = :listing',
             $params + ['listing' => $listingId],
@@ -203,7 +207,7 @@ final readonly class PostgresSearch implements SearchPort
     }
 
     /**
-     * @param array{id: string, title: string, price_amount: int, price_currency: string, published_at: string} $row
+     * @param array{id: string, title: string, price_amount: int, price_currency: string, published_at: string, cover: ?string} $row
      */
     private static function toHit(array $row): ListingHit
     {
@@ -215,7 +219,24 @@ final readonly class PostgresSearch implements SearchPort
             Price::fromMinorUnits($row['price_amount'], $currency)->toDecimalString(),
             $currency->value,
             new \DateTimeImmutable($row['published_at'])->format(\DATE_ATOM),
+            null === $row['cover'] ? null : self::cover($row['cover']),
         );
+    }
+
+    /** One element of Listing's `photos` (`ListingPhotosType`). A malformed one is our fault: loud, never "no cover". */
+    private static function cover(string $stored): Cover
+    {
+        $photo = json_decode($stored, true, flags: \JSON_THROW_ON_ERROR);
+
+        if (!\is_array($photo)
+            || !\is_string($key = $photo['key'] ?? null)
+            || !\is_int($width = $photo['width'] ?? null)
+            || !\is_int($height = $photo['height'] ?? null)
+        ) {
+            throw new \UnexpectedValueException('A listing\'s first photo is malformed.');
+        }
+
+        return new Cover($key, $width, $height);
     }
 
     private function total(FacetedQuery $query, ?TextMatch $match, string $now): int

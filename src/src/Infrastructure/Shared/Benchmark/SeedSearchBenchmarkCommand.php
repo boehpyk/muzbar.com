@@ -15,7 +15,13 @@ use App\Application\Listing\Handler\DraftListingHandler;
 use App\Application\Listing\Handler\ReviseListingHandler;
 use App\Application\Listing\Handler\WithdrawListingHandler;
 use App\Domain\Catalog\Exception\CategorySlugAlreadyTaken;
+use App\Domain\Listing\Port\Categories;
+use App\Domain\Listing\Port\ListingRepository;
+use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\Location;
+use App\Domain\Listing\ValueObject\Photo;
+use App\Domain\Listing\ValueObject\Photos;
+use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Search\ValueObject\FacetedQuery;
 use App\Infrastructure\Catalog\Persistence\Doctrine\DbalAttributeSchema;
 use Doctrine\DBAL\Connection;
@@ -47,6 +53,10 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Locations (search-near, B10): ~80 % of every kind of listing is located around one of `CENTRES`,
  * drawn from `crc32b` of the seed and the row number — **never `mt_rand`**, so the stream every
  * earlier column draws from, and so B1–B9 for a seed, are what they were before locations existed.
+ *
+ * Photos (listing-photos D14): three listings in four have 1–5, keys and counts from hashes of the seed
+ * and the row, **never `mt_rand`** for the same reason. The rows are lawful but name no files: this
+ * measures the page, not nginx.
  * Not idempotent: a second run is refused by C-3 on the first root, reported as "not empty".
  *
  * @phpstan-type Attr array{id: string, type: string, required: bool, options: list<string>, labelOf: array<string, string>, cumulative: list<float>|null, min: int, max: int}
@@ -137,6 +147,8 @@ final class SeedSearchBenchmarkCommand extends Command
         private readonly DraftListingHandler $draftListing,
         private readonly ReviseListingHandler $reviseListing,
         private readonly WithdrawListingHandler $withdrawListing,
+        private readonly ListingRepository $listings,
+        private readonly Categories $categories,
     ) {
         parent::__construct();
     }
@@ -404,6 +416,8 @@ final class SeedSearchBenchmarkCommand extends Command
                     'location' => null === $area ? null : [\sprintf('%.2F', $area->latitude()), \sprintf('%.2F', $area->longitude())]];
             }
 
+            $this->addPhotos($id, $seller, $seed, $i);
+
             if (0 === ($i + 1) % self::CLEAR_EVERY) {
                 $this->entityManager->clear();
             }
@@ -570,6 +584,26 @@ final class SeedSearchBenchmarkCommand extends Command
             \sprintf('%.6F', $lat + ($offset & 0xFFFF) / 0xFFFF - 0.5),
             \sprintf('%.6F', $lng + ($offset >> 16) / 0xFFFF - 0.5),
         ];
+    }
+
+    /**
+     * Row `$i`'s photos, through the aggregate and its one-column write — not `AddListingPhotoHandler`,
+     * which would decode a picture per photo. From hashes, never `mt_rand` — see the class docblock.
+     */
+    private function addPhotos(string $listingId, string $seller, int $seed, int $i): void
+    {
+        $draw = (int) hexdec(hash('crc32b', "photos-{$seed}-{$i}"));
+        if (3 === $draw % 4) {
+            return;
+        }
+
+        $this->categories->holdSteady(function () use ($listingId, $seller, $seed, $i, $draw): void {
+            $listing = $this->listings->getLocked(ListingId::fromString($listingId));
+            for ($n = 0; $n <= intdiv($draw, 4) % Photos::MAX; ++$n) {
+                $listing->addPhoto(SellerId::fromString($seller), Photo::of(hash('xxh128', "photo-{$seed}-{$i}-{$n}"), 1600, 1200));
+            }
+            $this->listings->savePhotos($listing);
+        });
     }
 
     /** @param array<string, string> $pairs */

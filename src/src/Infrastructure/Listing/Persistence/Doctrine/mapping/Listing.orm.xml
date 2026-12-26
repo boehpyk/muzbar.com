@@ -77,6 +77,13 @@
         <field name="locationLatitude" column="location_latitude" type="float" nullable="true"/>
         <field name="locationLongitude" column="location_longitude" type="float" nullable="true"/>
 
+        <!-- L-39 (ADR-0047): the photos in order, the cover first; `[{"key","width","height"}]` through
+             `ListingPhotosType`. Written ONLY by `savePhotos()`: no other method replaces the object, so a
+             seller's flush never names the column. The default is declared because the migration keeps it. -->
+        <field name="photos" column="photos" type="listing_photos" nullable="false">
+            <options><option name="default">[]</option></options>
+        </field>
+
     </entity>
 
 </doctrine-mapping>

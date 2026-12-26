@@ -6,9 +6,11 @@ namespace App\Infrastructure\Listing\Http\Controller;
 
 use App\Application\Listing\Command\DeleteListing;
 use App\Application\Listing\Command\ReinstateListing;
+use App\Application\Listing\Command\RemoveListingPhotoAsModerator;
 use App\Application\Listing\Command\TakeDownListing;
 use App\Application\Listing\Handler\DeleteListingHandler;
 use App\Application\Listing\Handler\ReinstateListingHandler;
+use App\Application\Listing\Handler\RemoveListingPhotoAsModeratorHandler;
 use App\Application\Listing\Handler\TakeDownListingHandler;
 use App\Domain\Listing\Exception\InvalidSellerId;
 use App\Domain\Listing\Exception\ListingDeletionNotConfirmed;
@@ -28,7 +30,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The moderator's listings (ADR-0042): browse every listing, inspect one, take it down, reinstate it,
- * delete it for good.
+ * remove one photo, delete it for good.
  * `PlaceAdminController`'s shape — two locks, filters dropped never refused, CSRF before the lookup.
  * The listing write is a **claim** (D6): `false` from the handler means the status moved between the
  * load and the write, and nothing was written — the moderator is told, the seller's edit is intact.
@@ -99,6 +101,23 @@ final class ListingAdminController extends AbstractController
         } catch (ListingNotFound) {
             throw $this->createNotFoundException();
         }
+
+        return $this->redirectToRoute('admin_listing_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /** Every status (L-41); not recorded, nobody is told (ADR-0047 decision 5). A photo already gone is the same success. */
+    #[Route('/{id}/photos/{key}/remove', name: 'admin_listing_photo_remove', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function removePhoto(string $id, string $key, Request $request, RemoveListingPhotoAsModeratorHandler $removePhoto): Response
+    {
+        $this->assertToken('remove-listing-photo-'.$key, $request);
+
+        try {
+            $removePhoto(new RemoveListingPhotoAsModerator($id, $key));
+        } catch (ListingNotFound) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->addFlash('success', 'Photo removed.');
 
         return $this->redirectToRoute('admin_listing_show', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
