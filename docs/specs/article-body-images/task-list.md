@@ -1,0 +1,41 @@
+# Task List: article-body-images
+
+> One commit each on `feature/article-body-images`, reviewable in under five minutes, `make check` before each. The agent is in brackets.
+> `docs/specs/listing-photos/task-list.md` has an unrelated edit of the owner: do not commit it with this.
+
+- [x] T0 [owner]: answer Q1 and Q2 (plan). **Both at their default (owner, 2026-12-26).** **Then** [devops, owner reviews]: the dated amendments of ADR-0046 and ADR-0041 (plan D9).
+
+## Domain [domain-modeler]
+- [ ] T1: docblocks only: `ArticleText` (E-13 now allows our own body pictures) and `InvalidHeaderImage` (its sentences serve both kinds). No behaviour.
+
+## Application
+- [ ] None (plan D2).
+
+## Infrastructure [symfony-dev]
+- [ ] T2: `MediaStore::sizeOf()`.
+- [ ] T3: `BodyPictures`: directory, URL pattern, `keep()`, `markdown()`, `find()`; the refusal `match` shared with `ArticleImages`. The docblock states M-6 and why it is **not** a `MediaReferences`.
+- [ ] T4: `ArticleImageRenderer` replaces `ImageAsAltTextRenderer`; `ArticleMarkdown` takes `BodyPictures`; its docblock follows. **With it**, `ArticleMarkdownTest::setUp()` gets the new argument [qa], or the build is red.
+- [ ] T5: `ArticleBodyPictureFormType`, the route, `admin/picture.html.twig` (snippet or refusal).
+- [ ] T6: `_picture_form.html.twig` on the new and edit pages, `target="_blank"`. Complete without JavaScript from here. **With it**, `ArticleImageAdminTest.php:328` counts two file inputs [qa].
+- [ ] T7: `article_picture_controller.js`, the wrapper, the target on the text field, the status line. The docblock says why `execCommand`, why trying again is safe, and why the answer is a page.
+- [ ] T8 [devops]: the Dockerfile `ls` line and the `deploy.yml` pattern (AC-23).
+
+## Tests [qa]
+- [ ] T9: `ArticleMarkdownTest`: AC-1 to AC-5, the round trip AC-7. Expected outputs of the existing cases stay untouched.
+- [ ] T10: `MediaStoreTest` (`sizeOf()`: present, missing, not an image) and the sweep (AC-20).
+- [ ] T11: `ArticleBodyPictureTest`: AC-6, AC-8 to AC-11, AC-21, AC-22, and the markup the script reads.
+- [ ] T12: `ArticlePictureScanTest`: AC-19, AC-23.
+- [ ] T13: mutations (a) to (j), one at a time, each result written here; the suite twice, never two at once; once with `-d zend.assertions=-1` (AC-24).
+
+## Close
+- [ ] T14 [owner + devops]: hand checks on dev, AC-12 to AC-18: Chrome and Firefox, a phone, a screen reader, JavaScript off. Write each result here.
+- [ ] T15: docs.
+      `.claude/rules/editorial.md`: the "images as alt text" rule becomes E-13's new form; the server writes the snippet; the markup the script reads; changing the URL shape or directory turns every existing body picture into text.
+      `.claude/rules/media.md`: M-6; `article-body` is unclaimed on purpose, **never claim it with a search of the raw text**; `ArticleImages` does not cover it.
+      `.claude/rules/frontend.md`: the controller reads the answer page; `execCommand` is deliberate.
+      `docs/infrastructure.md` §*Media (runbook)*: deleting one body picture by hand (text first, then its two files; browsers may keep a copy), no sweep, the count check in the rehearsal.
+      `docs/roadmap.md`: tick 5i, and the exception in the shared decisions. `CLAUDE.md`: status "Images are in progress (5h left)", or "Images are complete" if 5h ships first; it is under 30k characters.
+      `docs/history.md`: the slice's story, at the end. `FORboehpyk.md`: the clean-up that must not exist; a string that looks different and is the same (`&#97;`); asking the file for its size instead of remembering it.
+      `docs/infrastructure.md`: record the disk figures at this deploy.
+- [ ] T16: `/verify` → reviewer PASS, every AC checked.
+- [ ] T17 [owner]: deploy (no migration, no order to keep); add a picture to a real draft, look at its preview, publish or delete the draft.

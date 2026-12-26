@@ -161,3 +161,12 @@ Budgets become: article page one statement without subjects, at most four with; 
 `Article` gains one optional `HeaderImage` with required alt text (E-14…E-16), set and removed by their own
 commands in any status; it never changes status, slug or `published_at`. Pictures **in the text** are still
 rendered as their alt text. Statement budgets are unchanged: the image is a column of the row already read.
+
+### Amendment, 2026-12-26 — our own pictures render in the text ([spec](../specs/article-body-images/feature-spec.md); ADR-0046, amendment of the same day)
+
+1. **Decision 6, and the amendment above: one kind of image now renders.** The only `<img>` a text can produce (E-13)
+   is a body picture of ours: a parsed URL of exactly `/media/article-body/{32 hex}-large.webp` whose file exists.
+   `src`, `width` and `height` are written by us, never copied from the text. Every other image is still its alt text,
+   and `article_markdown` is still the only `is_safe` filter.
+2. **Decision 9 ("JS-free"): the new and edit pages have one enhancement**, which inserts the snippet at the cursor.
+   Without JavaScript the upload's answer opens in a new tab with the snippet to copy.
