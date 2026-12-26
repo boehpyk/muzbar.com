@@ -322,7 +322,7 @@ final class BrowsePageTest extends WebTestCase
         }
         $hits = array_values(array_filter($sql, static fn (string $q): bool => str_contains($q, 'ORDER BY l.published_at')));
         self::assertCount(1, $hits, 'The recorder did not see the hits statement.');
-        self::assertMatchesRegularExpression('/^\s*(?:WITH .*\)\s+)?SELECT l\.id, l\.title, l\.price_amount, l\.price_currency, l\.published_at FROM listing_listing l\b/s', $hits[0]);
+        self::assertMatchesRegularExpression('/^\s*(?:WITH .*\)\s+)?SELECT l\.id, l\.title, l\.price_amount, l\.price_currency, l\.published_at, l\.photos->0 AS cover FROM listing_listing l\b/s', $hits[0]);
     }
 
     public function testThePageContainsNothingFromTheSellersAccount(): void

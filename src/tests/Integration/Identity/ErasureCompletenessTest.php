@@ -14,6 +14,7 @@ use App\Domain\Identity\Port\UserRepository;
 use App\Domain\Identity\ValueObject\Email;
 use App\Domain\Identity\ValueObject\UserId;
 use App\Domain\Listing\Port\Categories;
+use App\Domain\Listing\Port\PhotoFiles;
 use App\Infrastructure\Identity\Persistence\Dbal\DbalQueuedMail;
 use App\Infrastructure\Listing\Integration\ListingPersonalData;
 use App\Tests\Factory\AttributeFactory;
@@ -217,13 +218,14 @@ final class ErasureCompletenessTest extends KernelTestCase
         };
         $before = $this->annsListingRows();
         self::assertNotContains(0, $before);
+        $files = $this->createStub(PhotoFiles::class);
         $skipping = $this->createStub(Categories::class); // `holdSteady()` runs nothing
 
-        (new ListingPersonalData($this->db, $skipping, $queue))->eraseAllOf($this->ann->id());
+        (new ListingPersonalData($this->db, $skipping, $queue, $files))->eraseAllOf($this->ann->id());
         self::assertSame($before, $this->annsListingRows(), 'Something is deleted outside the closure.');
         self::assertSame([], $categories->calls());
 
-        (new ListingPersonalData($this->db, $categories, $queue))->eraseAllOf($this->ann->id());
+        (new ListingPersonalData($this->db, $categories, $queue, $files))->eraseAllOf($this->ann->id());
         self::assertSame([['discardMentioning', true]], $categories->calls());
         self::assertSame(1, $categories->entries());
         self::assertSame([0, 0, 0, 0], $this->annsListingRows());

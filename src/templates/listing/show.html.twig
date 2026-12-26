@@ -2,6 +2,26 @@
 
 {% block title %}{{ listing.title }}{% endblock %}
 
+{% block head %}
+    {% set cover = listing.photos.cover %}
+    {% if cover is not null %}
+        <meta property="og:image" content="{{ absolute_url(listing_photo(cover.key, 'large')) }}">
+        <meta property="og:image:width" content="{{ cover.width }}">
+        <meta property="og:image:height" content="{{ cover.height }}">
+        <meta property="og:image:alt" content="{{ listing.title }}">
+    {% endif %}
+{% endblock %}
+
+{# Right after publishing a listing without photos, the seller's session holds its id (listing-photos
+   D10): this page never learns who the seller is. `base.html.twig` leaves that flash type alone. #}
+{% block flashes %}
+    {% set add_photos_to = app.flashes('add-photos') %}
+    {{ parent() }}
+    {% if listing.id in add_photos_to %}
+        <p class="flash flash-success listing-add-photos"><a href="{{ path('app_sell_draft_edit', {id: listing.id}) }}">Add photos</a></p>
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     {# No seller identity reaches this template, on purpose (PRD §6, Constitution §8): `findPublished()`
        never selects `seller_id`. The only seller data here are the contact handles the seller chose
@@ -9,6 +29,21 @@
        ever sees it (L-19, ADR-0029). Unstyled semantic markup with stable class names (Q7). #}
     <article class="listing">
         <h1>{{ listing.title }}</h1>
+        {# The alt text says what is known, not what a photo shows (listing-photos D9). Width and height
+           are the large file's: a thumbnail has the same ratio, which is all the browser needs. #}
+        {% set photos = listing.photos.toList %}
+        {% if photos is not empty %}
+            <div class="listing-gallery">
+                <img class="listing-cover" src="{{ listing_photo(photos[0].key, 'large') }}" alt="Photo 1 of {{ photos|length }}: {{ listing.title }}" width="{{ photos[0].width }}" height="{{ photos[0].height }}">
+                {% if photos|length > 1 %}
+                    <ul class="listing-thumbs">
+                        {% for photo in photos[1:] %}
+                            <li><a href="{{ listing_photo(photo.key, 'large') }}"><img src="{{ listing_photo(photo.key, 'thumb') }}" alt="Photo {{ loop.index + 1 }} of {{ photos|length }}: {{ listing.title }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></a></li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endif %}
         <p class="listing-price">{{ listing.price }} {{ listing.currency }}</p>
         {% if path is not null %}
             <p class="listing-category">{{ path }}</p>

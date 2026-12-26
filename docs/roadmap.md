@@ -702,8 +702,8 @@ Shared decisions, to be recorded in a new ADR (with a Constitution amendment) by
 storage can replace it behind the same port. Uploads are processed in the request with GD: JPEG, PNG or
 WebP, ≤ 10 MB and ≤ 25 megapixels, dimensions checked before decoding. Output is two WebP files (large
 1600 px, thumbnail 400 px), rotation fixed, EXIF/GPS dropped, **the original not kept**. Each aggregate
-holds its own image data and each context states its own port; one adapter in `Infrastructure/Media`
-serves all. Deleting an image, its owner or the account deletes the files, and a daily job removes files
+holds its own image data and each context states its own port; one engine in `Infrastructure/Media`
+serves them all, through one adapter per context. Deleting an image, its owner or the account deletes the files, and a daily job removes files
 nothing refers to after 7 days. Photos of a withdrawn listing or place stay reachable by their
 unguessable URL; admin removal deletes the file. **Out:** room photos, cropping, images in emails,
 photos from the old site.
@@ -713,14 +713,14 @@ photos from the old site.
       so storage and deploy are proven with trusted files. Adds `gd` and `exif`, raises PHP's 2 MB file /
       8 MB request limits, reports disk use in `/health/ready`, and adds a media backup and restore step
       to the runbook (`make db.dump` does not cover files).
-- [ ] 5d. `listing-photos` — up to **5** per listing, the first is the cover: add one at a time, remove,
+- [x] 5d. `listing-photos` — up to **5** per listing, the first is the cover: add one at a time, remove,
       "make cover". Upload is on the edit page, separate from the main form (the Live Component still
       writes nothing). Gallery with thumbnails on the public page, cover on "Your listings". A photo is
       **not required to publish**; an "Add photos" prompt follows publishing. Writes lock the listing
       row, so parallel uploads can neither pass 5 nor lose a photo. A per-user upload limit; an admin can
       remove a photo.
-- [ ] 5e. `search-thumbnails` — covers on `/browse` cards, a placeholder when there is none. Its own
-      slice because it changes the search query: **re-run the benchmark on the box**.
+- [x] 5e. `search-thumbnails` — **built together with 5d** (owner, 2026-12-26). Covers on `/browse` cards, a placeholder when there is none. Its own
+      slice because it changes the search query: **re-run the benchmark on the box** (before the deploy).
 - [ ] 5f. `place-photos` — up to **10** per shop, studio or rehearsal space, reusing 5d's gallery and
       controls; cover in the `/places` list. The place's `version` guards parallel uploads. Admin removal.
 - [ ] 5g. `multi-file-upload` — choose several photos at once, for listings and places. A Stimulus

@@ -10,6 +10,8 @@ use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\ListingRepository;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
+use App\Infrastructure\Listing\Persistence\Doctrine\Type\ListingPhotosType;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +41,18 @@ final readonly class DoctrineListingRepository implements ListingRepository
     }
 
     /**
+     * Both halves are needed (ADR-0047 decision 2). A locking `find()` refreshes a listing that is
+     * already loaded, where a plain one returns the old copy; but if its row was **deleted**, even the
+     * locking one returns the old copy instead of null. So `lockRow()` asks the database first.
+     */
+    public function getLocked(ListingId $id): Listing
+    {
+        $this->lockRow($id);
+
+        return $this->entityManager->find(Listing::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw ListingNotFound::withId($id);
+    }
+
+    /**
      * Flushes the listing, then rewrites its values (ADR-0020 decision 2).
      *
      * **This is the ONLY writer of `listing_attribute_value`.** The table is not mapped, so an
@@ -52,6 +66,20 @@ final readonly class DoctrineListingRepository implements ListingRepository
         $this->entityManager->flush();
 
         $this->writeValues($listing);
+    }
+
+    /**
+     * One column, never a flush, then detach — the `saveRenewalReminder()` shape without its claim: the
+     * caller holds the row lock from `getLocked()`, so no other request can have changed the list.
+     */
+    public function savePhotos(Listing $listing): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE listing_listing SET photos = :photos WHERE id = :id',
+            ['photos' => $listing->photos(), 'id' => $listing->id()->toString()],
+            ['photos' => ListingPhotosType::NAME],
+        );
+        $this->entityManager->detach($listing);
     }
 
     /**
@@ -155,7 +183,7 @@ final readonly class DoctrineListingRepository implements ListingRepository
     public function remove(Listing $listing): void
     {
         $id = $listing->id()->toString();
-        $this->lockRow($listing);
+        $this->lockRow($listing->id());
 
         $this->queuedMail->discardMentioning($id);
         $connection = $this->entityManager->getConnection();
@@ -167,13 +195,13 @@ final readonly class DoctrineListingRepository implements ListingRepository
     }
 
     /** @throws ListingNotFound the row is gone */
-    private function lockRow(Listing $listing): void
+    private function lockRow(ListingId $id): void
     {
         if (false === $this->entityManager->getConnection()->fetchOne(
             'SELECT 1 FROM listing_listing WHERE id = :id FOR UPDATE',
-            ['id' => $listing->id()->toString()],
+            ['id' => $id->toString()],
         )) {
-            throw ListingNotFound::withId($listing->id());
+            throw ListingNotFound::withId($id);
         }
     }
 
@@ -197,7 +225,7 @@ final readonly class DoctrineListingRepository implements ListingRepository
         //
         // It also refuses a listing deleted since it was loaded. The flush says nothing then (an UPDATE of
         // no row), and values inserted for a missing listing would count as "in use" for good (C-25, C-26).
-        $this->lockRow($listing);
+        $this->lockRow($listing->id());
 
         $connection->executeStatement(
             'DELETE FROM listing_attribute_value WHERE listing_id = :id',

@@ -587,6 +587,14 @@ All 13 mutations bit; 25 MP uploads pass through FPM on the production image.
 [ADR-0046](./adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md)
 + ADR-0032/0041/0044 amendments, Constitution §3. **Migrate before or with the code** (`Version20261225220657`).
 
+`listing-photos` with `search-thumbnails` (2026-12-26) — Phase 3 items 5d and 5e: up to **5 photos** on a listing (add, remove,
+make cover, in every status), the gallery and `og:image` on the public page, covers on "Your listings" and on `/browse`
+(`l.photos->0`, no new statement; S-23), and admin removal. `Photos` is a value in one `jsonb` column (L-39…L-42). An upload is
+decoded first, then the row is **locked, re-read and written in one column**, so parallel uploads can neither pass 5 nor lose a
+photo. 100 uploads per member per 24 h. **Erasure deletes files before rows**, the one exception to M-4.
+[ADR-0047](./adr/0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md)
++ ADR-0019/0042/0044/0046 amendments. **Migrate before or with the code** (`Version20261226160000`).
+
 One Phase 0 item still carries over — the Claude Code hooks from
 [docs/tooling.md](./tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

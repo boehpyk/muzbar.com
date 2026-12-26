@@ -91,6 +91,18 @@ final class AlertMailTest extends WebTestCase
         self::assertFalse($mail->getHeaders()->has('Reply-To'));
     }
 
+    /** listing-photos AC-29: a listing with a cover is mailed without a picture. */
+    public function testAListingsPhotoIsNotInTheMail(): void
+    {
+        $key = str_repeat('a', 32);
+        $this->db->executeStatement('UPDATE listing_listing SET photos = ? WHERE id = ?', ['[{"key": "'.$key.'", "width": 10, "height": 10}]', $this->listing]);
+
+        $everything = $this->everythingIn($this->mail());
+
+        self::assertStringNotContainsString($key, $everything);
+        self::assertStringNotContainsStringIgnoringCase('<img', $everything);
+    }
+
     public function testTheSubjectNamesTheListingTitle(): void
     {
         self::assertSame('New on muzbar: “'.self::TITLE.'”', $this->mail()->getSubject());

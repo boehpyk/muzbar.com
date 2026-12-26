@@ -12,7 +12,9 @@ use App\Domain\Listing\Exception\ListingIncomplete;
 use App\Domain\Listing\Exception\ListingNotPublished;
 use App\Domain\Listing\Exception\ListingTakenDown;
 use App\Domain\Listing\Exception\NotTheSeller;
+use App\Domain\Listing\Exception\PhotoNotFound;
 use App\Domain\Listing\Exception\PublishedListingCannotBeRefiled;
+use App\Domain\Listing\Exception\TooManyPhotos;
 use App\Domain\Listing\Exception\UnknownCategory;
 use App\Domain\Listing\ValueObject\AttributeInput;
 use App\Domain\Listing\ValueObject\AttributeSchema;
@@ -26,6 +28,8 @@ use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
 use App\Domain\Listing\ValueObject\ListingTitle;
 use App\Domain\Listing\ValueObject\Location;
+use App\Domain\Listing\ValueObject\Photo;
+use App\Domain\Listing\ValueObject\Photos;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Event\RecordsEvents;
@@ -99,6 +103,16 @@ use App\Domain\Shared\Event\RecordsEvents;
  * rule reads it — `publish()`, `renew()`, `withdraw()`, `enquire()`, `remindToRenew()` neither require
  * nor change it, and `ListingPublished` does not carry it.
  *
+ * THE PHOTOS CONTRACT (L-39…L-42, ADR-0047). An ordered list of at most `Photos::MAX`, the first being
+ * the cover (L-39, kept by `Photos`). The seller adds, removes and re-covers in **every** status, taken
+ * down included, and nothing else moves: no status, date, mark or value, no publish gate (L-13) and no
+ * event (L-40). A moderator may only remove one (L-41): `removePhotoAsModerator()` takes no `SellerId`,
+ * like `takeDown()`, but works on a draft too, because a draft's files are public to anyone with the URL.
+ * The limit is true only on a listing from `ListingRepository::getLocked()`, and the result is persisted
+ * by `savePhotos()`, **never `save()`** (L-42: a row never names discarded files). No other method may
+ * assign `$photos`, and the list is replaced, never mutated: that is why an ordinary save of an older
+ * copy never writes the column.
+ *
  * Events: `publish()` records `ListingPublished` (not on a no-op); nothing else records. The handler
  * releases them inside `Categories::holdSteady()` and dispatches after it returns — after commit,
  * not merely after `save()` (ADR-0008 amendment, plan D5).
@@ -147,6 +161,7 @@ final class Listing
         private ?\DateTimeImmutable $publishedAt,
         private ?\DateTimeImmutable $expiresAt,
         private ?\DateTimeImmutable $renewalRemindedFor,
+        private Photos $photos,
     ) {
     }
 
@@ -177,7 +192,7 @@ final class Listing
     ): self {
         self::assertFileableUnder($categoryId, $categoryStatus);
 
-        $listing = new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null, null);
+        $listing = new self($id, $sellerId, $categoryId, $title, $description, $price, ListingStatus::Draft, $schema->read($input), null, null, null, Photos::none());
         $listing->assignLocation($location);
 
         return $listing;
@@ -391,6 +406,64 @@ final class Listing
     }
 
     /**
+     * Adds a photo in the last place; the first one added is the cover (L-39, L-40).
+     *
+     * @throws NotTheSeller
+     * @throws TooManyPhotos
+     */
+    public function addPhoto(SellerId $by, Photo $photo): void
+    {
+        if (!$this->isSoldBy($by)) {
+            throw NotTheSeller::of($this->id);
+        }
+
+        $this->photos = $this->photos->with($photo);
+    }
+
+    /**
+     * Removes a photo; the next one becomes the cover if it was the first (L-40).
+     *
+     * @return Photo|null the removed photo, whose files the caller discards after the commit; null when
+     *                    there is none with that key (a double-submit), and nothing changes
+     *
+     * @throws NotTheSeller
+     */
+    public function removePhoto(SellerId $by, string $key): ?Photo
+    {
+        if (!$this->isSoldBy($by)) {
+            throw NotTheSeller::of($this->id);
+        }
+
+        return $this->withoutPhoto($key);
+    }
+
+    /**
+     * Moves a photo to the first place; the others keep their order (L-39, L-40).
+     *
+     * @throws NotTheSeller
+     * @throws PhotoNotFound
+     */
+    public function makeCover(SellerId $by, string $key): void
+    {
+        if (!$this->isSoldBy($by)) {
+            throw NotTheSeller::of($this->id);
+        }
+
+        $this->photos = $this->photos->withCover($key);
+    }
+
+    /**
+     * A moderator removes a photo (L-41), in every status. No seller check (ADR-0042 D1). It makes nothing
+     * public: the next cover was already on the page.
+     *
+     * @return Photo|null as `removePhoto()`
+     */
+    public function removePhotoAsModerator(string $key): ?Photo
+    {
+        return $this->withoutPhoto($key);
+    }
+
+    /**
      * Keeps a published listing — live or expired — live for another `LIFETIME_DAYS` from `$now`
      * (L-31). It makes an expired listing public again, so it runs publish's gate on the listing's
      * own category, read inside `holdSteady()`. Every check happens before the assignment. Never a
@@ -541,6 +614,11 @@ final class Listing
         return Location::fromStored($this->locationLatitude, $this->locationLongitude);
     }
 
+    public function photos(): Photos
+    {
+        return $this->photos;
+    }
+
     /** The moment the listing last became public; null exactly when it never was (L-16). */
     public function publishedAt(): ?\DateTimeImmutable
     {
@@ -590,6 +668,17 @@ final class Listing
         self::assertFileableUnder($this->categoryId, $categoryStatus);
         $schema->read(self::asInput($this->attributeValues->onlyFor($schema)));
         self::assertComplete($schema, $this->attributeValues);
+    }
+
+    private function withoutPhoto(string $key): ?Photo
+    {
+        $photo = $this->photos->find($key);
+
+        if (null !== $photo) {
+            $this->photos = $this->photos->without($key);
+        }
+
+        return $photo;
     }
 
     /** L-35: the pair is written together, so it is both null or both set. */

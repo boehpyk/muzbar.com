@@ -503,7 +503,7 @@ final class SellWizardTest extends WebTestCase
         $page = $this->postEdit($draft, $this->fields($this->id($this->electric), $this->id($this->bass), $this->bassRequired()), 'save');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form')->first()->text());
+        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form[name="listing_form"]')->text());
         $this->assertNothingWritten($listings, $values);
         self::assertCount(3, $this->storedAttributes($draft->id()->toString()), 'Brand, condition and serial survive.');
         self::assertSame([], $this->listingEvents());
@@ -520,7 +520,7 @@ final class SellWizardTest extends WebTestCase
         $page = $this->postEdit($published, $this->fields($this->id($this->electric), $this->id($this->bass), $this->bassRequired(), ['title' => 'Never saved']), 'save');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form')->first()->text());
+        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form[name="listing_form"]')->text());
         $this->assertNothingWritten($listings, $values);
         $after = $this->onlyListing();
         self::assertSame('published', $after['status']);
@@ -540,7 +540,7 @@ final class SellWizardTest extends WebTestCase
         $page = $this->postEdit($draft, $this->fields($this->id($other), $this->id($this->bass), $this->bassRequired()), 'publish');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form')->first()->text());
+        self::assertStringContainsString(self::ANOTHER_CATEGORY, $page->filter('form[name="listing_form"]')->text());
         $this->assertNothingWritten($listings, $values);
         self::assertSame([], $this->listingEvents());
     }

@@ -292,8 +292,9 @@ Built by `identity-erasure` ([ADR-0044](./adr/0044-erasure-identity-orchestrates
 
 1. `/admin/users`, find the account, open it, type its email under **Delete account**. It is immediate,
    complete and cannot be undone. An admin account is refused: revoke `ROLE_ADMIN` on the console first.
-2. If it answers 500, press it again: every step is idempotent and the account row goes last.
-3. **Not reached — tell the requester if they ask:** database dumps until you delete them, Sentry and
+2. If it answers 500, press it again: every step is idempotent and the account row goes last. Photo files are deleted
+   before their listings, so after a failure some listings may show missing pictures until the second press.
+3. **Not reached — tell the requester if they ask:** database dumps and media archives until you delete them, Sentry and
    container logs until they age out, and mail already delivered. **After restoring an old dump, erase
    again** everyone erased since it was taken (no register is kept, so check the mailbox where the
    requests arrived).
@@ -795,6 +796,10 @@ over a partial btree), re-measured — never an expression index.
 ```bash
 grep -B4 -A16 'location_latitude' bench/out/plans.log | grep -E '"Node Type"|"Actual Rows"|"Rows Removed by Filter"'  # B10's scan
 ```
+
+**Photos (`listing-photos`, ADR-0047 decision 6).** Three listings in four get 1–5 photo rows (hashes of the seed and row, never
+`mt_rand`, so B1–B10's URLs and matches are unchanged; no files). **Watch item: B1**, which scans the whole, now wider,
+`listing_listing`. If a scenario fails, read its plan first; the likely fix is to fetch the 24 covers after the `LIMIT`.
 
 **Seeding fills `muzbar_bench.messenger_messages`** — `ListingPublished`'s listener (ADR-0034) enqueues
 one `MatchSearchAlerts` per publish, ~20 000 rows, never consumed, dropped with the database. The bench
@@ -1420,10 +1425,10 @@ docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:schema:valid
 # 5b. Every picture the restored database names has both files in the archive. Expect "PASSED".
 #     A failed psql or tar, or no picture at all, is "FAILED": then nothing was proven.
 #     Nothing is unpacked over production.
-docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT header_image->>'key' FROM editorial_article WHERE header_image IS NOT NULL\"" > /tmp/media_keys.txt; keys_exit=$?
-expected=$(docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT count(*) FROM editorial_article WHERE header_image IS NOT NULL\"")
+docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT 'articles/' || (header_image->>'key') FROM editorial_article WHERE header_image IS NOT NULL UNION ALL SELECT 'listings/' || (p->>'key') FROM listing_listing, jsonb_array_elements(photos) p\"" > /tmp/media_keys.txt; keys_exit=$?
+expected=$(docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT (SELECT count(*) FROM editorial_article WHERE header_image IS NOT NULL) + (SELECT coalesce(sum(jsonb_array_length(photos)), 0) FROM listing_listing)\"")
 tar -tf "$MEDIA" > /tmp/media_files.txt; tar_exit=$?
-missing=0; while read -r k; do for s in large thumb; do grep -qxF "./articles/$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt
+missing=0; while read -r k; do for s in large thumb; do grep -qxF "./$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt
 keys=$(wc -l < /tmp/media_keys.txt); echo "psql exit $keys_exit, tar exit $tar_exit, keys $keys of ${expected:-unknown}, missing $missing"
 if [ "$keys_exit" = 0 ] && [ "$tar_exit" = 0 ] && [ "$missing" = 0 ] && [ "$keys" -gt 0 ] && [ "$keys" = "$expected" ]; then echo PASSED; else echo FAILED; fi
 
@@ -1532,6 +1537,29 @@ make console cmd="muzbar:media:sweep --dry-run"    # report only
 Pictures share the disk with PostgreSQL; a full disk stops both. `/health/ready` reports
 `"disk":{"low":…,"used_percent":…}` (`low` from 90 %, or when it cannot be read) and the status code
 never depends on it, so add a keyword monitor on `"disk":{"low":true`.
+
+**2026-12-26: 85 % used**, before listing photos. Estimate (not measured): ~0.4 MB per photo, so ~2 MB per full listing, and
+every media archive kept on the box doubles it. Record both numbers at each deploy that touches pictures:
+
+```bash
+df -h /; docker compose exec -T app du -sh /srv/media; ls -lh backups/
+```
+
+### Slow uploads and Traefik (owner, once)
+
+A 10 MB photo at 1 Mbit/s takes about 80 s. Traefik may stop reading a request earlier (recent versions default to 60 s; check
+the version on the box). The test needs no account: without a session the application answers a redirect to `/login`, which
+proves the whole body went through the proxy. Use any 10 MB file:
+
+```bash
+head -c 10000000 /dev/urandom > /tmp/slow.bin
+curl -s -o /dev/null -w '%{http_code} after %{time_total}s\n' --limit-rate 125k \
+  -F 'listing_photo_form[file]=@/tmp/slow.bin' https://muzbar.com/sell/drafts/00000000-0000-7000-8000-000000000000/photos
+```
+
+`302` after about 80 s is a pass. An error at about 60 s means Traefik cut it: set
+`entryPoints.websecure.transport.respondingTimeouts.readTimeout` to `180s` in its static configuration and restart it. It is
+shared with samolit.com, so that site restarts its proxy too.
 
 ## Monitoring & observability
 

@@ -786,7 +786,7 @@ final class SellTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertCount(0, $page->filter('fieldset.listing-form-details'));
-        self::assertStringNotContainsString('Details', $page->filter('form')->text());
+        self::assertStringNotContainsString('Details', $page->filter('form[name="listing_form"]')->text());
     }
 
     // ---------------------------------------------------------------- AC-19 (the Phase 1 gate, previewed)

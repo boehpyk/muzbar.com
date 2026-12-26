@@ -439,3 +439,11 @@ no Domain or Application class crosses, so there is no port.
 
 The article page (`ListingsForArticle`) reads Catalog's and Listing's read models, and the public listing page reads
 Editorial's `DbalGear`: the same kind of crossing (S3).
+
+### Amendment, 2026-12-26 — a listing may be read under a row lock ([ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md))
+
+Decision 5's shared lock keeps the catalog steady; it does not make two writers of one listing wait for each other.
+`ListingRepository::getLocked()` does: it locks the row, then reads it fresh, inside `holdSteady()` (tree lock, then
+row, always). Photo writes and `DeleteListing` load with it. `savePhotos()` then writes that one column without a
+compare-and-set, because the list written is the list read. The 2026-12-21 rule stands for every write that loads
+**without** the lock.

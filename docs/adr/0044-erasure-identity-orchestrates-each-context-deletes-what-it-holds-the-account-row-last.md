@@ -75,3 +75,12 @@ orphans under *Consequences* are unchanged.
 `ErasureCompletenessTest` sees tables, not files. Article pictures belong to no person, so nothing changes yet;
 the first context that stores a member's picture must delete its files in its own `PersonalDataHolder`, and must
 add its own test, because the completeness test will not ask for it.
+
+### Amendment, 2026-12-26 — Listing's holder deletes files, before the rows ([ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md))
+
+The case foreseen on 2026-12-25 has arrived. `ListingPersonalData` locks the person's listings, deletes their photos'
+files, and then the rows: decision 3 applied to a second store. ADR-0046 decision 7 says the opposite for every other
+write; here the row is the only way to find the files, and a crash must leave something a second run can finish.
+A file that cannot be deleted is logged and left to the sweep. This has its own test, because
+`ErasureCompletenessTest` cannot see files. **Not reached:** media archives, as with database dumps. After restoring
+one, erase again; the sweep then takes the files.

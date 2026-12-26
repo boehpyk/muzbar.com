@@ -19,6 +19,9 @@ paths:
   or the next save would be refused for an attribute the seller cannot see — the dormant ones survive
   anyway, because `revise()` carries them over itself (L-17).
 
+- **The photo routes answer every refusal with a 303 and a flash, never a 422** (ADR-0047). The listing form has no `action`
+  on purpose, so the edit page rendered under `/photos` would make the next "Save changes" post the listing there.
+
 **The listing wizard** ([ADR-0027](../../docs/adr/0027-symfony-ux-under-assetmapper-live-component-renders-controller-writes.md)):
 
 - **The live endpoint writes nothing.** `ListingForm` has no `#[LiveAction]` and injects no handler,

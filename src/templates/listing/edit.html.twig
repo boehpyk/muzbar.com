@@ -13,6 +13,42 @@
         {% endif %}
     </p>
 
+    {# Above the listing form, so the flash at the top of the page is next to it. Its own forms and
+       routes, each answering with a redirect (listing-photos D8). #}
+    {% set photos = draft.photos.toList %}
+    <section class="listing-photos" aria-labelledby="listing-photos-heading">
+        <h2 id="listing-photos-heading">Photos</h2>
+        <p>Up to {{ constant('App\\Domain\\Listing\\ValueObject\\Photos::MAX') }} photos; the first is the cover. If you have changed the listing below, save it first: these buttons reload the page.</p>
+
+        {% if photos is not empty %}
+            <ol class="listing-photo-list">
+                {% for photo in photos %}
+                    <li class="listing-photo">
+                        <img src="{{ listing_photo(photo.key, 'thumb') }}" alt="Photo {{ loop.index }} of {{ loop.length }}: {{ draft.title }}" width="{{ photo.width }}" height="{{ photo.height }}">
+                        {% if loop.first %}
+                            <p class="listing-photo-cover">Cover</p>
+                        {% else %}
+                            <form method="post" action="{{ path('app_sell_photo_cover', {id: draft.id, key: photo.key}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cover-listing-photo-' ~ photo.key) }}">
+                                <button type="submit">Make photo {{ loop.index }} the cover</button>
+                            </form>
+                        {% endif %}
+                        <form method="post" action="{{ path('app_sell_photo_remove', {id: draft.id, key: photo.key}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('remove-listing-photo-' ~ photo.key) }}">
+                            <button type="submit">Remove photo {{ loop.index }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+
+        {% if draft.photos.isFull %}
+            <p>{{ constant('App\\Domain\\Listing\\Exception\\TooManyPhotos::MESSAGE') }}</p>
+        {% else %}
+            {{ form(photoForm) }}
+        {% endif %}
+    </section>
+
     {% if draft.status == 'published' %}
         {% set buttons = [{label: 'Save changes', action: 'save'}] %}
     {% elseif draft.status == 'taken_down' %}

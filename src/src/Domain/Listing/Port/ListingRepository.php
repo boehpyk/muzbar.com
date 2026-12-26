@@ -24,12 +24,33 @@ interface ListingRepository
     public function get(ListingId $id): Listing;
 
     /**
+     * Locks the listing's row until the transaction ends, **then** reads it, so what the caller decides
+     * on stays true until it commits; a second caller waits (ADR-0047 decision 2). Call it inside
+     * `Categories::holdSteady()`: that is the transaction.
+     *
+     * A listing already loaded in this request is refreshed, never returned as the old copy: a lock
+     * protects only what is read after it.
+     *
+     * @throws ListingNotFound also when it was loaded earlier and has been deleted since
+     */
+    public function getLocked(ListingId $id): Listing;
+
+    /**
      * Persists the aggregate, new or changed. Never for a renewal reminder — see `saveRenewalReminder()` —
-     * and never for a moderator's act — see `saveModeration()`.
+     * never for a moderator's act — see `saveModeration()` — and never for photos — see `savePhotos()`.
      *
      * @throws ListingNotFound deleted since it was loaded
      */
     public function save(Listing $listing): void;
+
+    /**
+     * Persists **only** the photos of a listing obtained from `getLocked()` in the same transaction.
+     * Writes nothing else and leaves no pending change behind for a later flush.
+     *
+     * No compare-and-set like `saveModeration()`: the row lock already makes the list written the list
+     * read (L-42). Not `save()`, which would rewrite every attribute value for nothing.
+     */
+    public function savePhotos(Listing $listing): void;
 
     /**
      * The listings due for a renewal reminder at `$now` (L-32, plan D9): published, live at `$now`
@@ -78,7 +99,7 @@ interface ListingRepository
      *
      * ponytail: the opposite race stays open — a seller's `withdraw()`/`publish()` loaded before the
      * take-down and flushed after it writes its own status over `taken_down` (Listing has no `version`).
-     * Window = one request; the fix is a `version` column (ADR-0036 d.10's shape) when it matters.
+     * Window = one request; the cheap fix is `getLocked()` in the seller's handlers (ADR-0047), when it matters.
      */
     public function saveModeration(Listing $listing, ListingStatus $from): bool;
 

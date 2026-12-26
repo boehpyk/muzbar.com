@@ -50,7 +50,7 @@
 - [x] T26: `make media.dump`; docs/infrastructure.md: backup order, restore, rehearsal step, disk monitor, the sweep.
 
 ## Close
-- [ ] T27 [owner + devops]: hand checks: the four 25 MP files through FPM on the production image (AC-8), a phone
+- [x] T27 [owner + devops]: hand checks: the four 25 MP files through FPM on the production image (AC-8), a phone
       photo, layout shift, JS off.
 - [x] T28: docs: new `.claude/rules/media.md` (with `paths:`) and its row in CLAUDE.md, plus the sweep command there;
       `editorial.md`, `infrastructure.md`, `erasure.md` (files) and `testing.md` (files survive DAMA);

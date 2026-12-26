@@ -33,6 +33,7 @@ use App\Infrastructure\Listing\Form\LeafCategoryChoices;
 use App\Infrastructure\Listing\Form\ListingFormBuilder;
 use App\Infrastructure\Listing\Form\ListingFormData;
 use App\Infrastructure\Listing\Form\ListingFormType;
+use App\Infrastructure\Listing\Form\ListingPhotoFormType;
 use App\Infrastructure\Listing\Persistence\Doctrine\DbalSellerDrafts;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\ClearableErrorsInterface;
@@ -141,6 +142,9 @@ final class SellController extends AbstractController
 
                 if ($publish) {
                     $this->addFlash('success', self::PUBLISHED);
+                    // The public page never learns who the seller is, so its "Add photos" link travels
+                    // in the seller's session (listing-photos D10). A new listing has no photos.
+                    $this->addFlash('add-photos', $listingId->toString());
 
                     return $this->redirectToRoute('app_listing_show', ['id' => $listingId->toString()], Response::HTTP_SEE_OTHER);
                 }
@@ -264,6 +268,10 @@ final class SellController extends AbstractController
                 if ($publish) {
                     $this->addFlash('success', self::PUBLISHED);
 
+                    if (null === $draft['photos']->cover()) {
+                        $this->addFlash('add-photos', $draft['id']); // as in `new()`
+                    }
+
                     return $this->redirectToRoute('app_listing_show', ['id' => $draft['id']], Response::HTTP_SEE_OTHER);
                 }
 
@@ -300,6 +308,8 @@ final class SellController extends AbstractController
         return $this->render('listing/edit.html.twig', [
             'form' => self::view($form, $detailsFor),
             'draft' => $draft,
+            // Its own form and route (`ListingPhotoController`); this page only shows it.
+            'photoForm' => $this->createForm(ListingPhotoFormType::class, options: ['action' => $this->generateUrl('app_sell_photo_add', ['id' => $draft['id']])]),
             'modelSuggestions' => $this->forms->modelSuggestions($schema, $noLongerOffered, $data->attributes),
         ], $this->statusFor($form));
     }

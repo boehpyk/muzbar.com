@@ -69,6 +69,13 @@ final class SeedSearchBenchmarkTest extends WebTestCase
         $located = $this->int('SELECT COUNT(*) FROM listing_listing WHERE location_latitude IS NOT NULL');
         self::assertGreaterThanOrEqual(45, $located);
         self::assertLessThanOrEqual(65, $located);
+        // listing-photos (plan D14): three listings in four have 1 to 5 photos (69 rows: 52 expected),
+        // lawful ones, naming no file.
+        $illustrated = $this->int('SELECT COUNT(*) FROM listing_listing WHERE jsonb_array_length(photos) > 0');
+        self::assertGreaterThanOrEqual(42, $illustrated);
+        self::assertLessThanOrEqual(62, $illustrated);
+        self::assertSame([1, 2, 3, 4, 5], $this->db->fetchFirstColumn('SELECT DISTINCT jsonb_array_length(photos) FROM listing_listing WHERE jsonb_array_length(photos) > 0 ORDER BY 1'));
+        self::assertSame(0, $this->int("SELECT COUNT(*) FROM listing_listing, jsonb_array_elements(photos) p WHERE p->>'key' !~ '^[0-9a-f]{32}$' OR (p->>'width')::int < 1 OR (p->>'height')::int < 1"));
 
         $before = $this->rowCounts();
         $second = $this->seed($this->client->getKernel());
@@ -350,6 +357,8 @@ final class SeedSearchBenchmarkTest extends WebTestCase
             'category' => $this->map("SELECT c.name, COUNT(*) FROM listing_listing l JOIN catalog_category c ON c.id = l.category_id WHERE $keep GROUP BY c.name ORDER BY c.name"),
             'option' => $this->map("SELECT o.label, COUNT(*) FROM listing_listing l JOIN listing_attribute_value v ON v.listing_id = l.id JOIN catalog_attribute_option o ON o.id = v.option_id WHERE $keep GROUP BY o.label ORDER BY o.label"),
             'currency' => $this->map("SELECT l.price_currency, COUNT(*) FROM listing_listing l WHERE $keep GROUP BY l.price_currency ORDER BY 1"),
+            // Keys and counts come from the seed and the row, so the same seed gives the same photos.
+            'photos' => $this->map("SELECT l.photos::text, COUNT(*) FROM listing_listing l WHERE $keep GROUP BY 1 ORDER BY 1"),
         ];
     }
 }

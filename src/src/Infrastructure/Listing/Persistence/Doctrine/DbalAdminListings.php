@@ -8,9 +8,11 @@ use App\Domain\Listing\Exception\InvalidListingId;
 use App\Domain\Listing\ValueObject\Currency;
 use App\Domain\Listing\ValueObject\ListingId;
 use App\Domain\Listing\ValueObject\ListingStatus;
+use App\Domain\Listing\ValueObject\Photos;
 use App\Domain\Listing\ValueObject\Price;
 use App\Domain\Listing\ValueObject\SellerId;
 use App\Domain\Shared\Port\Clock;
+use App\Infrastructure\Listing\Persistence\Doctrine\Type\ListingPhotosType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -25,7 +27,7 @@ use Doctrine\DBAL\ParameterType;
  * is L-30 itself. One statement per method (AC-5, AC-6).
  *
  * @phpstan-type AdminListingRow array{id: string, title: string, price: string, currency: string, status: ListingStatus, publishedAt: ?string, expiresAt: ?string, expired: bool, sellerId: string}
- * @phpstan-type AdminListing array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: ListingStatus, publishedAt: ?string, expiresAt: ?string, takenDownAt: ?string, live: bool, sellerId: string, enquiries: int, reported: int}
+ * @phpstan-type AdminListing array{id: string, categoryId: string, title: string, description: string, price: string, currency: string, status: ListingStatus, publishedAt: ?string, expiresAt: ?string, takenDownAt: ?string, live: bool, photos: Photos, sellerId: string, enquiries: int, reported: int}
  */
 final readonly class DbalAdminListings
 {
@@ -102,10 +104,10 @@ final readonly class DbalAdminListings
             return null;
         }
 
-        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, status: string, published_at: ?string, expires_at: ?string, taken_down_at: ?string, live: ?bool, seller_id: string, enquiries: int, reported: int}|false $row */
+        /** @var array{id: string, category_id: string, title: string, description: string, price_amount: int, price_currency: string, status: string, published_at: ?string, expires_at: ?string, taken_down_at: ?string, photos: string, live: ?bool, seller_id: string, enquiries: int, reported: int}|false $row */
         $row = $this->connection->fetchAssociative(
             "SELECT id, category_id, title, description, price_amount, price_currency, status,
-                    published_at, expires_at, taken_down_at,
+                    published_at, expires_at, taken_down_at, photos,
                     (status = 'published' AND expires_at >= :now) AS live, seller_id,
                     (SELECT count(*) FROM listing_enquiry e WHERE e.listing_id = l.id) AS enquiries,
                     (SELECT count(*) FROM listing_enquiry e WHERE e.listing_id = l.id AND e.reported_at IS NOT NULL) AS reported
@@ -118,6 +120,9 @@ final readonly class DbalAdminListings
             return null;
         }
 
+        /** @var Photos $photos */
+        $photos = $this->connection->convertToPHPValue($row['photos'], ListingPhotosType::NAME);
+
         return [
             'id' => $row['id'],
             'categoryId' => $row['category_id'],
@@ -129,6 +134,7 @@ final readonly class DbalAdminListings
             'expiresAt' => $row['expires_at'],
             'takenDownAt' => $row['taken_down_at'],
             'live' => true === $row['live'],
+            'photos' => $photos,
             'sellerId' => $row['seller_id'],
             'enquiries' => $row['enquiries'],
             'reported' => $row['reported'],

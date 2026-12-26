@@ -171,3 +171,20 @@ runbook docs/infrastructure.md §*Listing: renewal reminders*):
 - **Every listing form now has a location fieldset** — select `fieldset.listing-form-details`, never a
   bare `fieldset` (four tests silently matched the new one).
 - **Migrate before or with the code** (`Version20261211214307`); rolling it back drops every area.
+
+**Listing photos** ([ADR-0047](../../docs/adr/0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md);
+files: [media](./media.md)):
+
+- **Photos are changed only on a listing from `getLocked()` and written only by `savePhotos()`** (one column, then
+  detach), both inside `holdSteady()`. The row lock is what makes the cap of 5 true (L-39): nothing else checks it.
+- **A lock protects only what is read after it.** A plain `find()` of a loaded listing returns the old copy under a good
+  lock; a locking `find()` refreshes it, but for a **deleted** row returns the old copy instead of null. So
+  `getLocked()` runs `lockRow()` first, then `find(…, PESSIMISTIC_WRITE)`. Keep both halves.
+- **`$photos` is replaced, never mutated, and only the photo methods assign it.** That is why an ordinary save of an older
+  copy never names the column, and why a photo survives a concurrent edit.
+- **Decode before the lock** (`keep()` outside `holdSteady()`), **discard after the commit** (outside again), and only a
+  `\DomainException` proves that nothing was committed: any other failure leaves the new files to the sweep.
+- **A photo change changes nothing else** (L-40): no gate, no event, no date. Moving `published_at` would be a free bump.
+- **Photos are allowed in every status, taken down included**: the seller must be able to remove the offending one.
+- **`photos` is read by Search** (`l.photos->0`, `PostgresSearch`) and by the sweep (`p->>'key'`): the JSON keys are frozen.
+- **The edit page has two forms**: select `form[name="listing_form"]`, never the first `form`.

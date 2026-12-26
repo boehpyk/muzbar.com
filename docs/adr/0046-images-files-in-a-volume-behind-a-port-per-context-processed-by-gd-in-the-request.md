@@ -64,3 +64,10 @@ database row **cannot commit together**.
 - `docker compose down -v` deletes the pictures along with the database.
 - **5d must** delete files in its `PersonalDataHolder`, add a per-user upload limit (each upload costs about a
   second of CPU and up to 250 MiB) and check Traefik's read timeout.
+
+### Amendment, 2026-12-26 — listing photos: one exception, one addition ([ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md))
+
+1. **Decision 7 has one exception: an erasure deletes the files before the rows** (ADR-0044 decision 3).
+2. **A refused write discards the files it has just stored.** A listing can fill up or be deleted while the picture is
+   being decoded. A domain refusal proves that nothing was committed; any other failure still cleans up nothing.
+3. **Decision 7's compare-and-set is one way to keep a list from naming discarded files.** Photos use a row lock.

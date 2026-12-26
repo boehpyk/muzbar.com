@@ -234,3 +234,18 @@ framework:
             policy: 'sliding_window'
             limit: 10
             interval: '1 hour'
+
+        # ------------------------------------------------------------------
+        # LISTING PHOTOS (`listing-photos`, plan D7). An accepted upload costs ~1.5 s of one core and
+        # ~0.4 MB of disk. One daily limit, not an hourly one: it bounds both at once (60 an hour would
+        # still allow 1 440 a day), and 100 is twenty full listings in a day.
+        # `ListingPhotoController::add()` consumes it last before the handler: a 404, a forged token, a
+        # missing or oversized file and a full listing cost nothing. A wrong file type does cost a token:
+        # only decoding finds it, and decoding is the cost being limited. Removing and re-covering are free.
+        # Keyed by the signed-in user's id, never the client IP (the seller-contact reasoning). Default
+        # pool (`ClearsRateLimiters` clears it), NOT raised in the test env: tests exhaust it through
+        # `limiter.listing_photo_upload`.
+        listing_photo_upload:
+            policy: 'sliding_window'
+            limit: 100
+            interval: '24 hours'

@@ -30,6 +30,8 @@ established by `search-browse`:
 - **A malformed or non-string `category` is the same 404 as an unknown one** — handed to the handler
   as `''` so one `catch` builds every 404, and no Search statement runs. A route `requirements` regex
   cannot help: it does not apply to query parameters.
+- **S-23: the cover is `l.photos->0` in `HIT_COLUMNS`** — display only. Never in `matching()`, never a join or a second
+  statement, and a malformed one throws. `hit()` shares the columns; alert mails ignore the cover.
 - **The `EXPLAIN` test must `ANALYZE` its tables inside DAMA.** With seq scans off, the pkey and
   `idx_listing_attribute_value_option` tie on a dozen rows; once autovacuum has seen earlier tests'
   rolled-back rows the planner flips to a full pkey scan and the test fails on every run, while a

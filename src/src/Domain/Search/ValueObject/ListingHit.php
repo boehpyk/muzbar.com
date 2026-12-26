@@ -8,6 +8,8 @@ namespace App\Domain\Search\ValueObject;
  * One published listing on a results page, already formatted for display: `price` is the decimal
  * string Listing's `Price` reads back (plan D7), `publishedAt` is `DATE_ATOM`.
  *
+ * `cover` is null for a listing without photos (S-23): it never filters, orders or counts.
+ *
  * **There is no seller field to fill** (S-9): no Search read selects `seller_id`.
  */
 final readonly class ListingHit
@@ -18,6 +20,7 @@ final readonly class ListingHit
         private string $price,
         private string $currency,
         private string $publishedAt,
+        private ?Cover $cover,
     ) {
     }
 
@@ -44,5 +47,10 @@ final readonly class ListingHit
     public function publishedAt(): string
     {
         return $this->publishedAt;
+    }
+
+    public function cover(): ?Cover
+    {
+        return $this->cover;
     }
 }

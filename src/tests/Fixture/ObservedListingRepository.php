@@ -35,11 +35,25 @@ final readonly class ObservedListingRepository implements ListingRepository
         return $this->inner->get($id);
     }
 
+    public function getLocked(ListingId $id): Listing
+    {
+        $this->categories->record(__FUNCTION__);
+
+        return $this->inner->getLocked($id);
+    }
+
     public function save(Listing $listing): void
     {
         $this->categories->record(__FUNCTION__);
 
         $this->inner->save($listing);
+    }
+
+    public function savePhotos(Listing $listing): void
+    {
+        $this->categories->record(__FUNCTION__);
+
+        $this->inner->savePhotos($listing);
     }
 
     public function dueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy, int $limit): array

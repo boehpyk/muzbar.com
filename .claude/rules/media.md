@@ -19,7 +19,7 @@ runbook docs/infrastructure.md §*Media (runbook)*):
 - **Files before the row, old files after it (M-4).** The reverse leaves a public page with a broken picture and no
   original to repair it from. A failed save cleans up nothing: the sweep does.
 - **Rewriting a row without new files is a compare-and-set on its key** (`redescribeHeaderImage()`), never `save()`: a
-  request that lost a race would name files the winner has already discarded. 5d's photos need the same.
+  request that lost a race would name files the winner has already discarded. A listing's photos get the same from a row lock (`listing`).
 - **The sweep deletes nothing on any doubt (M-5)**: an owner's list that throws, or that is empty while its directory has
   files due, or two owners on one directory. Never add a catch there. Originals are not kept, so a wrong delete is final.
 - **A context that forgets to register leaks files instead of losing them**: unclaimed directories are never swept.
@@ -39,5 +39,9 @@ runbook docs/infrastructure.md §*Media (runbook)*):
   the image has a writable `/srv/media` too. Only `deploy.yml`'s probe catches it.
 - **`docker compose down -v` deletes the pictures.** A database dump without its media archive is not a backup; dump the
   database first.
-- **For 5d (members upload)**: delete files in the `PersonalDataHolder` (`ErasureCompletenessTest` sees tables, not
-  files), add a per-user upload limit (~1.5 s CPU and up to 250 MiB each), check Traefik's read timeout on the box.
+- **Members' uploads need a per-user limit** (`listing_photo_upload`, 100 per 24 h), consumed last, just before decoding:
+  what is refused for nothing costs no token.
+- **A refusal after `keep()` discards its own files; any other failure does not** (the commit may have succeeded).
+- **Erasure is the one place where files go before the row** (ADR-0047): see `erasure`. Everywhere else M-4 holds.
+- **While no listing has a photo, one old orphan in `listings/` stops the whole sweep** (`critical` daily). One photo ends it.
+- **A POST over 12 MB shows PHP's warning page in dev only** (`display_errors = On`); production answers 303 "too large".
