@@ -126,7 +126,8 @@ final readonly class DbalPlaces
      * second statement to learn it is not worth the budget (plan D4).
      *
      * **`photos` comes from a subselect, never the plain column.** `COUNT(*) OVER ()` keeps every
-     * matching row with its select list; the subselect runs after the `LIMIT`, 20 times, by primary key.
+     * matching row with its select list; the subselect runs after the sort, by primary key, for
+     * every row up to `OFFSET` + 20: 20 times on page 1, 1 000 on page 50.
      * Measured 2026-12-26, 10 000 places of 10 photos: plain column (or `photos->0`) 25–31 ms and 1 221
      * temp blocks written, over ADR-0038's 20 ms; subselect 11.3 ms and none.
      *

@@ -13,6 +13,7 @@ use App\Tests\Support\BuildsTheValuesTree;
 use App\Tests\Support\ClearsMediaDir;
 use App\Tests\Support\ClearsRateLimiters;
 use App\Tests\Support\MintsCsrfTokens;
+use App\Tests\Support\PlacePhotoRows;
 use App\Tests\Support\ReadsListingPages;
 use App\Tests\Support\ReadsSentryEvents;
 use App\Tests\Support\RegistersAUserWithKnownCredentials;
@@ -40,6 +41,7 @@ final class PlacePhotoOwnerTest extends WebTestCase
     use ClearsMediaDir;
     use ClearsRateLimiters;
     use MintsCsrfTokens;
+    use PlacePhotoRows;
     use ReadsListingPages;
     use ReadsSentryEvents;
     use RegistersAUserWithKnownCredentials;
@@ -109,26 +111,6 @@ final class PlacePhotoOwnerTest extends WebTestCase
         }
     }
 
-    /** @return list<string> the keys, cover first; each written as the row stores it, with its two files */
-    private function givePhotos(string $placeId, int $count): array
-    {
-        $dir = self::mediaDir().'/places';
-        if (!is_dir($dir)) {
-            mkdir($dir, 0o755, true);
-        }
-        $photos = [];
-        for ($i = 0; $i < $count; ++$i) {
-            $key = bin2hex(random_bytes(16));
-            foreach (self::filesOf($key) as $name) {
-                file_put_contents($dir.'/'.$name, 'x');
-            }
-            $photos[] = ['key' => $key, 'width' => 1600, 'height' => 1200];
-        }
-        $this->db->executeStatement('UPDATE directory_service_provider SET photos = ? WHERE id = ?', [json_encode($photos, \JSON_THROW_ON_ERROR), $placeId]);
-
-        return array_column($photos, 'key');
-    }
-
     /** @return list<array{key: string, width: int, height: int}> */
     private function photosOf(string $placeId): array
     {
@@ -138,32 +120,6 @@ final class PlacePhotoOwnerTest extends WebTestCase
         $photos = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
 
         return $photos;
-    }
-
-    /** @return list<string> */
-    private function keysOf(string $placeId): array
-    {
-        return array_column($this->photosOf($placeId), 'key');
-    }
-
-    /** @return list<string> */
-    private static function filesFor(string ...$keys): array
-    {
-        $files = [];
-        foreach ($keys as $key) {
-            array_push($files, ...self::filesOf($key));
-        }
-        sort($files);
-
-        return $files;
-    }
-
-    /** @return list<string> */
-    private static function placeFiles(): array
-    {
-        clearstatcache();
-
-        return self::storedFiles('places');
     }
 
     /** @return array<string, mixed> */
@@ -889,7 +845,7 @@ final class PlacePhotoOwnerTest extends WebTestCase
         $img = $rows->reduce(static fn (Crawler $row): bool => 1 === $row->filter('a[href="'.self::editPath($with).'"]')->count())->filter('img');
         self::assertCount(1, $img);
         self::assertSame(
-            ['/media/places/'.$b.'-thumb.webp', '', '1600', '1200', 'lazy'],
+            ['/media/places/'.$b.'-thumb.webp', '', '800', '600', 'lazy'],
             [$img->attr('src'), $img->attr('alt'), $img->attr('width'), $img->attr('height'), $img->attr('loading')],
         );
     }

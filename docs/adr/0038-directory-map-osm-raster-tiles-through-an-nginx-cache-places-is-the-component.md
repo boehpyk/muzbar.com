@@ -251,7 +251,8 @@ Component ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-
 **`photos` is read by a subselect, never in the outer select list:**
 `(SELECT c.photos FROM directory_service_provider c WHERE c.id = p.id) AS photos`. `COUNT(*) OVER ()` keeps every
 matching row, with every selected column, and with photos in it that spills to disk. The subselect runs after the
-`LIMIT`, at most 20 times, by primary key. It reads only rows that the `WHERE status = 'published'` has returned.
+sort, by primary key, for every row up to `OFFSET` + 20: 20 times on page 1, 1 000 on page 50 (`MAX_PAGE`). It reads
+only rows that the `WHERE status = 'published'` has returned.
 
 Measured while planning (2026-12-26, dev box, PostgreSQL 16, a temporary table in a rolled-back transaction, 10 000
 places of 10 photos, 968 bytes each, `work_mem` 4 MB). The threshold is still 20 ms:
@@ -273,3 +274,6 @@ variant, other work running on the machine):
 | `photos` in the select list | 30.2–32.6 ms | 1 305 written |
 
 The covers cost nothing measurable. The margin to 20 ms is the scan of 10 000 rows, not the photos.
+
+**The last page costs the same** (same day and data shape, seven runs each, an idler machine): page 1 took 11.1–12.9 ms
+and page 50 took 12.2–13.2 ms, no temp blocks. Measure again before raising `MAX_PAGE`.
