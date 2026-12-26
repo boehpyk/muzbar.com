@@ -225,7 +225,7 @@ final class ServiceProviderTest extends TestCase
         sort($methods);
 
         self::assertSame(
-            ['addRoom', 'address', 'description', 'id', 'isOwnedBy', 'kind', 'name', 'ownerId', 'phone', 'point', 'publish', 'publishedAt', 'register', 'reinstate', 'removeRoom', 'revise', 'reviseRoom', 'rooms', 'showsPhone', 'showsTelegram', 'showsWebsite', 'status', 'takeDown', 'takenDownAt', 'telegram', 'version', 'website', 'withdraw'],
+            ['addPhoto', 'addRoom', 'address', 'description', 'id', 'isOwnedBy', 'kind', 'makePhotoCover', 'name', 'ownerId', 'phone', 'photos', 'point', 'publish', 'publishedAt', 'register', 'reinstate', 'removePhoto', 'removePhotoAsModerator', 'removeRoom', 'revise', 'reviseRoom', 'rooms', 'showsPhone', 'showsTelegram', 'showsWebsite', 'status', 'takeDown', 'takenDownAt', 'telegram', 'version', 'website', 'withdraw'],
             $methods,
         );
     }

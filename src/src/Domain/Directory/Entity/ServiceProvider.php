@@ -6,15 +6,19 @@ namespace App\Domain\Directory\Entity;
 
 use App\Domain\Directory\Exception\ContactChannelEmpty;
 use App\Domain\Directory\Exception\NotTheOwner;
+use App\Domain\Directory\Exception\PhotoNotFound;
 use App\Domain\Directory\Exception\RoomNameTaken;
 use App\Domain\Directory\Exception\RoomNotFound;
 use App\Domain\Directory\Exception\ServiceProviderNotPublished;
 use App\Domain\Directory\Exception\ServiceProviderTakenDown;
+use App\Domain\Directory\Exception\TooManyPhotos;
 use App\Domain\Directory\Exception\TooManyRooms;
 use App\Domain\Directory\Exception\TooManyServiceProviders;
 use App\Domain\Directory\ValueObject\GeoPoint;
 use App\Domain\Directory\ValueObject\OwnerId;
 use App\Domain\Directory\ValueObject\PhoneNumber;
+use App\Domain\Directory\ValueObject\Photo;
+use App\Domain\Directory\ValueObject\Photos;
 use App\Domain\Directory\ValueObject\Price;
 use App\Domain\Directory\ValueObject\ProviderAddress;
 use App\Domain\Directory\ValueObject\ProviderDescription;
@@ -54,7 +58,8 @@ use App\Domain\Directory\ValueObject\WebsiteUrl;
  *   `register()` on a count read without a lock (a member racing themselves may overshoot by one).
  * - D-12, no public read selects the owner — kept by the read model.
  * - D-13, a save never lands on a load another save has overtaken — kept by `$version` (below),
- *   **rooms included**, because the room list is replaced, never mutated (`$rooms`, ADR-0037 D4).
+ *   **rooms and photos included**, because both lists are replaced, never mutated (`$rooms`, ADR-0037
+ *   D4; `$photos`).
  * - D-14, rooms are parts of the place, reached only through it (`Room` is an inner entity); each
  *   has a `RoomId` unique within the place, fixed at birth and minted by the repository.
  * - D-15, a place holds at most `MAX_ROOMS` rooms — decided by `addRoom()` on its own state: no
@@ -71,12 +76,22 @@ use App\Domain\Directory\ValueObject\WebsiteUrl;
  *   must not launder the status into `Withdrawn`); `revise()` and room writes keep the status.
  * - D-25, a moderator's reinstate goes to `Withdrawn`, **never `Published`** — a moderator never
  *   makes anything public (ADR-0042 D3). `takenDownAt` is kept.
+ * - D-26, an ordered list of at most `Photos::MAX` photos with distinct keys, the first being the
+ *   cover — kept by `Photos`; no overshoot, for D-15's reason.
+ * - D-27, the owner adds, removes and re-covers photos in every status (`TakenDown` too), and nothing
+ *   else moves: no status, date, room or field, and `publish()` stays gate-free. A change that changes
+ *   nothing writes nothing (D-18's rule).
+ * - D-28, a moderator may remove any photo, in every status, and can neither add nor reorder. A draft
+ *   too, unlike D-23: its files are public to whoever has the URL.
+ * - D-29, a row never names files that a request has discarded — kept by `$version` and by the order
+ *   in the handlers: files before the save that names them, discarded only after the save that stops.
  *
  * D-23…D-25 are `Listing`'s L-36…L-38, **copied** (ADR-0042). The moderator's methods take no
  * `OwnerId`: ownership is a fact about this object (D-2), the role is a fact about the session,
  * checked at the door (ADR-0005's two locks).
  *
- * Every room method checks D-2 **first**, then its own rules (ADR-0037 D7).
+ * Every room method, and every photo method of the owner, checks D-2 **first**, then its own rules
+ * (ADR-0037 D7).
  *
  * THE LIFECYCLE IS `Listing`'S SHAPE, COPIED, NOT SHARED (decision 3). `Listing::publish()` runs a
  * completeness gate (L-2, L-9, L-13) because its category's schema can change under it.
@@ -129,6 +144,12 @@ final class ServiceProvider
      */
     private array $rooms = [];
 
+    /**
+     * The place's photos, the cover first (D-26). Replaced, never mutated, for `$rooms`'s reason; only
+     * the photo methods assign it.
+     */
+    private Photos $photos;
+
     private function __construct(
         private ServiceProviderId $id,
         private OwnerId $ownerId,
@@ -144,6 +165,7 @@ final class ServiceProvider
         private ?WebsiteUrl $website,
         private bool $websiteShown,
     ) {
+        $this->photos = Photos::none();
     }
 
     /**
@@ -391,6 +413,65 @@ final class ServiceProvider
     }
 
     /**
+     * Adds a photo in the last place; the first one added is the cover. In every status; changes
+     * nothing else (D-27). Order: D-2 → D-26 → assign.
+     *
+     * @throws NotTheOwner   D-2
+     * @throws TooManyPhotos D-26
+     */
+    public function addPhoto(OwnerId $by, Photo $photo): void
+    {
+        $this->assertOwnedBy($by);
+
+        $this->photos = $this->photos->with($photo);
+    }
+
+    /**
+     * Removes a photo; the next one becomes the cover if it was the first (D-27). In every status.
+     *
+     * @return Photo|null the removed photo, whose files the caller discards after the save; null when
+     *                    there is none with that key (a double-submit), and nothing is assigned
+     *
+     * @throws NotTheOwner D-2
+     */
+    public function removePhoto(OwnerId $by, string $key): ?Photo
+    {
+        $this->assertOwnedBy($by);
+
+        return $this->withoutPhoto($key);
+    }
+
+    /**
+     * Moves a photo to the first place; the others keep their order (D-26, D-27). In every status. On the
+     * current cover a no-op: `Photos::withCover()` returns the same object, so nothing is written.
+     *
+     * @throws NotTheOwner   D-2 (before `PhotoNotFound`, as in `reviseRoom()`)
+     * @throws PhotoNotFound
+     */
+    public function makePhotoCover(OwnerId $by, string $key): void
+    {
+        $this->assertOwnedBy($by);
+
+        $this->photos = $this->photos->withCover($key);
+    }
+
+    /**
+     * A moderator removes a photo (D-28), in every status. No owner check (ADR-0042 D1). It makes nothing
+     * public: the next cover was already on the page.
+     *
+     * @return Photo|null as `removePhoto()`
+     */
+    public function removePhotoAsModerator(string $key): ?Photo
+    {
+        return $this->withoutPhoto($key);
+    }
+
+    public function photos(): Photos
+    {
+        return $this->photos;
+    }
+
+    /**
      * In the order added.
      *
      * @return list<Room>
@@ -501,6 +582,18 @@ final class ServiceProvider
         if (!$this->isOwnedBy($by)) {
             throw NotTheOwner::create();
         }
+    }
+
+    /** An unknown key returns before assigning, so Doctrine sees no change and writes nothing (D-27). */
+    private function withoutPhoto(string $key): ?Photo
+    {
+        $photo = $this->photos->find($key);
+
+        if (null !== $photo) {
+            $this->photos = $this->photos->without($key);
+        }
+
+        return $photo;
     }
 
     private function holdsRoom(RoomId $id): bool

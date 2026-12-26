@@ -8,13 +8,13 @@
 ## Domain [domain-modeler]
 - [x] T1: `Photo`, `InvalidPhoto` (copies; the docblocks name the twins).
 - [x] T2: `Photos` (`MAX = 10`, `withCover()` returns `$this` for the current cover), `TooManyPhotos`, `PhotoNotFound` (D-26).
-- [ ] T3: `ServiceProvider`: the four photo methods and `photos()`; class docblock D-26 to D-29. **Lands with T5 and T6**: an unmapped property is
+- [x] T3: `ServiceProvider`: the four photo methods and `photos()`; class docblock D-26 to D-29. **Lands with T5 and T6**: an unmapped property is
       uninitialised on every loaded place.
 - [x] T4: port `PhotoFiles`.
 
 ## Persistence [symfony-dev]
-- [ ] T5: `ServiceProviderPhotosType` and its registration.
-- [ ] T6: mapping and migration, default kept; `make migration.make` empty afterwards (AC-24).
+- [x] T5: `ServiceProviderPhotosType` and its registration.
+- [x] T6: mapping and migration, default kept; `make migration.make` empty afterwards (AC-24).
 
 ## Application [domain-modeler]
 - [ ] T7: `PlacePhotoFiles` as `PhotoFiles` with its alias [symfony-dev], first, so that no handler lacks its adapter.
