@@ -84,3 +84,14 @@ write; here the row is the only way to find the files, and a crash must leave so
 A file that cannot be deleted is logged and left to the sweep. This has its own test, because
 `ErasureCompletenessTest` cannot see files. **Not reached:** media archives, as with database dumps. After restoring
 one, erase again; the sweep then takes the files.
+
+### Amendment, 2026-12-26 — Directory's holder deletes files first too (`place-photos`)
+
+`DirectoryPersonalData` was one `DELETE`. It becomes one transaction, as in Listing and for the same reason: lock the
+person's places, delete their photos' files, then the rows. It has its own test.
+
+**One more residual of a request in flight:** an upload that has loaded the place but not yet written it waits for the
+erasure, then matches no row and is answered as a conflict. A conflict does not discard files (ADR-0036, amendment of the
+same day), so its two files wait for the sweep, up to 8 days. The window is milliseconds, and their URL was never shown
+to anyone. An upload still decoding finds no place and discards its own files; one that has written but not committed is
+waited for, and its photo is deleted with the rest.

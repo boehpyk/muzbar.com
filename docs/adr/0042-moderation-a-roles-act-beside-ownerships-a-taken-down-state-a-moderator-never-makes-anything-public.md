@@ -117,3 +117,10 @@ while any listing uses it (C-23), so test data kept categories alive for ever.
 5. **Decision 6's gap has a cheap fix now**: the seller's `withdraw()` and `publish()` handlers could load with
    `getLocked()`, with no `version` column. Not done yet.
 6. **`DeleteListing` loads with `getLocked()`** and discards the photos' files after the commit.
+
+### Amendment, 2026-12-26 — a moderator removes a single photo of a place (`place-photos`)
+
+The amendment above, copied into Directory (D-28, [ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md)): `ServiceProvider::removePhotoAsModerator()`
+takes no `OwnerId`, works in every status, drafts included, and can neither add nor reorder. Not recorded, and the
+owner is not told. Take-down keeps the files here too. One difference: the write is decision 7's ordinary flush under
+the `version`, so a conflict is a 303 with a flash, and no file is deleted.

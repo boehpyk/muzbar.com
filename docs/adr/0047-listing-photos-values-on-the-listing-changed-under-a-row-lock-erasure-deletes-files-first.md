@@ -74,3 +74,22 @@ they are made. Open were the shape inside `Listing`, and what happens when two r
 - Rows of `listing_listing` grow by up to about 0.4 KB (an estimate), so the search benchmark has to be seeded with photos.
 - `photos` joins the columns to look for in `Infrastructure/Search/` before a rename.
 - **Migrate before or with the code.** Rolling the migration back drops every reference to the files.
+
+### Amendment, 2026-12-26 — places have photos too, guarded by their `version` (`place-photos`)
+
+`ServiceProvider` gets the same photos with another guard ([ADR-0036](./0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md), amendment of the
+same day). Decisions 1, 3, 4 and 5 apply there, copied and not shared. **Decision 2 does not, and both are right:**
+
+| | Listing: row lock | Place: `version` |
+|---|---|---|
+| Already on the row | No `version`; adding one would touch every other writer | A `version` since the first slice, and every writer answers a conflict |
+| A lock would need | Nothing new: `holdSteady()` is a transaction | A transactional port Directory does not have, and a second mechanism on one row |
+| Two overlapping uploads | The second waits | The second is refused only if it loaded before the first saved, and its owner tries again |
+
+1. **The refusal decision 2 feared is rare, because of where the row is read**: after the files are stored, not before.
+2. **A conflict does not discard the new files**, although nothing was usually committed (decision 3's "any other
+   failure proves nothing"): Doctrine throws the same exception for a failed `COMMIT`.
+3. **Making the current cover the cover again returns the same object there** and a new one here. Here that costs one
+   harmless `UPDATE`; there it would bump the `version` and refuse somebody's save.
+4. **Both contexts share one upload limit**, 100 per member per 24 hours, so the limiter is renamed from
+   `listing_photo_upload` to `photo_upload`. It protects the processor and the disk of one box, not a context.

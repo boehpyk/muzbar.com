@@ -208,3 +208,26 @@ D-23…D-25 copy L-36…L-38: `ServiceProvider::takeDown()`/`reinstate()`, `publ
 `TakenDown`, `withdraw()` is a no-op on it. Still copied, not shared. D-11 counts `TakenDown`;
 D-17 allows room writes in it. The admin take-down/reinstate is a new write path, so it answers
 `OptimisticLockException` (303 + flash) like every other.
+
+### Amendment, 2026-12-26 — photos: D-26…D-29, four more write paths, and what a conflict does not prove (`place-photos`)
+
+A place gains up to ten photos ([spec](../specs/place-photos/feature-spec.md); [plan](../specs/place-photos/technical-plan.md)
+D1–D12), as values in one `jsonb` column for the reasons of [ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md) decision 1. The photo types are
+copies of Listing's (decision 1).
+
+1. **D-26…D-29** join D-1…D-25:
+   - **D-26:** an ordered list of at most 10 photos with distinct keys; the first is the cover.
+   - **D-27:** the owner adds, removes and re-covers in every status, `TakenDown` included, and nothing else
+     moves. A change that changes nothing writes nothing, so it cannot refuse somebody else's save.
+   - **D-28:** a moderator may remove any photo in every status, and can neither add nor reorder.
+   - **D-29:** a row never names files that a request has discarded.
+2. **The guard is decision 10's `version`**, so `SELECT … FOR UPDATE` stays rejected here. An upload stores its
+   files first and loads the place after: the slow decoding is then outside the window in which another save is a
+   conflict, and that window is one `SELECT` and one `UPDATE`.
+3. **Four more write paths answer `OptimisticLockException`:** the owner's add, remove and make cover, and the
+   moderator's remove. Each is a 303 with a flash, and none retries, because the EntityManager is closed.
+   The existing paths may now also be refused by a photo saved in between; their answers stand.
+4. **`OptimisticLockException` does not prove that nothing was committed.** Doctrine throws the same class when the
+   `COMMIT` itself fails, and then the row may name the new files. So a conflict on add **does not discard them**;
+   the sweep does, if no row names them. A `\DomainException` does prove it, and there the files go at once.
+5. **Decision 9 holds:** photo writes record no event.

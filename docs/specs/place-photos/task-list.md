@@ -3,7 +3,7 @@
 > One commit each on `feature/place-photos`, reviewable in under five minutes, `make check` before each. The agent is in
 > brackets. Commits that must land together say so.
 
-- [ ] T0 [domain-modeler, owner reviews]: dated amendments to ADRs 0036, 0038, 0042, 0044 and 0047 (plan D12). No new ADR.
+- [x] T0 [domain-modeler, owner reviews]: dated amendments to ADRs 0036, 0038, 0042, 0044 and 0047 (plan D12). No new ADR.
 
 ## Domain [domain-modeler]
 - [ ] T1: `Photo`, `InvalidPhoto` (copies; the docblocks name the twins).

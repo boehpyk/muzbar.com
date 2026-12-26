@@ -241,3 +241,27 @@ Component ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-
 - The listing form's start view is copied from the place form (Stockholm, zoom 11). The public listing
   page gets **no map** — an OSM link (ADR-0039 decision 7) — so this is still two map controllers and
   the extract trigger is not met.
+
+## Amendment (2026-12-26, place-photos)
+
+**Each card of `/places` shows the place's cover.** The map and its pins show no picture, and
+`places_map_controller.js` does not change. Decision 4 holds: still one statement, which still never selects
+`owner_id`, a handle, `rooms` or `description`.
+
+**`photos` is read by a subselect, never in the outer select list:**
+`(SELECT c.photos FROM directory_service_provider c WHERE c.id = p.id) AS photos`. `COUNT(*) OVER ()` keeps every
+matching row, with every selected column, and with photos in it that spills to disk. The subselect runs after the
+`LIMIT`, at most 20 times, by primary key. It reads only rows that the `WHERE status = 'published'` has returned.
+
+Measured while planning (2026-12-26, dev box, PostgreSQL 16, a temporary table in a rolled-back transaction, 10 000
+places of 10 photos, 968 bytes each, `work_mem` 4 MB). The threshold is still 20 ms:
+
+| Statement | Execution | Temp blocks |
+|---|---|---|
+| Without photos (before this slice) | 12.5 ms | 0 |
+| `photos` in the select list | 27.6–30.0 ms | 1 221 written |
+| `photos->0` in the select list | 25.4–31.3 ms | 1 221 written |
+| The subselect | **11.2–11.3 ms** | 0 |
+
+**Still to be done:** the `EXPLAIN (ANALYZE, BUFFERS)` of the exact statement as shipped, with the same data
+(AC-16 of the slice). The figures above are the plan's, not that check.
