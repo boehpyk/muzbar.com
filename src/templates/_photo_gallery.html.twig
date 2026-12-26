@@ -1,0 +1,18 @@
+{# The public photo gallery, shared by listings and places. It knows no context, route or directory: the
+   caller prepares every photo and includes it `with_context = false`.
+     title   what the photos show, for the alt text
+     photos  list of {width, height, large, thumb}, the cover first; empty renders nothing
+   The alt text says what is known, not what a photo shows. Width and height are the large file's: a
+   thumbnail has the same ratio, which is all the browser needs. #}
+{% if photos is not empty %}
+    <div class="photo-gallery">
+        <img class="photo-gallery-cover" src="{{ photos[0].large }}" alt="Photo 1 of {{ photos|length }}: {{ title }}" width="{{ photos[0].width }}" height="{{ photos[0].height }}">
+        {% if photos|length > 1 %}
+            <ul class="photo-gallery-thumbs">
+                {% for photo in photos[1:] %}
+                    <li><a href="{{ photo.large }}"><img src="{{ photo.thumb }}" alt="Photo {{ loop.index + 1 }} of {{ photos|length }}: {{ title }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endif %}

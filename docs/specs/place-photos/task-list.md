@@ -30,7 +30,7 @@
 - [x] T15: rename the limiter to `photo_upload`, its reasons in the file updated for both contexts; `ListingPhotoController` and its test follow.
 
 ## UI [symfony-dev]
-- [ ] T16: `_photo_gallery.html.twig` and `_photo_manager.html.twig` out of the listing templates; neutral CSS class names; three test selectors. **No visible change.**
+- [x] T16: `_photo_gallery.html.twig` and `_photo_manager.html.twig` out of the listing templates; neutral CSS class names; three test selectors. **No visible change.**
 - [ ] T17: `PlacePhotoFormType`, `PlacePhotosController`; `photoForm` in `MyPlacesController::page()`; the manager above the place form.
       `/my-places/new` says "Save the place first, then add its photos and rooms."
 - [ ] T18: gallery and `og:image` on the public page.

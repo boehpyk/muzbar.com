@@ -146,7 +146,7 @@ final class ListingPhotoPublicTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('article.listing img'));
-        self::assertCount(0, $page->filter('.listing-gallery, .listing-thumbs, .listing-cover'));
+        self::assertCount(0, $page->filter('.photo-gallery, .photo-gallery-thumbs, .photo-gallery-cover'));
         self::assertSame([], self::ogImage($page));
     }
 

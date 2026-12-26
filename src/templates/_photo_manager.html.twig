@@ -1,0 +1,39 @@
+{# The owner's Photos section, shared by the listing and place edit pages. It knows no context, route or
+   directory: the caller prepares everything and includes it `with_context = false`.
+     title         what the photos show, for the alt text
+     photos        list of {width, height, thumb, cover_url, cover_token, remove_url, remove_token}, the cover first
+     intro         the sentence under the heading
+     full_message  shown instead of the upload form when there is no room; null when there is
+     form          the upload form's view #}
+<section class="photo-manager" aria-labelledby="photo-manager-heading">
+    <h2 id="photo-manager-heading">Photos</h2>
+    <p>{{ intro }}</p>
+
+    {% if photos is not empty %}
+        <ol class="photo-manager-list">
+            {% for photo in photos %}
+                <li class="photo-manager-item">
+                    <img src="{{ photo.thumb }}" alt="Photo {{ loop.index }} of {{ loop.length }}: {{ title }}" width="{{ photo.width }}" height="{{ photo.height }}">
+                    {% if loop.first %}
+                        <p class="photo-manager-cover">Cover</p>
+                    {% else %}
+                        <form method="post" action="{{ photo.cover_url }}">
+                            <input type="hidden" name="_token" value="{{ photo.cover_token }}">
+                            <button type="submit">Make photo {{ loop.index }} the cover</button>
+                        </form>
+                    {% endif %}
+                    <form method="post" action="{{ photo.remove_url }}">
+                        <input type="hidden" name="_token" value="{{ photo.remove_token }}">
+                        <button type="submit">Remove photo {{ loop.index }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+
+    {% if full_message is not null %}
+        <p>{{ full_message }}</p>
+    {% else %}
+        {{ form(form) }}
+    {% endif %}
+</section>
