@@ -41,3 +41,6 @@ paths:
 - **`[hidden]` needs `display: none !important` in `_base.scss`** — `button { display: inline-flex }`
   beats the browser's own rule, so a `hidden` control showed with JS off (found by hand-check, not the
   suite: no in-process test computes CSS). `PublicLayoutTest` pins the rule; never drop `!important`.
+- **`_photo_gallery.html.twig` and `_photo_manager.html.twig` serve listings and places.** They know no context, route or
+  directory: the caller prepares each photo and includes them `with_context = false`. A `listing_*` name in one, or in
+  `templates/directory`, breaks `DirectoryIsolationTest`.

@@ -49,10 +49,10 @@
 ## Close
 - [ ] T28 [owner + devops]: hand checks on dev: 10 parallel uploads, JavaScript off, keyboard and screen reader, a phone with the card strip, layout shift; `EXPLAIN` of `/places`
       recorded in ADR-0038 (AC-16).
-- [ ] T29 [devops]: docs/infrastructure.md: rehearsal step 5b with `places/` in **both** queries, disk figures, places in the erasure runbook, the deploy note (migrate first).
-- [ ] T30: rules. `directory.md` (D-26 to D-29; load after `keep()`; a conflict is not proof; `$photos` replaced, never mutated; two forms on the edit page), `directory-map.md` (why `photos` is not in the outer select
+- [x] T29 [devops]: docs/infrastructure.md: rehearsal step 5b with `places/` in **both** queries, disk figures, places in the erasure runbook, the deploy note (migrate first).
+- [x] T30: rules. `directory.md` (D-26 to D-29; load after `keep()`; a conflict is not proof; `$photos` replaced, never mutated; two forms on the edit page), `directory-map.md` (why `photos` is not in the outer select
       list), `media.md` (limiter name and scope; three owners; the sweep bullet names `places/`), `moderation.md`, `erasure.md` (`DirectoryPersonalData`), `listing.md` or `frontend.md` (the shared partials), `testing.md` if a new trap was met.
-- [ ] T31: the roadmap tick for 5f; CLAUDE.md status "Images are in progress (5g–5i left)"; `docs/history.md`; `FORboehpyk.md` (same feature, other guard: queue at the door or be told to try again; an exception that sounds like proof;
+- [x] T31: the roadmap tick for 5f; CLAUDE.md status "Images are in progress (5g–5i left)"; `docs/history.md`; `FORboehpyk.md` (same feature, other guard: queue at the door or be told to try again; an exception that sounds like proof;
       ten photos a page never shows still cost it a trip to disk).
 - [ ] T32: `/verify` → reviewer PASS, every AC checked.
 - [ ] T33 [owner]: listing-photos is live (or both go together, Q3); make room on the disk; back up database then media; migrate and deploy; add a photo to a real place **and keep it**; share the page; record disk use; run

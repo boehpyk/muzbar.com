@@ -721,7 +721,7 @@ photos from the old site.
       remove a photo.
 - [x] 5e. `search-thumbnails` — **built together with 5d** (owner, 2026-12-26). Covers on `/browse` cards, a placeholder when there is none. Its own
       slice because it changes the search query: **re-run the benchmark on the box** (before the deploy).
-- [ ] 5f. `place-photos` — up to **10** per shop, studio or rehearsal space, reusing 5d's gallery and
+- [x] 5f. `place-photos` — up to **10** per shop, studio or rehearsal space, reusing 5d's gallery and
       controls; cover in the `/places` list. The place's `version` guards parallel uploads. Admin removal.
 - [ ] 5g. `multi-file-upload` — choose several photos at once, for listings and places. A Stimulus
       controller sends them **one request per file, in turn**, so the request limits stay as they are;

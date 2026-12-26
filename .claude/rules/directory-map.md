@@ -19,6 +19,9 @@ runbook docs/infrastructure.md §*Directory: map tiles*):
 - **`/places` is one route, one statement, one limiter token.** Never a fragment/JSON endpoint, a
   header branch (`isXmlHttpRequest()`) or a second statement for the total or for "more pins" —
   `PlacesIndexTest` counts statements. More than 20 in view is a `ponytail:` (zoom in or page).
+- **`photos` comes from a subselect, never the outer select list**: `COUNT(*) OVER ()` keeps every matching row with its
+  columns, and with photos in them it spills to disk, past the 20 ms budget (measured, ADR-0038).
+- **The cover in a card's `h2` must add no text** (`alt=""`): the script titles the pin with the `h2`'s text.
 - **Drop, never refuse.** `kind`, `bbox`, `page` are read once from `$request->query->all()`; a bad
   one renders the page without it (200). Never `InputBag`'s typed getters (a 400 on `kind[]=x`).
 - **`BoundingBox` clamps; `GeoPoint` refuses — never "align" them.** Clamp **before** D-20's

@@ -263,5 +263,13 @@ places of 10 photos, 968 bytes each, `work_mem` 4 MB). The threshold is still 20
 | `photos->0` in the select list | 25.4–31.3 ms | 1 221 written |
 | The subselect | **11.2–11.3 ms** | 0 |
 
-**Still to be done:** the `EXPLAIN (ANALYZE, BUFFERS)` of the exact statement as shipped, with the same data
-(AC-16 of the slice). The figures above are the plan's, not that check.
+**The statement as shipped** (AC-16; 2026-12-26, same data in a temporary table, 300-character descriptions, seven runs per
+variant, other work running on the machine):
+
+| Statement | Execution | Temp blocks |
+|---|---|---|
+| Without photos | 14.5–16.2 ms | 0 |
+| **The subselect (shipped)** | **14.7–16.2 ms, one run 25.3 ms** | 0 |
+| `photos` in the select list | 30.2–32.6 ms | 1 305 written |
+
+The covers cost nothing measurable. The margin to 20 ms is the scan of 10 000 rows, not the photos.

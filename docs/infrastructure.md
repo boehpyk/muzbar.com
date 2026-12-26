@@ -293,7 +293,7 @@ Built by `identity-erasure` ([ADR-0044](./adr/0044-erasure-identity-orchestrates
 1. `/admin/users`, find the account, open it, type its email under **Delete account**. It is immediate,
    complete and cannot be undone. An admin account is refused: revoke `ROLE_ADMIN` on the console first.
 2. If it answers 500, press it again: every step is idempotent and the account row goes last. Photo files are deleted
-   before their listings, so after a failure some listings may show missing pictures until the second press.
+   before their listings and places, so after a failure some of them may show missing pictures until the second press.
 3. **Not reached — tell the requester if they ask:** database dumps and media archives until you delete them, Sentry and
    container logs until they age out, and mail already delivered. **After restoring an old dump, erase
    again** everyone erased since it was taken (no register is kept, so check the mailbox where the
@@ -1425,8 +1425,8 @@ docker compose exec -T app sh -c "$SCRATCH php bin/console doctrine:schema:valid
 # 5b. Every picture the restored database names has both files in the archive. Expect "PASSED".
 #     A failed psql or tar, or no picture at all, is "FAILED": then nothing was proven.
 #     Nothing is unpacked over production.
-docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT 'articles/' || (header_image->>'key') FROM editorial_article WHERE header_image IS NOT NULL UNION ALL SELECT 'listings/' || (p->>'key') FROM listing_listing, jsonb_array_elements(photos) p\"" > /tmp/media_keys.txt; keys_exit=$?
-expected=$(docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT (SELECT count(*) FROM editorial_article WHERE header_image IS NOT NULL) + (SELECT coalesce(sum(jsonb_array_length(photos)), 0) FROM listing_listing)\"")
+docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT 'articles/' || (header_image->>'key') FROM editorial_article WHERE header_image IS NOT NULL UNION ALL SELECT 'listings/' || (p->>'key') FROM listing_listing, jsonb_array_elements(photos) p UNION ALL SELECT 'places/' || (p->>'key') FROM directory_service_provider, jsonb_array_elements(photos) p\"" > /tmp/media_keys.txt; keys_exit=$?
+expected=$(docker compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d muzbar_restore_rehearsal -Atc \"SELECT (SELECT count(*) FROM editorial_article WHERE header_image IS NOT NULL) + (SELECT coalesce(sum(jsonb_array_length(photos)), 0) FROM listing_listing) + (SELECT coalesce(sum(jsonb_array_length(photos)), 0) FROM directory_service_provider)\"")
 tar -tf "$MEDIA" > /tmp/media_files.txt; tar_exit=$?
 missing=0; while read -r k; do for s in large thumb; do grep -qxF "./$k-$s.webp" /tmp/media_files.txt || { echo "MISSING $k-$s"; missing=$((missing+1)); }; done; done < /tmp/media_keys.txt
 keys=$(wc -l < /tmp/media_keys.txt); echo "psql exit $keys_exit, tar exit $tar_exit, keys $keys of ${expected:-unknown}, missing $missing"
@@ -1538,12 +1538,21 @@ Pictures share the disk with PostgreSQL; a full disk stops both. `/health/ready`
 `"disk":{"low":…,"used_percent":…}` (`low` from 90 %, or when it cannot be read) and the status code
 never depends on it, so add a keyword monitor on `"disk":{"low":true`.
 
-**2026-12-26: 85 % used**, before listing photos. Estimate (not measured): ~0.4 MB per photo, so ~2 MB per full listing, and
+**2026-12-26: 85 % used**, before listing and place photos. Estimate (not measured): ~0.4 MB per photo, so ~2 MB per full listing and ~4 MB per full place, and
 every media archive kept on the box doubles it. Record both numbers at each deploy that touches pictures:
 
 ```bash
 df -h /; docker compose exec -T app du -sh /srv/media; ls -lh backups/
 ```
+
+### Deploying place photos (owner, once)
+
+1. Listing photos (`listing-photos`) go first, or together with this: an image from `main` carries both, with their open checks.
+2. Make room: do not deploy above 85 % used. Back up the database, then the pictures (*Backup*, above).
+3. **Migrate before or with the code** (`Version20261226170000`): without the column every Directory page is a 500. The
+   previous image runs on the new schema. Rolling the *migration* back drops every reference to the files.
+4. Add a photo to a real place **and keep it**: while no place has a photo, one old orphan in `places/` stops the whole sweep.
+5. `muzbar:media:sweep --dry-run` must list `places`. Record the disk figures above.
 
 ### Slow uploads and Traefik (owner, once)
 
