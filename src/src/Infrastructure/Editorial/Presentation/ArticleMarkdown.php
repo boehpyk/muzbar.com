@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Editorial\Presentation;
 
+use App\Infrastructure\Editorial\Media\BodyPictures;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
@@ -23,8 +24,8 @@ use Twig\TwigFilter;
  * - `html_input: 'strip'`, never `escape` or `allow` — raw HTML in the source vanishes (an admin
  *   pasting a `<script>` sees it gone in the preview, not printed as text);
  * - `allow_unsafe_links: false` — no `javascript:`, `vbscript:`, `data:` (bar images, which we drop) `href`;
- * - images render as their alt text (`ImageAsAltTextRenderer`) — an article's one picture is
- *   its header image (ADR-0046);
+ * - an image renders as its alt text unless it is a stored body picture of ours
+ *   (`ArticleImageRenderer`, ADR-0046);
  * - `ExternalLinkExtension` adds **no syntax**: it only sets `rel="noopener"` on links whose host is
  *   not ours. No `nofollow`, no `noreferrer`, no `target`.
  *
@@ -37,7 +38,7 @@ final class ArticleMarkdown extends AbstractExtension
 {
     private readonly MarkdownConverter $converter;
 
-    public function __construct()
+    public function __construct(BodyPictures $pictures)
     {
         $environment = new Environment([
             'html_input' => 'strip',
@@ -53,7 +54,7 @@ final class ArticleMarkdown extends AbstractExtension
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new ExternalLinkExtension());
         // Above core's priority (0), so core's `<img>` renderer is never reached.
-        $environment->addRenderer(Image::class, new ImageAsAltTextRenderer(), 10);
+        $environment->addRenderer(Image::class, new ArticleImageRenderer($pictures), 10);
 
         $this->converter = new MarkdownConverter($environment);
     }

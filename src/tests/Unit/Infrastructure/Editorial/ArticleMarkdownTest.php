@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Infrastructure\Editorial;
 
+use App\Infrastructure\Editorial\Media\BodyPictures;
 use App\Infrastructure\Editorial\Presentation\ArticleMarkdown;
+use App\Infrastructure\Media\MediaStore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -21,7 +24,7 @@ final class ArticleMarkdownTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->markdown = new ArticleMarkdown();
+        $this->markdown = new ArticleMarkdown(new BodyPictures(new MediaStore(sys_get_temp_dir().'/muzbar-no-pictures', new NullLogger())));
     }
 
     public function testAnHtmlBlockIsStrippedNotEscaped(): void
