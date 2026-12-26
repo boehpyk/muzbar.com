@@ -57,7 +57,7 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 ### What the text may show
 
-- [ ] **AC-1 [T]** `![A red guitar](/media/article-body/{key}-large.webp)` with its file stored as 120×80 renders exactly
+- [x] **AC-1 [T]** `![A red guitar](/media/article-body/{key}-large.webp)` with its file stored as 120×80 renders exactly
       `<img src="/media/article-body/{key}-large.webp" alt="A red guitar" width="120" height="80" loading="lazy" />`, on the public page and in the admin preview.
 - [x] **AC-2 [T]** Each of these renders as its alt text, with no `<img>`: another site's URL; `https://muzbar.com/media/article-body/…` and `//host/media/article-body/…`;
       `/media/articles/…` (a header image) and `/media/listings/…`; the `-thumb` file; a query string or fragment; `../` in the path; a key of 31 or 33 characters, in upper case or
@@ -70,11 +70,11 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 ### Uploading
 
-- [ ] **AC-6 [T]** `POST /admin/articles/pictures` with a valid JPEG, PNG or WebP and a description answers **200** with a page holding the snippet in a read-only field and the picture.
+- [x] **AC-6 [T]** `POST /admin/articles/pictures` with a valid JPEG, PNG or WebP and a description answers **200** with a page holding the snippet in a read-only field and the picture.
       Two files exist in `article-body/`. **No row of any table changed.**
 - [x] **AC-7 [T]** The snippet, put in an article's text and rendered, gives one `<img>` whose `alt` is exactly the description, also for descriptions containing
       a backslash, square or round brackets, `*`, `_`, a backtick, `<`, `>`, `&`, `!`, `"`, `&amp;` or `<b>`.
-- [ ] **AC-8 [T]** Refusals answer **422** with one sentence and no snippet, and store no file:
+- [x] **AC-8 [T]** Refusals answer **422** with one sentence and no snippet, and store no file:
 
       | Case | Sentence |
       |---|---|
@@ -86,9 +86,9 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
       | Over 200 characters, or a line break or control character | *Describe the picture in 1–200 characters, on one line.* |
       | Bad CSRF token | the form's own sentence |
 
-- [ ] **AC-9 [T]** A bad description is refused **before** the picture is decoded.
-- [ ] **AC-10 [T]** Anonymous → redirect to `/login`; a signed-in member → 403; `GET` → 405. No file is stored in any of these.
-- [ ] **AC-11 [T]** The form is on the new and the edit page, outside the article form, with `target="_blank"`, a label for each field and both fields `required`. Saving an article
+- [x] **AC-9 [T]** A bad description is refused **before** the picture is decoded.
+- [x] **AC-10 [T]** Anonymous → redirect to `/login`; a signed-in member → 403; `GET` → 405. No file is stored in any of these.
+- [x] **AC-11 [T]** The form is on the new and the edit page, outside the article form, with `target="_blank"`, a label for each field and both fields `required`. Saving an article
       sends no file. A 422 of the article form or of the header image still shows it.
 
 ### In the browser
@@ -108,8 +108,8 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 - [x] **AC-20 [T]** (M-6) With body pictures 400 days old, named by no article at all, and one article with a header image, `muzbar:media:sweep` succeeds, deletes no body picture and still
       deletes an old orphan in `articles/`.
-- [ ] **AC-21 [T]** The same picture in two articles shows in both. After one of them drops it, or is a draft and is deleted, the files are still there; putting the snippet back shows it again.
-- [ ] **AC-22 [T]** Statement budgets are unchanged: an article page with body pictures runs exactly as many statements as without.
+- [x] **AC-21 [T]** The same picture in two articles shows in both. After one of them drops it, or is a draft and is deleted, the files are still there; putting the snippet back shows it again.
+- [x] **AC-22 [T]** Statement budgets are unchanged: an article page with body pictures runs exactly as many statements as without.
 - [ ] **AC-23 [T]** The Dockerfile `ls`-asserts the compiled controller and `deploy.yml` fetches it as JavaScript.
 - [ ] **AC-24** `make check` is green twice in a row and in CI; mutations (a) to (j) are all caught.
 
