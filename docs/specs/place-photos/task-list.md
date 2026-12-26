@@ -42,8 +42,8 @@
 - [x] T22: handler order, refusals and files (AC-21, AC-22); schema (AC-24).
 - [x] T23: conflicts on every path (AC-19, AC-20).
 - [x] T24: owner page, wall and shared limiter (AC-4 to AC-11); place form selectors in the existing tests.
-- [ ] T25: public pages, `/places`, budgets and privacy (AC-12 to AC-15).
-- [ ] T26: admin, erasure, sweep (AC-17, AC-18, AC-23).
+- [x] T25: public pages, `/places`, budgets and privacy (AC-12 to AC-15).
+- [x] T26: admin, erasure, sweep (AC-17, AC-18, AC-23).
 - [ ] T27: mutations of the plan's test plan; suite twice; CI-mode run (AC-25).
 
 ## Close
