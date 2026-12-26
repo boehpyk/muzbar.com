@@ -16,6 +16,10 @@
                 {# `expired` is decided in SQL against the Clock (listing-expiry D13) — never compare
                    dates here, or the page holds a fourth definition of "live". #}
                 <li class="draft draft-{{ draft.status }}{{ draft.expired ? ' draft-expired' }}">
+                    {% set cover = draft.photos.cover %}
+                    {% if cover is not null %}
+                        <img class="draft-cover" src="{{ listing_photo(cover.key, 'thumb') }}" alt="" width="{{ cover.width }}" height="{{ cover.height }}" loading="lazy">
+                    {% endif %}
                     <span class="draft-title">{{ draft.title }}</span>
                     <span class="draft-status">{{ draft.expired ? 'Expired' : draft.statusLabel }}</span>
                     <span class="draft-price">{{ draft.price }} {{ draft.currency }}</span>

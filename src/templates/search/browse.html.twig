@@ -154,7 +154,14 @@
                 <ol>
                     {% for hit in result.hits %}
                         <li class="search-hit">
-                            <a href="{{ path('app_listing_show', {id: hit.id}) }}">{{ hit.title }}</a>
+                            <a href="{{ path('app_listing_show', {id: hit.id}) }}">
+                                {% if hit.cover is not null %}
+                                    <img class="search-hit-cover" src="{{ listing_photo(hit.cover.key, 'thumb') }}" alt="" width="{{ hit.cover.width }}" height="{{ hit.cover.height }}" loading="lazy">
+                                {% else %}
+                                    <div class="search-hit-cover" aria-hidden="true"></div>
+                                {% endif %}
+                                {{ hit.title }}
+                            </a>
                             <span>{{ hit.price }} {{ hit.currency }}</span>
                             <time datetime="{{ hit.publishedAt }}">{{ hit.publishedAt|date('j M Y') }}</time>
                         </li>

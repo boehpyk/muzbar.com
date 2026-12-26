@@ -38,9 +38,28 @@
     <h2>Description</h2>
     <div class="text-sm">{{ listing.description|nl2br }}</div>
 
+    {% set photos = listing.photos.toList %}
+    {% if photos is not empty %}
+        <section class="admin-listing-photos">
+            <h2>Photos</h2>
+            <p class="text-sm text-stone-600">“Take down” hides the page but keeps the files: whoever has a photo's address can still open it. Removing a photo deletes its files. This cannot be undone, and the seller is not told.</p>
+            <ol class="flex flex-wrap gap-4">
+                {% for photo in photos %}
+                    <li class="flex-col">
+                        <a href="{{ listing_photo(photo.key, 'large') }}"><img class="h-40 w-auto rounded-md" src="{{ listing_photo(photo.key, 'thumb') }}" alt="Photo {{ loop.index }} of {{ loop.length }}: {{ listing.title }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></a>
+                        <form method="post" action="{{ path('admin_listing_photo_remove', {id: listing.id, key: photo.key}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('remove-listing-photo-' ~ photo.key) }}">
+                            <button type="submit">Remove photo {{ loop.index }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
+
     <section class="mt-10">
         <h2>Delete listing</h2>
-        <p class="text-sm text-stone-600">Deletes the listing, its details and undelivered mail about it. This cannot be undone.{% if listing.status.value in ['published', 'withdrawn'] %} To hide it instead, use “Take down”.{% endif %}</p>
+        <p class="text-sm text-stone-600">Deletes the listing, its details, its photos and undelivered mail about it. This cannot be undone.{% if listing.status.value in ['published', 'withdrawn'] %} To hide it instead, use “Take down”.{% endif %}</p>
         {% if listing.enquiries > 0 %}
             <p class="admin-listing-enquiries">{{ listing.enquiries }} {{ listing.enquiries == 1 ? 'enquiry' : 'enquiries' }} from buyers will be deleted too{% if listing.reported > 0 %}, including {{ listing.reported }} reported as spam. The {{ listing.reported == 1 ? 'report' : 'reports' }} will be lost{% endif %}.</p>
         {% endif %}

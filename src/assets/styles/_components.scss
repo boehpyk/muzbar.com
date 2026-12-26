@@ -90,17 +90,30 @@
 .search-hit {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-1) var(--space-3);
     padding: var(--space-3) 0;
     border-bottom: 1px solid var(--rule);
 }
 
 .search-hit a {
+    display: flex;
     flex: 1 1 100%;
+    align-items: center;
+    gap: var(--space-3);
     font-family: var(--font-display);
     font-weight: 700;
     text-decoration: none;
+}
+
+// The cover, or an empty box of the same size for a listing without photos, so the titles line up.
+.search-hit-cover {
+    flex: none;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    object-fit: cover;
 }
 
 .search-hit span {
@@ -149,6 +162,35 @@
 // ---------- the public listing page (/listings/{id}) ----------
 .listing {
     max-width: 48rem;
+}
+
+.listing-gallery {
+    margin-bottom: var(--space-4);
+}
+
+// Letterboxed when tall. No `width: auto`: it would drop the width attribute, and with it the space
+// the browser reserves before the picture arrives.
+.listing-cover {
+    display: block;
+    max-height: 80vh;
+    object-fit: contain;
+    object-position: left;
+}
+
+.listing-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.listing-thumbs img {
+    display: block;
+    width: 8rem;
+    height: 8rem;
+    object-fit: cover;
 }
 
 .listing-price {
@@ -279,6 +321,37 @@
     margin-left: var(--space-3);
 }
 
+// The Photos section, above the listing form (listing-photos).
+.listing-photos {
+    margin-bottom: var(--space-5);
+}
+
+.listing-photo-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.listing-photo {
+    width: 14rem;
+    max-width: 100%;
+}
+
+.listing-photo img {
+    display: block;
+    width: 100%;
+    height: 10rem;
+    margin-bottom: var(--space-2);
+    background: var(--surface);
+    object-fit: contain;
+}
+
+.listing-photo-cover {
+    color: var(--muted);
+}
+
 .listing-withdraw {
     margin-top: var(--space-4);
 }
@@ -296,6 +369,13 @@
     gap: var(--space-1) var(--space-3);
     padding: var(--space-3) 0;
     border-bottom: 1px solid var(--rule);
+}
+
+.draft-cover {
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius);
+    object-fit: cover;
 }
 
 .draft-title {
