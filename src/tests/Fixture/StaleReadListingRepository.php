@@ -33,9 +33,19 @@ final readonly class StaleReadListingRepository implements ListingRepository
         return $id->equals($this->stale->id()) ? $this->stale : $this->inner->get($id);
     }
 
+    public function getLocked(ListingId $id): Listing
+    {
+        return $this->inner->getLocked($id);
+    }
+
     public function save(Listing $listing): void
     {
         $this->inner->save($listing);
+    }
+
+    public function savePhotos(Listing $listing): void
+    {
+        $this->inner->savePhotos($listing);
     }
 
     public function dueForRenewalReminder(\DateTimeImmutable $now, \DateTimeImmutable $dueBy, int $limit): array

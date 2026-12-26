@@ -8,9 +8,12 @@ use App\Infrastructure\Media\MediaReferences;
 use App\Infrastructure\Media\MediaStore;
 use App\Infrastructure\Media\SweepMediaCommand;
 use App\Tests\Factory\ArticleFactory;
+use App\Tests\Factory\ListingFactory;
 use App\Tests\Fixture\FrozenClock;
 use App\Tests\Fixture\RecordingLogger;
 use App\Tests\Support\ClearsMediaDir;
+use App\Tests\Support\HandlesListingPhotos;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -18,10 +21,13 @@ use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Console\Tester\CommandTester;
 
-/** article-header-image AC-19, AC-20 (M-5). Ages are set with `touch()` against a frozen clock. */
+/** article-header-image AC-19, AC-20 (M-5); listing-photos AC-23. Ages are set with `touch()` against a frozen clock. */
 final class SweepMediaCommandTest extends KernelTestCase
 {
     use ClearsMediaDir;
+    use HandlesListingPhotos;
+
+    private Connection $db;
 
     private const string NOW = '2027-01-10T12:00:00+00:00';
     private const int WEEK = 7 * 86400;
@@ -245,5 +251,66 @@ final class SweepMediaCommandTest extends KernelTestCase
         self::assertCount(6, self::storedFiles());
         self::assertSame([], array_intersect(self::filesOf(self::key('4')), self::storedFiles()));
         self::assertSame(1, substr_count((string) file_get_contents($log, false, null, $offset), 'media sweep run'), 'The line reaches the log although nothing failed.');
+    }
+
+    private function boot(): void
+    {
+        self::bootKernel();
+        $db = self::getContainer()->get(Connection::class);
+        self::assertInstanceOf(Connection::class, $db);
+        $this->db = $db;
+    }
+
+    private function wiredSweep(): CommandTester
+    {
+        self::assertNotNull(self::$kernel);
+
+        return new CommandTester((new Application(self::$kernel))->find('muzbar:media:sweep'));
+    }
+
+    public function testListingPhotosAreSweptBesideArticlesAndKeptInEveryState(): void
+    {
+        $this->boot();
+        ArticleFactory::new()->illustrated(self::key('1'))->create();
+        foreach (self::filesOf(self::key('1')) as $name) {
+            self::put('articles', $name, 30 * 86400, time());
+        }
+        $keys = [];
+        foreach (self::states() as [$state]) {
+            array_push($keys, ...$this->givePhotos(self::inState(ListingFactory::new(), $state)->create()->id()->toString(), 2));
+        }
+        $young = self::newKey();
+        $old = self::newKey();
+        self::writeFiles($young, $old);
+        foreach (self::listingFiles() as $name) {
+            touch(self::mediaDir().'/listings/'.$name, time() - (str_starts_with($name, $young) ? 86400 : 400 * 86400));
+        }
+
+        $tester = $this->wiredSweep();
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('articles: kept 2, deleted 0, missing 0', $tester->getDisplay());
+        self::assertMatchesRegularExpression('/listings: kept \d+, deleted 2, missing 0/', $tester->getDisplay());
+        self::assertSame(self::filesFor($young, ...$keys), self::listingFiles());
+    }
+
+    public function testAMalformedPhotoStopsTheSweepSoNothingIsDeleted(): void
+    {
+        $this->boot();
+        $id = ListingFactory::createOne()->id()->toString();
+        $this->db->executeStatement("UPDATE listing_listing SET photos = '[{\"width\": 1}]' WHERE id = ?", [$id]);
+        $orphan = self::newKey();
+        self::writeFiles($orphan);
+        foreach (self::listingFiles() as $name) {
+            touch(self::mediaDir().'/listings/'.$name, time() - 30 * 86400);
+        }
+
+        try {
+            self::assertNotSame(0, $this->wiredSweep()->execute([]));
+        } catch (\UnexpectedValueException) {
+        }
+
+        self::assertSame(self::filesFor($orphan), self::listingFiles());
     }
 }

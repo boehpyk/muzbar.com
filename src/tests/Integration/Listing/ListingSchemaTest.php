@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Listing;
 
+use App\Domain\Listing\Port\Categories;
+use App\Domain\Listing\Port\ListingRepository;
+use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\Photo;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -45,6 +49,7 @@ final class ListingSchemaTest extends KernelTestCase
             'id' => ['uuid', null, 'NO'],
             'location_latitude' => ['double precision', null, 'YES'],
             'location_longitude' => ['double precision', null, 'YES'],
+            'photos' => ['jsonb', null, 'NO'],
             'price_amount' => ['bigint', null, 'NO'],
             'price_currency' => ['character varying', 3, 'NO'],
             'published_at' => ['timestamp with time zone', null, 'YES'],
@@ -139,6 +144,50 @@ final class ListingSchemaTest extends KernelTestCase
         );
 
         self::assertSame(['draft', null], array_values($this->db->fetchAssociative('SELECT status, published_at FROM listing_listing WHERE id = ?', [$id]) ?: []));
+    }
+
+    /** listing-photos AC-24: the default stays, so an `INSERT` that does not name the column works. */
+    public function testPhotosDefaultsToAnEmptyJsonbList(): void
+    {
+        $id = '018f5b2a-0000-7000-8000-0000000000ab';
+        $this->insertADraft($id);
+
+        self::assertSame('[]', $this->db->fetchOne('SELECT photos::text FROM listing_listing WHERE id = ?', [$id]));
+    }
+
+    /** listing-photos AC-24: a photo-only write leaves the search text row alone. */
+    public function testAPhotoOnlyWriteDoesNotTouchTheSearchText(): void
+    {
+        $id = '018f5b2a-0000-7000-8000-0000000000ac';
+        $this->insertADraft($id);
+        // `ctid` moves with every UPDATE of the row, also within one transaction.
+        $version = fn (): mixed => $this->db->fetchOne('SELECT ctid::text FROM search_listing_text WHERE listing_id = ?', [$id]);
+        $before = $version();
+        self::assertIsString($before);
+        $repository = self::getContainer()->get(ListingRepository::class);
+        $categories = self::getContainer()->get(Categories::class);
+        self::assertInstanceOf(ListingRepository::class, $repository);
+        self::assertInstanceOf(Categories::class, $categories);
+
+        $categories->holdSteady(static function () use ($repository, $id): void {
+            $listing = $repository->getLocked(ListingId::fromString($id));
+            $listing->addPhoto($listing->sellerId(), Photo::of(str_repeat('a', 32), 1, 1));
+            $repository->savePhotos($listing);
+        });
+
+        self::assertNotSame('[]', $this->db->fetchOne('SELECT photos::text FROM listing_listing WHERE id = ?', [$id]));
+        self::assertSame($before, $version());
+        $this->db->executeStatement("UPDATE listing_listing SET title = 'Other' WHERE id = ?", [$id]);
+        self::assertNotSame($before, $version(), 'The probe sees a rewrite.');
+    }
+
+    private function insertADraft(string $id): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO listing_listing (id, seller_id, category_id, title, description, price_amount, price_currency, status)
+             VALUES (?, '018f5b2a-0000-7000-8000-0000000000a1', '018f5b2a-0000-7000-8000-0000000000e1', 'Legacy', '', 100, 'EUR', 'draft')",
+            [$id],
+        );
     }
 
     public function testThePrimaryKeyIsId(): void

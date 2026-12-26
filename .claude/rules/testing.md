@@ -29,10 +29,9 @@ paths:
   Build aggregates via a Foundry factory that goes through the aggregate's
   own named constructor (`instantiateWith()`), never around it.
   **DAMA rolls back Postgres, not Redis** — anything cached survives between tests and must be
-  cleared in `setUp()` via the `ClearsRateLimiters` trait. The `cache.rate_limiter` pool now backs
-  **four** limiters (`login_throttling`, `verification_email_resend`, `password_reset_request` and
-  `password_reset_submit`) — plus `launch_signup` on the coming-soon stub — so a test driving `/login`, `/verify-email/resend`, `/forgot-password`
-  or either reset route needs it. The cheap proof that you got it right is to **run `make test`
+  cleared in `setUp()` via the `ClearsRateLimiters` trait. The `cache.rate_limiter` pool backs
+  `login_throttling` and **every** limiter in `config/packages/rate_limiter.yaml`, so a test driving a limited route
+  (`/login`, `/forgot-password`, a photo upload …) needs it. The cheap proof that you got it right is to **run `make test`
   twice in a row** — a second run that fails is the classic symptom.
   **Redis state is no longer only rate limiters.** `identity-challenge-pruning` added two keys —
   `identity:challenge_pruning:lock` and `identity:challenge_pruning:last_run` — written straight

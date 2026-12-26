@@ -23,6 +23,8 @@ paths:
 - **Add `taken_down_by` before a second `ROLE_ADMIN` is granted** (ADR-0042 D4).
 - **Never `kind` as a controller variable in an admin template** — `admin/layout.html.twig` `set`s its own
   `kind` (the raw query value) in the shared context, which overwrites yours (`placeKind` on `/admin/places`).
+- **"Take down" keeps the photo files**: whoever has a photo's URL can still open it. Remove the photo too. Removal works in
+  every status, is not recorded and tells nobody (ADR-0047); a moderator can neither add nor reorder (L-41).
 - **A new table with a `listing_id` belongs in `DoctrineListingRepository::remove()`** — `DeleteListingTest` finds tables
   by that column and fails until the fixture has a row in it. Lock the row **first**, delete the listing **last**.
 - **Never drop `lockRow()`'s refusal from `writeValues()`**: an `UPDATE` of a deleted listing is silent, and the values

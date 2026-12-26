@@ -25,6 +25,7 @@ runbook docs/infrastructure.md §*Search: latency benchmark*):
 - **Service time first.** Load p95 ≫ 1-client p95 is a queue, not a query. On the 4-core box the
   queue is the CPU: the stock `pm.max_children = 5` already saturates it, and 12 children were
   slower. Don't "fix" the pool without re-measuring on more cores.
+- **Three seeded listings in four have 1–5 photos**, from hashes of the seed and row, never `mt_rand`. The rows name no files.
 - **`/browse` is rate-limited** (`browse`, 30/min per IP, `BROWSE_RATE_LIMIT`). The test env and
   `app-bench` raise it to 1 000 000 — the suite and k6 are each one IP. A test that wants the 429
   exhausts the bucket through `limiter.browse` (`BrowseRateLimitTest`), with `ClearsRateLimiters`.

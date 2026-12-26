@@ -20,6 +20,7 @@ use App\Domain\Listing\Exception\ListingDeletionNotConfirmed;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\Categories;
 use App\Domain\Listing\Port\ListingRepository;
+use App\Domain\Listing\Port\PhotoFiles;
 use App\Tests\Factory\AttributeFactory;
 use App\Tests\Factory\CategoryFactory;
 use App\Tests\Factory\ListingFactory;
@@ -202,12 +203,12 @@ final class DeleteListingTest extends KernelTestCase
     public function testEverythingHappensInsideHoldSteady(): void
     {
         $categories = new ObservedCategories($this->service(Categories::class));
-        $handler = new DeleteListingHandler(new ObservedListingRepository($this->service(ListingRepository::class), $categories), $categories);
+        $handler = new DeleteListingHandler(new ObservedListingRepository($this->service(ListingRepository::class), $categories), $categories, $this->service(PhotoFiles::class));
         $listing = $this->listing('draft');
 
         $handler(new DeleteListing($listing->id()->toString(), $listing->title()->toString()));
 
-        self::assertSame([['get', true], ['remove', true]], $categories->calls());
+        self::assertSame([['getLocked', true], ['remove', true]], $categories->calls());
     }
 
     /** AC-9: `holdSteady()` is one transaction, so a failure after the last delete takes them all back. */
