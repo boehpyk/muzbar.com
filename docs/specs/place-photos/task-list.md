@@ -44,7 +44,7 @@
 - [x] T24: owner page, wall and shared limiter (AC-4 to AC-11); place form selectors in the existing tests.
 - [x] T25: public pages, `/places`, budgets and privacy (AC-12 to AC-15).
 - [x] T26: admin, erasure, sweep (AC-17, AC-18, AC-23).
-- [ ] T27: mutations of the plan's test plan; suite twice; CI-mode run (AC-25).
+- [x] T27: mutations of the plan's test plan; suite twice; CI-mode run (AC-25).
 
 ## Close
 - [ ] T28 [owner + devops]: hand checks on dev: 10 parallel uploads, JavaScript off, keyboard and screen reader, a phone with the card strip, layout shift; `EXPLAIN` of `/places`
