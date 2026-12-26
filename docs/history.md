@@ -603,6 +603,14 @@ files wait for the sweep. `/places` reads covers in a subselect (the plain colum
 became two partials shared with listings, and the upload limit one bucket (`photo_upload`). No JavaScript, no new ADR:
 ADR-0036/0038/0042/0044/0047 amendments. **Migrate before or with the code** (`Version20261226170000`).
 
+`multi-file-upload` (2026-12-26) — Phase 3 item 5g: choose several photos at once on a listing's or place's edit page. One lazy
+Stimulus controller (`photo_upload_controller.js`) posts the existing form **once per file, in turn**, and reads the edit page the
+303 leads to: its flash is about that file, its Photos section shows the photos, a fresh token and whether there is room. So
+**no PHP, route or JSON reply was added**, which listing-photos' plan D13 had expected. A refused file does not stop the batch; no
+usable answer does ("not confirmed", never retried). `multiple` is set by the script, so without JavaScript nothing changes. The
+server contract is pinned by `PhotoUploadContractTest`; **the loop itself is checked by hand**, there is no JavaScript runner.
+No new ADR, no migration.
+
 One Phase 0 item still carries over — the Claude Code hooks from
 [docs/tooling.md](./tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

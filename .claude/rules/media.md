@@ -41,6 +41,9 @@ runbook docs/infrastructure.md §*Media (runbook)*):
   database first.
 - **Members' uploads need a per-user limit** (`photo_upload`, 100 per 24 h, **one bucket for listings and places**: it protects the box, not a context), consumed last, just before decoding:
   what is refused for nothing costs no token.
+- **Several files are several requests** (`photo_upload_controller.js`), one after the other: the 10 MB / 12 MB limits stay as they
+  are. **The script never retries**, because an upload is not idempotent: no usable answer means "not confirmed" and the batch
+  stops. The browser itself may resend a POST whose connection died, so a duplicate photo is rare but possible.
 - **A refusal after `keep()` discards its own files; any other failure does not** (the commit may have succeeded).
 - **Erasure is the one place where files go before the row** (ADR-0047): see `erasure`. Everywhere else M-4 holds.
 - **While no listing has a photo, one old orphan in `listings/` stops the whole sweep** (`critical` daily). One photo ends it.

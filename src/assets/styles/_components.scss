@@ -221,6 +221,20 @@
     color: var(--muted);
 }
 
+// What became of the chosen files (photo_upload_controller.js). Empty until the first batch.
+.photo-manager-report {
+    overflow-wrap: anywhere;
+}
+
+.photo-manager-report > :empty {
+    display: none;
+}
+
+// While a batch is sent.
+.photo-manager > [inert] {
+    opacity: 0.5;
+}
+
 // ---------- the public listing page (/listings/{id}) ----------
 .listing {
     max-width: 48rem;
