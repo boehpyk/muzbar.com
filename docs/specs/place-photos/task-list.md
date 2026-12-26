@@ -17,13 +17,13 @@
 - [x] T6: mapping and migration, default kept; `make migration.make` empty afterwards (AC-24).
 
 ## Application [domain-modeler]
-- [ ] T7: `PlacePhotoFiles` as `PhotoFiles` with its alias [symfony-dev], first, so that no handler lacks its adapter.
+- [x] T7: `PlacePhotoFiles` as `PhotoFiles` with its alias [symfony-dev], first, so that no handler lacks its adapter.
 - [ ] T8: `AddPhoto` and handler; at the call site: why the place is loaded after `keep()`, and why a conflict does not discard (plan D2, D3).
 - [ ] T9: `RemovePhoto`, `MakePhotoCover` and handlers.
 - [ ] T10: `RemovePhotoAsModerator` and handler.
 
 ## Infrastructure [symfony-dev]
-- [ ] T11: `PlacePhotoFiles`: `directory()`, `keysInUse()` (`MediaReferences`), the `place_photo()` Twig function.
+- [x] T11: `PlacePhotoFiles`: `directory()`, `keysInUse()` (`MediaReferences`), the `place_photo()` Twig function.
 - [ ] T12: `DirectoryPersonalData`: transaction, lock, files, rows; the comment names M-4 and says why it is inverted (plan D11).
 - [ ] T13: `photos` in `findPublished()`, `findOwned()`, `ownedBy()`, `findForAdmin()`.
 - [ ] T14: the subselect in `published()`, with the measurement in its comment (plan D8).

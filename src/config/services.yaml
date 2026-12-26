@@ -64,6 +64,7 @@ services:
     App\Domain\Notification\Port\SearchAlertRepository: '@App\Infrastructure\Notification\Persistence\Doctrine\DoctrineSearchAlertRepository'
     App\Domain\Notification\Port\AlertNotices: '@App\Infrastructure\Notification\Persistence\Dbal\DbalAlertNotices'
     App\Domain\Directory\Port\ServiceProviderRepository: '@App\Infrastructure\Directory\Persistence\Doctrine\DoctrineServiceProviderRepository'
+    App\Domain\Directory\Port\PhotoFiles: '@App\Infrastructure\Directory\Media\PlacePhotoFiles'
     App\Domain\Editorial\Port\ArticleRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineArticleRepository'
     App\Domain\Editorial\Port\HeaderImages: '@App\Infrastructure\Editorial\Media\ArticleImages'
     App\Domain\Editorial\Port\GearBrandRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineGearBrandRepository'
