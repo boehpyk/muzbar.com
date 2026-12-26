@@ -106,7 +106,7 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 ### Files, and nothing else moved
 
-- [ ] **AC-20 [T]** (M-6) With body pictures 400 days old, named by no article at all, and one article with a header image, `muzbar:media:sweep` succeeds, deletes no body picture and still
+- [x] **AC-20 [T]** (M-6) With body pictures 400 days old, named by no article at all, and one article with a header image, `muzbar:media:sweep` succeeds, deletes no body picture and still
       deletes an old orphan in `articles/`.
 - [ ] **AC-21 [T]** The same picture in two articles shows in both. After one of them drops it, or is a draft and is deleted, the files are still there; putting the snippet back shows it again.
 - [ ] **AC-22 [T]** Statement budgets are unchanged: an article page with body pictures runs exactly as many statements as without.
