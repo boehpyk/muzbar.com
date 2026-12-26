@@ -10,18 +10,22 @@ use App\Domain\Listing\Exception\ListingDeletionNotConfirmed;
 use App\Domain\Listing\Exception\ListingNotFound;
 use App\Domain\Listing\Port\Categories;
 use App\Domain\Listing\Port\ListingRepository;
+use App\Domain\Listing\Port\PhotoFiles;
 use App\Domain\Listing\ValueObject\ListingId;
+use App\Domain\Listing\ValueObject\Photos;
 
 /**
- * Deletes a listing and everything kept about it (ADR-0042 amendment). No aggregate method: no status
- * refuses it, and an aggregate does not govern its own non-existence (ADR-0012). The confirmation is
- * checked **here**, before the first delete, so no caller can skip it. No event, nobody is told.
+ * Deletes a listing and everything kept about it, its photos' files included (ADR-0042 amendment). No
+ * aggregate method: no status refuses it, and an aggregate does not govern its own non-existence
+ * (ADR-0012). The confirmation is checked **here**, before the first delete, so no caller can skip it.
+ * No event, nobody is told.
  */
 final readonly class DeleteListingHandler
 {
     public function __construct(
         private ListingRepository $listings,
         private Categories $categories,
+        private PhotoFiles $files,
     ) {
     }
 
@@ -31,8 +35,9 @@ final readonly class DeleteListingHandler
      */
     public function __invoke(DeleteListing $command): void
     {
-        $this->categories->holdSteady(function () use ($command): void {
-            $listing = $this->listings->get(self::listingId($command->listingId));
+        $photos = $this->categories->holdSteady(function () use ($command): Photos {
+            // Locked: a photo added after an unlocked read would leave its files behind.
+            $listing = $this->listings->getLocked(self::listingId($command->listingId));
 
             // Blank is refused on its own: L-3 allows a title of no-break spaces, which `spaced()` makes empty too.
             // A stored title is never null here (L-3), so an unreadable confirmation never matches.
@@ -41,7 +46,12 @@ final readonly class DeleteListingHandler
             }
 
             $this->listings->remove($listing);
+
+            return $listing->photos();
         });
+
+        // After the commit, never inside the closure; the reasons are in `RemoveListingPhotoHandler`.
+        $this->files->discard(...$photos->toList());
     }
 
     /** A browser shows a run of spaces as one, so a title copied from the page has lost them. Null: invalid UTF-8. */

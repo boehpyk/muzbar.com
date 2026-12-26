@@ -106,3 +106,14 @@ while any listing uses it (C-23), so test data kept categories alive for ever.
 5. **Take-down stays the moderation tool.** As there: no event, no mail, no record of who.
 6. **Accepted:** a renewal reminder already queued names the title, not the id, and still goes out; an enquiry
    racing the delete may leave a row without a listing.
+
+### Amendment, 2026-12-26 — a moderator removes a single photo ([ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md))
+
+1. **`Listing::removePhotoAsModerator()` takes no `SellerId`** (decision 1) and works in every status. Unlike a
+   take-down it accepts a draft: a draft was never public, but its files are, to whoever has the URL.
+2. **Decision 3 holds.** The photo that becomes the cover was already on the page. There is no way to add or reorder.
+3. **Not recorded, and the seller is not told**, as with deleting a listing.
+4. **Take-down hides the page and keeps the files.** To take a picture off the site, remove the photo too.
+5. **Decision 6's gap has a cheap fix now**: the seller's `withdraw()` and `publish()` handlers could load with
+   `getLocked()`, with no `version` column. Not done yet.
+6. **`DeleteListing` loads with `getLocked()`** and discards the photos' files after the commit.
