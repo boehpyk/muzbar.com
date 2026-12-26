@@ -25,7 +25,23 @@
 - [x] T10: `MediaStoreTest` (`sizeOf()`: present, missing, not an image) and the sweep (AC-20).
 - [x] T11: `ArticleBodyPictureTest`: AC-6, AC-8 to AC-11, AC-21, AC-22, and the markup the script reads.
 - [x] T12: `ArticlePictureScanTest`: AC-19, AC-23.
-- [ ] T13: mutations (a) to (j), one at a time, each result written here; the suite twice, never two at once; once with `-d zend.assertions=-1` (AC-24).
+- [x] T13: mutations (a) to (j), one at a time, each result written here; the suite twice, never two at once; once with `-d zend.assertions=-1` (AC-24).
+  **Result (2026-12-27): all ten caught.** Each was applied alone, its test files run, the file restored and the non-test diff seen empty.
+
+  | | Mutation | Caught by |
+  |---|---|---|
+  | a | pattern without `^` | `ArticleMarkdownTest`: another site, our own absolute URL, protocol-relative, `data:`/`javascript:` before the path (5) |
+  | b | pattern without `$` | `ArticleMarkdownTest`: query, fragment, longer extension, trailing slash and space (7) |
+  | c | `articles` accepted as directory | `ArticleMarkdownTest`: a header image (1) |
+  | d | file check dropped | `ArticleMarkdownTest`: missing, empty, not an image; `ArticleBodyPictureTest`: the page with a missing file |
+  | e | raw HTML in `alt` | `ArticleMarkdownTest`: raw HTML vanishes (1) |
+  | f | tag built by hand, `alt` unescaped | `ArticleMarkdownTest`: escaping, and three round trips |
+  | g | snippet without escaping | `ArticleMarkdownTest`: 14 round trips |
+  | h | `AltText` after `keep()` | `ArticleBodyPictureTest`: the two AC-9 cases and six description refusals |
+  | i | `BodyPictures` claims its directory, keys from the text | `SweepMediaCommandTest`: AC-20 (the sweep refuses: nothing refers to any file in `article-body`) |
+  | j | refusal answered with 200 | `ArticleBodyPictureTest`: 18 refusal cases |
+
+  Suite: 5303 tests, 14 skipped, green with `-d zend.assertions=-1` and again in this commit's hook. CI itself has not run (not pushed).
 
 ## Close
 - [ ] T14 [owner + devops]: hand checks on dev, AC-12 to AC-18: Chrome and Firefox, a phone, a screen reader, JavaScript off. Write each result here.
