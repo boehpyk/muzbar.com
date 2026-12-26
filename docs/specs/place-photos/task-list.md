@@ -38,8 +38,8 @@
 - [x] T20: photos and the remove action on the admin place page, with the "Take down keeps the files" sentence.
 
 ## Tests [qa]
-- [ ] T21: Domain unit tests (AC-1 to AC-3).
-- [ ] T22: handler order, refusals and files (AC-21, AC-22); schema (AC-24).
+- [x] T21: Domain unit tests (AC-1 to AC-3).
+- [x] T22: handler order, refusals and files (AC-21, AC-22); schema (AC-24).
 - [ ] T23: conflicts on every path (AC-19, AC-20).
 - [ ] T24: owner page, wall and shared limiter (AC-4 to AC-11); place form selectors in the existing tests.
 - [ ] T25: public pages, `/places`, budgets and privacy (AC-12 to AC-15).
