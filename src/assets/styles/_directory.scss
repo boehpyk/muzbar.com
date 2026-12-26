@@ -50,6 +50,18 @@
     font-weight: 700;
 }
 
+// The cover on "Your places" and on a `/places` card. A place without photos gets an empty box of the
+// same size on its card, so the names line up.
+.place-list-cover,
+.place-card-cover {
+    flex: none;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    object-fit: cover;
+}
+
 .place-form-channel {
     margin-top: var(--space-4);
 }
@@ -91,6 +103,12 @@
     h2 {
         margin: 0 0 var(--space-1);
         font-size: var(--step-1);
+    }
+
+    h2 a {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
     }
 
     p {
@@ -206,6 +224,11 @@
 
             &[aria-current="true"] {
                 border-color: var(--accent);
+            }
+
+            // The card itself is `--surface` here, and the empty box must still show.
+            .place-card-cover {
+                background: var(--paper);
             }
         }
     }

@@ -33,8 +33,8 @@
 - [x] T16: `_photo_gallery.html.twig` and `_photo_manager.html.twig` out of the listing templates; neutral CSS class names; three test selectors. **No visible change.**
 - [x] T17: `PlacePhotoFormType`, `PlacePhotosController`; `photoForm` in `MyPlacesController::page()`; the manager above the place form.
       `/my-places/new` says "Save the place first, then add its photos and rooms."
-- [ ] T18: gallery and `og:image` on the public page.
-- [ ] T19: cover and placeholder on `/places` cards, cover on "Your places"; SCSS. No JavaScript.
+- [x] T18: gallery and `og:image` on the public page.
+- [x] T19: cover and placeholder on `/places` cards, cover on "Your places"; SCSS. No JavaScript.
 - [ ] T20: photos and the remove action on the admin place page, with the "Take down keeps the files" sentence.
 
 ## Tests [qa]
