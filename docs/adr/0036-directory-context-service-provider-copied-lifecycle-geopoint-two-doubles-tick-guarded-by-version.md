@@ -211,7 +211,7 @@ D-17 allows room writes in it. The admin take-down/reinstate is a new write path
 
 ### Amendment, 2026-12-26 — photos: D-26…D-29, four more write paths, and what a conflict does not prove (`place-photos`)
 
-A place gains up to ten photos ([spec](../specs/place-photos/feature-spec.md); [plan](../specs/place-photos/technical-plan.md)
+A place gains up to ten photos ([spec](../specs/archive/place-photos/feature-spec.md); [plan](../specs/archive/place-photos/technical-plan.md)
 D1–D12), as values in one `jsonb` column for the reasons of [ADR-0047](./0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md) decision 1. The photo types are
 copies of Listing's (decision 1).
 

@@ -1,22 +1,23 @@
 # Feature Spec: place-photos
 
 > The *what & why*. Disposable: it dies once the feature ships. Must not contradict the
-> [Constitution](../../constitution.md) or an accepted ADR.
+> [Constitution](../../../constitution.md) or an accepted ADR.
 
 - **Feature:** `place-photos`, Phase 3 item **5f**: up to ten photos on a shop, studio or rehearsal space, managed by its owner.
 - **Bounded context(s):** **`Directory`** only (the aggregate `ServiceProvider` gains its photos). It reuses
   `Infrastructure/Media` unchanged and shares two templates and one upload limiter with the listing pages.
-- **Related PRD items:** US-3 (business profile). Photos are owner decisions of 2026-12-25 ([roadmap](../../roadmap.md),
+- **Related PRD items:** US-3 (business profile). Photos are owner decisions of 2026-12-25 ([roadmap](../../../roadmap.md),
   *Images*); **settled, not reopened here**.
-- **Governing ADRs:** [0036](../../adr/0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md),
-  [0037](../../adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md),
-  [0038](../../adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md),
-  [0042](../../adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md),
-  [0044](../../adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md),
-  [0046](../../adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md),
-  [0047](../../adr/0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md).
+- **Governing ADRs:** [0036](../../../adr/0036-directory-context-service-provider-copied-lifecycle-geopoint-two-doubles-tick-guarded-by-version.md),
+  [0037](../../../adr/0037-rooms-parts-of-service-provider-inner-entity-jsonb-guarded-by-version.md),
+  [0038](../../../adr/0038-directory-map-osm-raster-tiles-through-an-nginx-cache-places-is-the-component.md),
+  [0042](../../../adr/0042-moderation-a-roles-act-beside-ownerships-a-taken-down-state-a-moderator-never-makes-anything-public.md),
+  [0044](../../../adr/0044-erasure-identity-orchestrates-each-context-deletes-what-it-holds-the-account-row-last.md),
+  [0046](../../../adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md),
+  [0047](../../../adr/0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md).
   **No new ADR**: dated amendments only (plan D12).
-- **Status:** Approved by the owner 2026-12-26, with the recommended answers to Q1 to Q4
+- **Status:** Approved by the owner 2026-12-26, with the recommended answers to Q1 to Q4.
+  **Closed 2026-12-26**: merged as #78 (`b0367f2`), deployed the same day, checked on the box by the owner
 - **Date:** 2026-12-26
 
 > **What this teaches.** The same feature a second time, with a different guard. A listing has no `version`, so its photos
