@@ -161,7 +161,7 @@ final class ListingPhotoSellerTest extends WebTestCase
 
     private function limiter(User $user): \Symfony\Component\RateLimiter\LimiterInterface
     {
-        $factory = self::getContainer()->get('limiter.listing_photo_upload');
+        $factory = self::getContainer()->get('limiter.photo_upload');
         self::assertInstanceOf(RateLimiterFactory::class, $factory);
 
         return $factory->create($user->id()->toString());
@@ -692,10 +692,10 @@ final class ListingPhotoSellerTest extends WebTestCase
         $page = $this->client->followRedirect();
         $html = (string) $this->client->getResponse()->getContent();
 
-        $section = $page->filter('section.listing-photos');
+        $section = $page->filter('section.photo-manager');
         self::assertCount(1, $section);
         self::assertNotFalse(strpos($html, 'flash-success'));
-        self::assertLessThan(strpos($html, 'class="listing-photos"'), strpos($html, 'flash-success'), 'The flash is above the section.');
+        self::assertLessThan(strpos($html, 'class="photo-manager"'), strpos($html, 'flash-success'), 'The flash is above the section.');
         self::assertSame(
             ['Photo 1 of 3: Fender Precision V', 'Photo 2 of 3: Fender Precision V', 'Photo 3 of 3: Fender Precision V'],
             $section->filter('img')->each(static fn (Crawler $img): string => (string) $img->attr('alt')),

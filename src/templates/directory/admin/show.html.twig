@@ -51,4 +51,23 @@
             {% endfor %}
         </ul>
     {% endif %}
+
+    {% set photos = place.photos.toList %}
+    {% if photos is not empty %}
+        <section class="admin-place-photos">
+            <h2>Photos</h2>
+            <p class="text-sm text-stone-600">“Take down” hides the page but keeps the files: whoever has a photo's address can still open it. Removing a photo deletes its files. This cannot be undone, and the owner is not told.</p>
+            <ol class="flex flex-wrap gap-4">
+                {% for photo in photos %}
+                    <li class="flex-col">
+                        <a href="{{ place_photo(photo.key, 'large') }}"><img class="h-40 w-auto rounded-md" src="{{ place_photo(photo.key, 'thumb') }}" alt="Photo {{ loop.index }} of {{ loop.length }}: {{ place.name }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy"></a>
+                        <form method="post" action="{{ path('admin_place_photo_remove', {id: place.id, key: photo.key}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('remove-place-photo-' ~ photo.key) }}">
+                            <button type="submit">Remove photo {{ loop.index }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
 {% endblock %}

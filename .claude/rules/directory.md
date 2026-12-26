@@ -44,3 +44,16 @@ paths:
 - **The edit POST checks the room in the `findOwned()` row before the handler** (an unknown room is a
   404 even with invalid input); a removed-by-another-tab room is the handler's `RoomNotFound`, the same
   404. Remove: CSRF (403) first; an unknown well-formed room id is a no-op success.
+
+**Place photos** (ADR-0036/0047 amendments of 2026-12-26; files: [media](./media.md)):
+
+- **The `version` guards them, not a row lock** (D-26…D-29). Listing's twin locks, because it has no `version`. Do not align them.
+- **Load the place after `keep()`, never before**: decoding takes over a second, and any save between a load and its save is a
+  conflict. Loading first refuses somebody for every edit made during an upload.
+- **`OptimisticLockException` does not prove that nothing was committed**: Doctrine throws it for a failed `COMMIT` too. So a
+  conflict on add keeps its files for the sweep; only a `\DomainException` discards them.
+- **`$photos` is replaced, never mutated, and a change of nothing must assign the same object** (`Photos::withCover()` returns
+  `$this`): a new object bumps `version` and refuses somebody else's save.
+- **Photos are allowed in every status, taken down included**, and a photo write moves nothing else, `publishedAt` least of all.
+- **The edit page has two forms**: select `form[name="service_provider_form"]`, never the first `form`.
+- **`photos`' JSON keys are frozen**: the sweep's SQL names `key`. One malformed photo fails all of `/places`.

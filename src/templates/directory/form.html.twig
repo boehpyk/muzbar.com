@@ -5,6 +5,26 @@
 {% block body %}
     <h1>{{ place is null ? 'Add your place' : 'Edit your place' }}</h1>
 
+    {# Above the place form, so the flash at the top of the page is next to it. Its own forms and routes,
+       each answering with a redirect (place-photos D6). A new place has no id yet. #}
+    {% if place is not null %}
+        {{ include('_photo_manager.html.twig', {
+            title: place.name,
+            photos: place.photos.toList|map(p => {
+                width: p.width,
+                height: p.height,
+                thumb: place_photo(p.key, 'thumb'),
+                cover_url: path('app_place_photo_cover', {id: place.id, key: p.key}),
+                cover_token: csrf_token('cover-place-photo-' ~ p.key),
+                remove_url: path('app_place_photo_remove', {id: place.id, key: p.key}),
+                remove_token: csrf_token('remove-place-photo-' ~ p.key),
+            }),
+            intro: 'Up to ' ~ constant('App\\Domain\\Directory\\ValueObject\\Photos::MAX') ~ ' photos; the first is the cover. If you have changed the place below, save it first: these buttons reload the page.',
+            full_message: place.photos.isFull ? constant('App\\Domain\\Directory\\Exception\\TooManyPhotos::MESSAGE') : null,
+            form: photoForm,
+        }, with_context = false) }}
+    {% endif %}
+
     <p>Everything except unticked contact details is public once you publish it.</p>
 
     {{ form_start(form, {attr: {class: 'place-form'}}) }}
@@ -54,7 +74,7 @@
     <section id="rooms" class="place-rooms-admin">
         <h2>Rooms</h2>
         {% if place is null %}
-            <p>Save the place first, then add its rooms.</p>
+            <p>Save the place first, then add its photos and rooms.</p>
         {% else %}
             {% if place.rooms is empty %}
                 <p>No rooms yet.</p>

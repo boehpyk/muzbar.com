@@ -241,3 +241,39 @@ Component ([ADR-0039](./0039-listing-location-a-grid-area-snapped-in-the-domain-
 - The listing form's start view is copied from the place form (Stockholm, zoom 11). The public listing
   page gets **no map** — an OSM link (ADR-0039 decision 7) — so this is still two map controllers and
   the extract trigger is not met.
+
+## Amendment (2026-12-26, place-photos)
+
+**Each card of `/places` shows the place's cover.** The map and its pins show no picture, and
+`places_map_controller.js` does not change. Decision 4 holds: still one statement, which still never selects
+`owner_id`, a handle, `rooms` or `description`.
+
+**`photos` is read by a subselect, never in the outer select list:**
+`(SELECT c.photos FROM directory_service_provider c WHERE c.id = p.id) AS photos`. `COUNT(*) OVER ()` keeps every
+matching row, with every selected column, and with photos in it that spills to disk. The subselect runs after the
+sort, by primary key, for every row up to `OFFSET` + 20: 20 times on page 1, 1 000 on page 50 (`MAX_PAGE`). It reads
+only rows that the `WHERE status = 'published'` has returned.
+
+Measured while planning (2026-12-26, dev box, PostgreSQL 16, a temporary table in a rolled-back transaction, 10 000
+places of 10 photos, 968 bytes each, `work_mem` 4 MB). The threshold is still 20 ms:
+
+| Statement | Execution | Temp blocks |
+|---|---|---|
+| Without photos (before this slice) | 12.5 ms | 0 |
+| `photos` in the select list | 27.6–30.0 ms | 1 221 written |
+| `photos->0` in the select list | 25.4–31.3 ms | 1 221 written |
+| The subselect | **11.2–11.3 ms** | 0 |
+
+**The statement as shipped** (AC-16; 2026-12-26, same data in a temporary table, 300-character descriptions, seven runs per
+variant, other work running on the machine):
+
+| Statement | Execution | Temp blocks |
+|---|---|---|
+| Without photos | 14.5–16.2 ms | 0 |
+| **The subselect (shipped)** | **14.7–16.2 ms, one run 25.3 ms** | 0 |
+| `photos` in the select list | 30.2–32.6 ms | 1 305 written |
+
+The covers cost nothing measurable. The margin to 20 ms is the scan of 10 000 rows, not the photos.
+
+**The last page costs the same** (same day and data shape, seven runs each, an idler machine): page 1 took 11.1–12.9 ms
+and page 50 took 12.2–13.2 ms, no temp blocks. Measure again before raising `MAX_PAGE`.

@@ -20,7 +20,7 @@ runbook docs/infrastructure.md §*GDPR erasure*):
   delete it in its context's `PersonalDataHolder` *and* give Ann a row in the fixture; only otherwise add it to
   `HOLDS_NO_PERSON`. A new **column** holding a person in an exempt table is caught by nothing.
 - **It sees tables, not files.** A context that stores a member's pictures deletes the files in its own
-  `PersonalDataHolder`, with its own test (`ListingPersonalData`). Article pictures belong to no person.
+  `PersonalDataHolder`, with its own test (`ListingPersonalData`, `DirectoryPersonalData`). Article pictures belong to no person.
 - **There the files go before the rows, against M-4 and on purpose** (ADR-0047): with the row gone first, a crash leaves the
   photos public until the sweep, and a second run cannot find them. `FOR UPDATE` first, so a photo being added is seen.
 - **It classifies tables, not message types.** `messenger_messages` also holds `MatchSearchAlerts`, which carries

@@ -68,6 +68,17 @@
         -->
         <field name="rooms" column="rooms" type="directory_room_list" nullable="false"/>
 
+        <!--
+            D-26…D-29: the photos in order, the cover first; `[{"key","width","height"}]` through
+            `ServiceProviderPhotosType`. Replaced, never mutated, so a photo write bumps `version` too
+            (D-13). The default stays, unlike `rooms`: the previous image must still insert.
+        -->
+        <field name="photos" column="photos" type="directory_photos" nullable="false">
+            <options>
+                <option name="default">[]</option>
+            </options>
+        </field>
+
         <field name="version" column="version" type="integer" version="true" nullable="false"/>
 
     </entity>

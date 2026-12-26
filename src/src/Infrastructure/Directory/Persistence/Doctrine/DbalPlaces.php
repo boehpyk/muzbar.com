@@ -9,10 +9,12 @@ use App\Domain\Directory\Exception\InvalidOwnerId;
 use App\Domain\Directory\Exception\InvalidServiceProviderId;
 use App\Domain\Directory\ValueObject\BoundingBox;
 use App\Domain\Directory\ValueObject\OwnerId;
+use App\Domain\Directory\ValueObject\Photos;
 use App\Domain\Directory\ValueObject\ProviderKind;
 use App\Domain\Directory\ValueObject\ProviderStatus;
 use App\Domain\Directory\ValueObject\ServiceProviderId;
 use App\Infrastructure\Directory\Persistence\Doctrine\Type\RoomListType;
+use App\Infrastructure\Directory\Persistence\Doctrine\Type\ServiceProviderPhotosType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 
@@ -37,6 +39,8 @@ use Doctrine\DBAL\ParameterType;
  * pages stay one statement, and a room is public exactly when its place is (D-10). Never a second
  * read of rooms by place id: it would not carry the `status = 'published'` filter.
  *
+ * **Photos too**, through `ServiceProviderPhotosType`, as Directory's `Photos`.
+ *
  * - **`published()` is `/places`' one statement** (directory-map D4, ADR-0038). The same column rules as
  *   `findPublished()` — status in SQL, never `owner_id`, never a handle, `rooms` or `description` —
  *   with the total from `COUNT(*) OVER ()` so the page costs one statement. Its `WHERE` is the one
@@ -47,12 +51,12 @@ use Doctrine\DBAL\ParameterType;
  *   still gates each handle by its tick **in SQL**: moderation judges what is or was public, and an
  *   unticked handle is the owner's private data even from the admin (AC-12).
  *
- * @phpstan-type PlaceCard array{id: string, kind: ProviderKind, name: string, address: string, latitude: string, longitude: string}
- * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, rooms: list<Room>}
- * @phpstan-type OwnedPlace array{id: string, kind: ProviderKind, name: string, status: ProviderStatus}
+ * @phpstan-type PlaceCard array{id: string, kind: ProviderKind, name: string, address: string, latitude: string, longitude: string, photos: Photos}
+ * @phpstan-type PublicPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, rooms: list<Room>, photos: Photos}
+ * @phpstan-type OwnedPlace array{id: string, kind: ProviderKind, name: string, status: ProviderStatus, photos: Photos}
  * @phpstan-type AdminPlaceRow array{id: string, kind: ProviderKind, name: string, status: ProviderStatus, publishedAt: ?string, ownerId: string}
- * @phpstan-type AdminPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, status: ProviderStatus, publishedAt: ?string, takenDownAt: ?string, ownerId: string, rooms: list<Room>}
- * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus, rooms: list<Room>}
+ * @phpstan-type AdminPlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, telegram: ?string, website: ?string, status: ProviderStatus, publishedAt: ?string, takenDownAt: ?string, ownerId: string, rooms: list<Room>, photos: Photos}
+ * @phpstan-type EditablePlace array{id: string, kind: ProviderKind, name: string, description: string, address: string, latitude: string, longitude: string, phone: ?string, showPhone: bool, telegram: ?string, showTelegram: bool, website: ?string, showWebsite: bool, status: ProviderStatus, rooms: list<Room>, photos: Photos}
  */
 final readonly class DbalPlaces
 {
@@ -79,13 +83,13 @@ final readonly class DbalPlaces
             return null;
         }
 
-        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, rooms: string}|false $row */
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, rooms: string, photos: string}|false $row */
         $row = $this->connection->fetchAssociative(
             "SELECT id, kind, name, description, address, latitude, longitude,
                     CASE WHEN phone_shown THEN phone END AS phone,
                     CASE WHEN telegram_shown THEN telegram END AS telegram,
                     CASE WHEN website_shown THEN website END AS website,
-                    rooms
+                    rooms, photos
              FROM directory_service_provider
              WHERE id = :id AND status = 'published'",
             ['id' => $placeId->toString()],
@@ -107,6 +111,7 @@ final readonly class DbalPlaces
             'telegram' => $row['telegram'],
             'website' => $row['website'],
             'rooms' => $this->rooms($row['rooms']),
+            'photos' => $this->photos($row['photos']),
         ];
     }
 
@@ -119,6 +124,12 @@ final readonly class DbalPlaces
      * `total` is the window count of the matching rows. A page past the last has no row to carry it,
      * so it reads 0 there — the page then says "No places on this page." rather than a count; a
      * second statement to learn it is not worth the budget (plan D4).
+     *
+     * **`photos` comes from a subselect, never the plain column.** `COUNT(*) OVER ()` keeps every
+     * matching row with its select list; the subselect runs after the sort, by primary key, for
+     * every row up to `OFFSET` + 20: 20 times on page 1, 1 000 on page 50.
+     * Measured 2026-12-26, 10 000 places of 10 photos: plain column (or `photos->0`) 25–31 ms and 1 221
+     * temp blocks written, over ADR-0038's 20 ms; subselect 11.3 ms and none.
      *
      * @return array{total: int, places: list<PlaceCard>}
      */
@@ -137,10 +148,12 @@ final readonly class DbalPlaces
             [$params['west'], $params['south'], $params['east'], $params['north']] = explode(',', $view->toQuery());
         }
 
-        /** @var list<array{id: string, kind: string, name: string, address: string, latitude: float|string, longitude: float|string, total: int|string}> $rows */
+        /** @var list<array{id: string, kind: string, name: string, address: string, latitude: float|string, longitude: float|string, photos: string, total: int|string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, kind, name, address, latitude, longitude, COUNT(*) OVER () AS total
-             FROM directory_service_provider
+            'SELECT id, kind, name, address, latitude, longitude,
+                    (SELECT c.photos FROM directory_service_provider c WHERE c.id = p.id) AS photos,
+                    COUNT(*) OVER () AS total
+             FROM directory_service_provider p
              WHERE '.implode(' AND ', $where).'
              ORDER BY published_at DESC, id DESC
              LIMIT '.self::PER_PAGE.' OFFSET :offset',
@@ -150,13 +163,14 @@ final readonly class DbalPlaces
 
         return [
             'total' => [] === $rows ? 0 : (int) $rows[0]['total'],
-            'places' => array_map(static fn (array $row): array => [
+            'places' => array_map(fn (array $row): array => [
                 'id' => $row['id'],
                 'kind' => ProviderKind::from($row['kind']),
                 'name' => $row['name'],
                 'address' => $row['address'],
                 'latitude' => self::degrees($row['latitude']),
                 'longitude' => self::degrees($row['longitude']),
+                'photos' => $this->photos($row['photos']),
             ], $rows),
         ];
     }
@@ -172,17 +186,18 @@ final readonly class DbalPlaces
             return [];
         }
 
-        /** @var list<array{id: string, kind: string, name: string, status: string}> $rows */
+        /** @var list<array{id: string, kind: string, name: string, status: string, photos: string}> $rows */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT id, kind, name, status FROM directory_service_provider WHERE owner_id = :owner ORDER BY id DESC',
+            'SELECT id, kind, name, status, photos FROM directory_service_provider WHERE owner_id = :owner ORDER BY id DESC',
             ['owner' => $owner->toString()],
         );
 
-        return array_map(static fn (array $row): array => [
+        return array_map(fn (array $row): array => [
             'id' => $row['id'],
             'kind' => ProviderKind::from($row['kind']),
             'name' => $row['name'],
             'status' => ProviderStatus::from($row['status']),
+            'photos' => $this->photos($row['photos']),
         ], $rows);
     }
 
@@ -198,10 +213,10 @@ final readonly class DbalPlaces
             return null;
         }
 
-        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, phone_shown: bool, telegram: ?string, telegram_shown: bool, website: ?string, website_shown: bool, status: string, rooms: string}|false $row */
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, phone_shown: bool, telegram: ?string, telegram_shown: bool, website: ?string, website_shown: bool, status: string, rooms: string, photos: string}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT id, kind, name, description, address, latitude, longitude, phone, phone_shown,
-                    telegram, telegram_shown, website, website_shown, status, rooms
+                    telegram, telegram_shown, website, website_shown, status, rooms, photos
              FROM directory_service_provider
              WHERE id = :id AND owner_id = :owner',
             ['id' => $placeId->toString(), 'owner' => $owner->toString()],
@@ -227,6 +242,7 @@ final readonly class DbalPlaces
             'showWebsite' => $row['website_shown'],
             'status' => ProviderStatus::from($row['status']),
             'rooms' => $this->rooms($row['rooms']),
+            'photos' => $this->photos($row['photos']),
         ];
     }
 
@@ -295,13 +311,13 @@ final readonly class DbalPlaces
             return null;
         }
 
-        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, status: string, published_at: ?string, taken_down_at: ?string, owner_id: string, rooms: string}|false $row */
+        /** @var array{id: string, kind: string, name: string, description: string, address: string, latitude: float|string, longitude: float|string, phone: ?string, telegram: ?string, website: ?string, status: string, published_at: ?string, taken_down_at: ?string, owner_id: string, rooms: string, photos: string}|false $row */
         $row = $this->connection->fetchAssociative(
             'SELECT id, kind, name, description, address, latitude, longitude,
                     CASE WHEN phone_shown THEN phone END AS phone,
                     CASE WHEN telegram_shown THEN telegram END AS telegram,
                     CASE WHEN website_shown THEN website END AS website,
-                    status, published_at, taken_down_at, owner_id, rooms
+                    status, published_at, taken_down_at, owner_id, rooms, photos
              FROM directory_service_provider
              WHERE id = :id',
             ['id' => $placeId->toString()],
@@ -327,6 +343,7 @@ final readonly class DbalPlaces
             'takenDownAt' => $row['taken_down_at'],
             'ownerId' => $row['owner_id'],
             'rooms' => $this->rooms($row['rooms']),
+            'photos' => $this->photos($row['photos']),
         ];
     }
 
@@ -337,6 +354,14 @@ final readonly class DbalPlaces
         $rooms = $this->connection->convertToPHPValue($stored, RoomListType::NAME);
 
         return $rooms;
+    }
+
+    private function photos(string $stored): Photos
+    {
+        /** @var Photos $photos the column is NOT NULL, so never null */
+        $photos = $this->connection->convertToPHPValue($stored, ServiceProviderPhotosType::NAME);
+
+        return $photos;
     }
 
     /**

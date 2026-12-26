@@ -14,6 +14,10 @@
         <ul class="place-list">
             {% for place in places %}
                 <li class="place-list-item place-{{ place.status.value }}">
+                    {% set cover = place.photos.cover %}
+                    {% if cover is not null %}
+                        <img class="place-list-cover" src="{{ place_photo(cover.key, 'thumb') }}" alt="" width="{{ cover.width }}" height="{{ cover.height }}" loading="lazy">
+                    {% endif %}
                     <span class="place-list-name">{{ place.name }}</span>
                     <span class="place-list-kind">{{ place.kind.label }}</span>
                     <span class="place-list-status">{{ place.status.label }}</span>

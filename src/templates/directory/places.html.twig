@@ -58,7 +58,18 @@
             <ol class="places-cards">
                 {% for place in places %}
                     <li class="place-card" id="place-card-{{ place.id }}" data-place-id="{{ place.id }}" data-lat="{{ place.latitude }}" data-lng="{{ place.longitude }}">
-                        <h2><a href="{{ path('app_place_show', {id: place.id}) }}">{{ place.name }}</a></h2>
+                        {# The map titles a pin with the `h2`'s text, so the cover must add none. #}
+                        {% set cover = place.photos.cover %}
+                        <h2>
+                            <a href="{{ path('app_place_show', {id: place.id}) }}">
+                                {% if cover is not null %}
+                                    <img class="place-card-cover" src="{{ place_photo(cover.key, 'thumb') }}" alt="" width="{{ cover.width }}" height="{{ cover.height }}" loading="lazy">
+                                {% else %}
+                                    <span class="place-card-cover" aria-hidden="true"></span>
+                                {% endif %}
+                                {{ place.name }}
+                            </a>
+                        </h2>
                         <p class="place-card-kind">{{ place.kind.label }}</p>
                         <p class="place-card-address">{{ place.address }}</p>
                         <button type="button" data-action="places-map#select" hidden>Show on map</button>

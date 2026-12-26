@@ -595,6 +595,14 @@ photo. 100 uploads per member per 24 h. **Erasure deletes files before rows**, t
 [ADR-0047](./adr/0047-listing-photos-values-on-the-listing-changed-under-a-row-lock-erasure-deletes-files-first.md)
 + ADR-0019/0042/0044/0046 amendments. **Migrate before or with the code** (`Version20261226160000`).
 
+`place-photos` (2026-12-26) — Phase 3 item 5f: up to **10 photos** on a place (add, remove, make cover, in every status), the
+gallery and `og:image` on its page, covers on the `/places` cards and "Your places", and admin removal. `Photos` is copied into
+Directory as a value in one `jsonb` column (D-26…D-29). **Guarded by the place's `version`, not a lock**: the picture is stored
+first and the place loaded after, so a conflict needs two saves within milliseconds; it is a flash, never a retry, and its
+files wait for the sweep. `/places` reads covers in a subselect (the plain column spilled to disk). The gallery and controls
+became two partials shared with listings, and the upload limit one bucket (`photo_upload`). No JavaScript, no new ADR:
+ADR-0036/0038/0042/0044/0047 amendments. **Migrate before or with the code** (`Version20261226170000`).
+
 One Phase 0 item still carries over — the Claude Code hooks from
 [docs/tooling.md](./tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).
