@@ -1,0 +1,21 @@
+{% extends 'admin/layout.html.twig' %}
+
+{# The answer to an upload for an article's text, opened in a new tab; `article_picture_controller.js`
+   reads the same page. Exactly one of the two data attributes below is on it: the script's contract. #}
+{% block title %}{{ refusal is null ? 'Picture added' : 'No picture was added' }}{% endblock %}
+
+{% block body %}
+    {% if refusal is null %}
+        <h1>Picture added</h1>
+
+        <p><label for="snippet">Copy this into your text, on a line of its own, then close this tab.</label></p>
+        <input id="snippet" type="text" readonly value="{{ snippet }}" data-article-picture-snippet>
+
+        <img class="mt-4 max-w-xs" src="{{ path }}" alt="{{ alt }}">
+    {% else %}
+        <h1>No picture was added</h1>
+
+        <p data-article-picture-refusal>{{ refusal }}</p>
+        <p>Close this tab to go back to your article.</p>
+    {% endif %}
+{% endblock %}

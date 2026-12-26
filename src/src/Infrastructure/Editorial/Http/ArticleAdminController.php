@@ -30,15 +30,18 @@ use App\Domain\Editorial\Exception\InvalidArticleTitle;
 use App\Domain\Editorial\Exception\InvalidHeaderImage;
 use App\Domain\Editorial\Exception\TooManySubjects;
 use App\Domain\Editorial\Exception\UnknownGear;
+use App\Domain\Editorial\ValueObject\AltText;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleStatus;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
 use App\Domain\Editorial\ValueObject\HeaderImage;
 use App\Domain\Editorial\ValueObject\Subjects;
 use App\Infrastructure\Editorial\Form\AboutLines;
+use App\Infrastructure\Editorial\Form\ArticleBodyPictureFormType;
 use App\Infrastructure\Editorial\Form\ArticleFormType;
 use App\Infrastructure\Editorial\Form\ArticleImageFormType;
 use App\Infrastructure\Editorial\Form\ArticleSlugDeriver;
+use App\Infrastructure\Editorial\Media\BodyPictures;
 use App\Infrastructure\Editorial\Persistence\Doctrine\DbalArticles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\ClickableInterface;
@@ -150,6 +153,45 @@ final class ArticleAdminController extends AbstractController
         }
 
         return $this->editPage($article, $form, $this->imageForm($article));
+    }
+
+    /**
+     * Stores a picture for an article's text and answers with the Markdown that shows it, or with one
+     * sentence of refusal. No article id: a new article can use it too, and no row changes. A 200, not
+     * a redirect, because there is no stored thing to redirect to.
+     */
+    #[Route('/pictures', name: 'admin_article_picture', methods: ['POST'])]
+    public function picture(Request $request, BodyPictures $pictures): Response
+    {
+        $form = $this->bodyPictureForm();
+        $form->handleRequest($request);
+
+        try {
+            foreach ($form->getErrors(true) as $error) {
+                return $this->pictureRefused($error->getMessage());
+            }
+
+            // Also a POST without the form's fields at all, which is not "submitted".
+            $file = $form->get('file')->getData();
+            if (!$file instanceof File) {
+                throw InvalidHeaderImage::missing();
+            }
+
+            /** @var string $description */
+            $description = $form->get('alt')->getData();
+            // Before the picture is decoded, which is the slow step.
+            $alt = AltText::fromString($description);
+            $path = $pictures->keep($file->getPathname());
+        } catch (InvalidAltText|InvalidHeaderImage $e) {
+            return $this->pictureRefused($e->getMessage());
+        }
+
+        return $this->render('editorial/admin/picture.html.twig', [
+            'refusal' => null,
+            'snippet' => BodyPictures::markdown($path, $alt),
+            'path' => $path,
+            'alt' => $alt->toString(),
+        ]);
     }
 
     /**
@@ -284,6 +326,17 @@ final class ArticleAdminController extends AbstractController
         return $this->createForm(ArticleImageFormType::class, ['alt' => $article['image']?->alt()->toString() ?? ''], [
             'action' => $this->generateUrl('admin_article_image', ['id' => $article['id']]),
         ]);
+    }
+
+    /** @return FormInterface<array<string, mixed>> */
+    private function bodyPictureForm(): FormInterface
+    {
+        return $this->createForm(ArticleBodyPictureFormType::class, [], ['action' => $this->generateUrl('admin_article_picture')]);
+    }
+
+    private function pictureRefused(string $sentence): Response
+    {
+        return $this->render('editorial/admin/picture.html.twig', ['refusal' => $sentence], new Response(null, Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /**
