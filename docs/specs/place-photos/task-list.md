@@ -19,8 +19,8 @@
 ## Application [domain-modeler]
 - [x] T7: `PlacePhotoFiles` as `PhotoFiles` with its alias [symfony-dev], first, so that no handler lacks its adapter.
 - [x] T8: `AddPhoto` and handler; at the call site: why the place is loaded after `keep()`, and why a conflict does not discard (plan D2, D3).
-- [ ] T9: `RemovePhoto`, `MakePhotoCover` and handlers.
-- [ ] T10: `RemovePhotoAsModerator` and handler.
+- [x] T9: `RemovePhoto`, `MakePhotoCover` and handlers.
+- [x] T10: `RemovePhotoAsModerator` and handler.
 
 ## Infrastructure [symfony-dev]
 - [x] T11: `PlacePhotoFiles`: `directory()`, `keysInUse()` (`MediaReferences`), the `place_photo()` Twig function.
