@@ -59,20 +59,20 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 - [ ] **AC-1 [T]** `![A red guitar](/media/article-body/{key}-large.webp)` with its file stored as 120×80 renders exactly
       `<img src="/media/article-body/{key}-large.webp" alt="A red guitar" width="120" height="80" loading="lazy" />`, on the public page and in the admin preview.
-- [ ] **AC-2 [T]** Each of these renders as its alt text, with no `<img>`: another site's URL; `https://muzbar.com/media/article-body/…` and `//host/media/article-body/…`;
+- [x] **AC-2 [T]** Each of these renders as its alt text, with no `<img>`: another site's URL; `https://muzbar.com/media/article-body/…` and `//host/media/article-body/…`;
       `/media/articles/…` (a header image) and `/media/listings/…`; the `-thumb` file; a query string or fragment; `../` in the path; a key of 31 or 33 characters, in upper case or
       percent-encoded; `javascript:` and `data:` URLs.
-- [ ] **AC-3 [T]** A URL of the right shape whose file is missing, empty or not an image renders as its alt text: no `<img>`, no error, a 200 page.
-- [ ] **AC-4 [T]** Alt text: `![](…)` of ours gives `alt=""`; Markdown inside it is read as text (`![a *b*](…)` gives `alt="a b"`); raw HTML inside it vanishes
+- [x] **AC-3 [T]** A URL of the right shape whose file is missing, empty or not an image renders as its alt text: no `<img>`, no error, a 200 page.
+- [x] **AC-4 [T]** Alt text: `![](…)` of ours gives `alt=""`; Markdown inside it is read as text (`![a *b*](…)` gives `alt="a b"`); raw HTML inside it vanishes
       (`![a <b>c</b>](…)` gives `alt="a c"`); `"`, `&` and `<` are escaped. A title (`![a](… "t")`) is dropped.
-- [ ] **AC-5 [T]** Everything else of E-13 is unchanged: every existing case of `ArticleMarkdownTest` passes with its expected output untouched, `article_markdown` is still the only
+- [x] **AC-5 [T]** Everything else of E-13 is unchanged: every existing case of `ArticleMarkdownTest` passes with its expected output untouched, `article_markdown` is still the only
       `is_safe` filter, and `EditorialIsolationTest` passes unchanged.
 
 ### Uploading
 
 - [ ] **AC-6 [T]** `POST /admin/articles/pictures` with a valid JPEG, PNG or WebP and a description answers **200** with a page holding the snippet in a read-only field and the picture.
       Two files exist in `article-body/`. **No row of any table changed.**
-- [ ] **AC-7 [T]** The snippet, put in an article's text and rendered, gives one `<img>` whose `alt` is exactly the description, also for descriptions containing
+- [x] **AC-7 [T]** The snippet, put in an article's text and rendered, gives one `<img>` whose `alt` is exactly the description, also for descriptions containing
       a backslash, square or round brackets, `*`, `_`, a backtick, `<`, `>`, `&`, `!`, `"`, `&amp;` or `<b>`.
 - [ ] **AC-8 [T]** Refusals answer **422** with one sentence and no snippet, and store no file:
 

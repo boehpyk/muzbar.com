@@ -21,7 +21,7 @@
 - [x] T8 [devops]: the Dockerfile `ls` line and the `deploy.yml` pattern (AC-23).
 
 ## Tests [qa]
-- [ ] T9: `ArticleMarkdownTest`: AC-1 to AC-5, the round trip AC-7. Expected outputs of the existing cases stay untouched.
+- [x] T9: `ArticleMarkdownTest`: AC-1 to AC-5, the round trip AC-7. Expected outputs of the existing cases stay untouched.
 - [ ] T10: `MediaStoreTest` (`sizeOf()`: present, missing, not an image) and the sweep (AC-20).
 - [ ] T11: `ArticleBodyPictureTest`: AC-6, AC-8 to AC-11, AC-21, AC-22, and the markup the script reads.
 - [ ] T12: `ArticlePictureScanTest`: AC-19, AC-23.
