@@ -16,6 +16,8 @@
         {{ form_rest(form) }}
     {{ form_end(form) }}
 
+    {{ include('editorial/_picture_form.html.twig') }}
+
     {# Its own form and route: a file input is never refilled, so an article 422 would drop the file. #}
     <section aria-labelledby="picture-heading">
         <h2 id="picture-heading">Picture</h2>

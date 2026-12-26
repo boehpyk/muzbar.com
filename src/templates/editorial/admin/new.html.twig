@@ -12,5 +12,7 @@
         {{ form_rest(form) }}
     {{ form_end(form) }}
 
+    {{ include('editorial/_picture_form.html.twig') }}
+
     <p><a href="{{ path('admin_article_index') }}">Back to articles</a></p>
 {% endblock %}

@@ -325,7 +325,9 @@ final class ArticleImageAdminTest extends WebTestCase
         $articleForm = $page->filterXPath('//form[.//*[@id="article_form_title"]]');
         self::assertCount(1, $articleForm);
         self::assertCount(0, $articleForm->filter('input[type="file"]'));
-        self::assertCount(1, $page->filter('input[type="file"]'), 'The picture has its own form.');
+        self::assertCount(2, $page->filter('input[type="file"]'), 'The header image and a picture for the text.');
+        self::assertCount(1, $page->filter('form[name="article_image_form"] input[type="file"]'), 'The header image has its own form.');
+        self::assertCount(1, $page->filter('form[name="article_body_picture_form"] input[type="file"]'), 'A picture for the text has its own form.');
     }
 
     public function testASlugTakenAtTheUniqueIndexStillShowsTheCurrentPicture(): void

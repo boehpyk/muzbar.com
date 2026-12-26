@@ -121,7 +121,7 @@ final class ArticleAdminController extends AbstractController
             }
         }
 
-        return $this->render('editorial/admin/new.html.twig', ['form' => $form], self::statusFor($form));
+        return $this->render('editorial/admin/new.html.twig', ['form' => $form, 'bodyPictureForm' => $this->bodyPictureForm()], self::statusFor($form));
     }
 
     #[Route('/{id}/edit', name: 'admin_article_edit', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
@@ -352,6 +352,7 @@ final class ArticleAdminController extends AbstractController
         return $this->render('editorial/admin/edit.html.twig', [
             'form' => $form,
             'imageForm' => $imageForm,
+            'bodyPictureForm' => $this->bodyPictureForm(),
             'article' => $article,
             'section' => ArticleSection::segmentOf($article['kind']),
         ], null !== $status ? new Response(null, $status) : self::statusFor($form));

@@ -1,0 +1,8 @@
+{# Adds a picture to the text, on the new and the edit page. Its own form and route, outside the article's
+   form. The answer opens in a new tab, so without JavaScript the unsaved text stays where it is. #}
+<section aria-labelledby="body-picture-heading">
+    <h2 id="body-picture-heading">Add a picture to the text</h2>
+    <p>You get a line of Markdown. Put it on a line of its own, where the picture should be.</p>
+
+    {{ form(bodyPictureForm, {attr: {target: '_blank'}}) }}
+</section>
