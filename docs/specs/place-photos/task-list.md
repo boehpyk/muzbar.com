@@ -24,7 +24,7 @@
 
 ## Infrastructure [symfony-dev]
 - [x] T11: `PlacePhotoFiles`: `directory()`, `keysInUse()` (`MediaReferences`), the `place_photo()` Twig function.
-- [ ] T12: `DirectoryPersonalData`: transaction, lock, files, rows; the comment names M-4 and says why it is inverted (plan D11).
+- [x] T12: `DirectoryPersonalData`: transaction, lock, files, rows; the comment names M-4 and says why it is inverted (plan D11).
 - [ ] T13: `photos` in `findPublished()`, `findOwned()`, `ownedBy()`, `findForAdmin()`.
 - [ ] T14: the subselect in `published()`, with the measurement in its comment (plan D8).
 - [x] T15: rename the limiter to `photo_upload`, its reasons in the file updated for both contexts; `ListingPhotoController` and its test follow.
