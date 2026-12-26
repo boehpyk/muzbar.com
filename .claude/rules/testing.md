@@ -107,3 +107,9 @@ paths:
   it as a 4xx. A "refusals are silent" test must exclude it.
 - **A 429 (like a bad-CSRF 403) still writes Symfony's own `request.ERROR` line** — Sentry drops it as
   a 4xx. A "refusals are silent" test allows exactly that one framework record (`PlacesIndexTest`).
+- **DAMA does not roll back files.** Tests that store pictures use `ClearsMediaDir` in `setUp()` and `tearDown()`
+  (`var/media-test/`), and build theirs with `BuildsImages`. While that directory is missing, `disk` on `/health/ready`
+  reads `low: true, used_percent: null`.
+- **Tests run as root, so `chmod` does not make a file undeletable** — put a non-empty directory at its path instead.
+- **CI's PHP has the stock 2 MB upload limit**, so uploads in functional tests stay small. 25 MP cases are a hand check
+  through FPM: PHPUnit's process proves nothing about `memory_limit` there.

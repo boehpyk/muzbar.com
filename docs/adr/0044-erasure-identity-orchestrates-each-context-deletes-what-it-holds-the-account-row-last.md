@@ -69,3 +69,9 @@ advance: challenge rows go before the account row, and retention windows do not 
 A seller's save that loaded a listing before an erase and wrote after it used to insert attribute values for a
 listing that was gone. `DoctrineListingRepository::save()` now refuses it (ADR-0042 amendment, 4). The other
 orphans under *Consequences* are unchanged.
+
+### Amendment, 2026-12-25 — files are not rows ([ADR-0046](./0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md))
+
+`ErasureCompletenessTest` sees tables, not files. Article pictures belong to no person, so nothing changes yet;
+the first context that stores a member's picture must delete its files in its own `PersonalDataHolder`, and must
+add its own test, because the completeness test will not ask for it.

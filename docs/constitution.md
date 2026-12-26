@@ -48,6 +48,7 @@ These are decided. Changing any row requires a new ADR that supersedes the relev
 | Domain events | Recorded on the aggregate, released by the handler, dispatched via a port | [0008](./adr/0008-domain-events-recorded-on-the-aggregate.md) |
 | Database | PostgreSQL 16 | [0004](./adr/0004-dynamic-category-attribute-schema.md) |
 | Search | **PostgreSQL** (composite indexes + FTS/pg_trgm) behind a `SearchPort` | [0002](./adr/0002-search-postgres-behind-port.md) |
+| File storage | A Docker volume behind a port per context, GD in the request, served by nginx under `/media/` | [0046](./adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md) |
 | Cache / sessions | Redis 7 | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Async / queues | Symfony Messenger (Redis transport) | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |
 | Scheduling | Symfony Scheduler (30-day ad lifecycle) | [0003](./adr/0003-infra-single-vds-compose-traefik.md) |

@@ -36,6 +36,10 @@ paths:
 - **An ordering test needs a fixture the wrong order would break** — brands published in alphabetical
   order made date order and title order agree, so mutation (s) survived until the fixture was inverted.
 - **`editorial_article` holds no personal data** (no author column) — not on the erasure list.
+- **The header image has its own form, route and commands** (ADR-0046, `media` rules). `ReviseArticle` does not carry it,
+  so saving the text keeps it. It changes in every status and never touches status, slug or `published_at` (E-15).
+- **`header_image`'s JSON keys are frozen**: `key` is named in SQL by `ArticleImages::keysInUse()`. A corrupt row must
+  stay a 500 (`ValueNotConvertible`), never a Domain refusal, which the upload form would show as a 422.
 - **Migrate before or with the code** (`Version20261220193949`); until then the four sections and
   `/admin/articles` are 500s.
 

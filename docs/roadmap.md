@@ -695,6 +695,44 @@ Billing so content has time to be indexed before launch)*:
       - **Out:** articles are not in `/browse`, full-text search or alerts; no sitemap.xml or RSS
         (`ponytail:` sitemap when the index pages stop being enough for crawlers).
 
+**Images** *(added 2026-12-25 by the owner — not in the PRD; placed before Billing)*:
+
+Shared decisions, to be recorded in a new ADR (with a Constitution amendment) by 5c. Files live in a
+`media` volume on the box, written by the app and served read-only by nginx under `/media/`; object
+storage can replace it behind the same port. Uploads are processed in the request with GD: JPEG, PNG or
+WebP, ≤ 10 MB and ≤ 25 megapixels, dimensions checked before decoding. Output is two WebP files (large
+1600 px, thumbnail 400 px), rotation fixed, EXIF/GPS dropped, **the original not kept**. Each aggregate
+holds its own image data and each context states its own port; one adapter in `Infrastructure/Media`
+serves all. Deleting an image, its owner or the account deletes the files, and a daily job removes files
+nothing refers to after 7 days. Photos of a withdrawn listing or place stay reachable by their
+unguessable URL; admin removal deletes the file. **Out:** room photos, cropping, images in emails,
+photos from the old site.
+
+- [x] 5c. `article-header-image` — the shared base above, plus one optional header image with alt text,
+      shown in the article lists, the article's header and `og:image`. First because only admins upload,
+      so storage and deploy are proven with trusted files. Adds `gd` and `exif`, raises PHP's 2 MB file /
+      8 MB request limits, reports disk use in `/health/ready`, and adds a media backup and restore step
+      to the runbook (`make db.dump` does not cover files).
+- [ ] 5d. `listing-photos` — up to **5** per listing, the first is the cover: add one at a time, remove,
+      "make cover". Upload is on the edit page, separate from the main form (the Live Component still
+      writes nothing). Gallery with thumbnails on the public page, cover on "Your listings". A photo is
+      **not required to publish**; an "Add photos" prompt follows publishing. Writes lock the listing
+      row, so parallel uploads can neither pass 5 nor lose a photo. A per-user upload limit; an admin can
+      remove a photo.
+- [ ] 5e. `search-thumbnails` — covers on `/browse` cards, a placeholder when there is none. Its own
+      slice because it changes the search query: **re-run the benchmark on the box**.
+- [ ] 5f. `place-photos` — up to **10** per shop, studio or rehearsal space, reusing 5d's gallery and
+      controls; cover in the `/places` list. The place's `version` guards parallel uploads. Admin removal.
+- [ ] 5g. `multi-file-upload` — choose several photos at once, for listings and places. A Stimulus
+      controller sends them **one request per file, in turn**, so the request limits stay as they are;
+      progress and an error per file, and files past the cap are refused by name. Without JavaScript,
+      one at a time still works.
+- [ ] 5h. `photo-drag-ordering` — drag photos into order, for listings and places; the first is the cover.
+      One reorder operation on each aggregate, refused if the ids sent are not exactly the ones held (a
+      stale page). "Move earlier/later" buttons do the same for keyboard and no-JavaScript users.
+- [ ] 5i. `article-body-images` — an upload button in the article editor inserts `![alt](/media/…)` at the
+      cursor. Only our own article images render; external ones stay as alt text.
+
 **Billing** (US-4, FR-5):
 
 - [ ] 6. `billing-listing-boost` — the `Billing` context's first slice and the first money: "Feature

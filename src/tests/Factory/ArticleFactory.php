@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Factory;
 
 use App\Domain\Editorial\Entity\Article;
+use App\Domain\Editorial\ValueObject\AltText;
 use App\Domain\Editorial\ValueObject\ArticleId;
 use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleLede;
@@ -13,6 +14,7 @@ use App\Domain\Editorial\ValueObject\ArticleText;
 use App\Domain\Editorial\ValueObject\ArticleTitle;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\HeaderImage;
 use App\Domain\Editorial\ValueObject\Subjects;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -107,6 +109,14 @@ final class ArticleFactory extends PersistentObjectFactory
     public function withText(string $text): static
     {
         return $this->with(['text' => ArticleText::fromString($text)]);
+    }
+
+    /** A header image row value only: no file is written. */
+    public function illustrated(string $key, string $alt = 'A red guitar', int $width = 1600, int $height = 1067): static
+    {
+        return $this->afterInstantiate(static function (Article $article) use ($key, $alt, $width, $height): void {
+            $article->illustrate(HeaderImage::of($key, $width, $height, AltText::fromString($alt)));
+        });
     }
 
     /** Published at `$at` (default: an hour ago, whole seconds, UTC). */

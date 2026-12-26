@@ -137,3 +137,9 @@ Scheduler) open for this slice. Forces:
   - **Item 11's backfill expires every old listing in the same second**, so the first due hour
     truncates at 500 and drains over the following hours.
   - **Another Redis key DAMA does not roll back** — tests clear it (`ClearsRenewalReminderState`).
+
+### Amendment, 2026-12-25 — a second scheduled job ([ADR-0046](./0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md))
+
+`muzbar:media:sweep` runs daily at 03:41 UTC from the same schedule, anchored for the same reason (decision 1).
+It has no heartbeat: a failing run reaches Sentry as `critical`, a missed day is harmless, and a sweep that
+silently never runs costs only disk space, which `/health/ready` reports.

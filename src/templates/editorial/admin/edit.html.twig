@@ -16,6 +16,25 @@
         {{ form_rest(form) }}
     {{ form_end(form) }}
 
+    {# Its own form and route: a file input is never refilled, so an article 422 would drop the file. #}
+    <section aria-labelledby="picture-heading">
+        <h2 id="picture-heading">Picture</h2>
+        <p>Shown in the lists, on the article page and when it is shared. Save your changes to the text first.</p>
+
+        {% if article.image is not null %}
+            <img class="max-w-xs" src="{{ article_image(article.image, 'thumb') }}" alt="{{ article.image.alt.toString }}" width="{{ article.image.width }}" height="{{ article.image.height }}">
+        {% endif %}
+
+        {{ form(imageForm) }}
+
+        {% if article.image is not null %}
+            <form method="post" action="{{ path('admin_article_image_remove', {id: article.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('remove-article-image-' ~ article.id) }}">
+                <button type="submit">Remove picture</button>
+            </form>
+        {% endif %}
+    </section>
+
     {% if article.status.value == 'published' %}
         <form method="post" action="{{ path('admin_article_unpublish', {id: article.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('unpublish-article-' ~ article.id) }}">

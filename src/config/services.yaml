@@ -6,6 +6,8 @@
 #   Infrastructure — adapters, controllers, DI wiring, auto-registered as services
 # Layer boundaries are enforced by Deptrac (deptrac.yaml); service registration is here.
 parameters:
+    # The `media` volume (ADR-0046). No env var: it is the same on every box.
+    app.media_dir: /srv/media
 
 services:
     _defaults:
@@ -16,6 +18,9 @@ services:
     _instanceof:
         App\Domain\Identity\Port\PersonalDataHolder:
             tags: [app.personal_data_holder]
+        # Which stored files each context still uses, for the media sweep (ADR-0046).
+        App\Infrastructure\Media\MediaReferences:
+            tags: [app.media_references]
 
     # Register application code as services, excluding the pure-Domain layer and
     # framework entry points (which must not be services).
@@ -59,6 +64,7 @@ services:
     App\Domain\Notification\Port\AlertNotices: '@App\Infrastructure\Notification\Persistence\Dbal\DbalAlertNotices'
     App\Domain\Directory\Port\ServiceProviderRepository: '@App\Infrastructure\Directory\Persistence\Doctrine\DoctrineServiceProviderRepository'
     App\Domain\Editorial\Port\ArticleRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineArticleRepository'
+    App\Domain\Editorial\Port\HeaderImages: '@App\Infrastructure\Editorial\Media\ArticleImages'
     App\Domain\Editorial\Port\GearBrandRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineGearBrandRepository'
     App\Domain\Editorial\Port\GearModelRepository: '@App\Infrastructure\Editorial\Persistence\Doctrine\DoctrineGearModelRepository'
     # Cross-context (ADR-0019 / plan D4): the adapter lives with the data's owner, so Listing's
@@ -83,6 +89,11 @@ services:
     App\Application\Identity\Handler\EraseUserHandler:
         arguments:
             $holders: !tagged_iterator app.personal_data_holder
+
+    # The media sweep (ADR-0046): every `MediaReferences` is tagged by `_instanceof` above.
+    App\Infrastructure\Media\SweepMediaCommand:
+        arguments:
+            $owners: !tagged_iterator app.media_references
 
     # A Messenger handler without Symfony in Application (ADR-0034 d.8): the tag registers it on the
     # default bus; `handles` is inferred from `__invoke`'s parameter type (`MatchSearchAlerts`).
@@ -109,3 +120,7 @@ services:
     Predis\Client:
         arguments: ['%env(REDIS_URL)%']
     Predis\ClientInterface: '@Predis\Client'
+
+when@test:
+    parameters:
+        app.media_dir: '%kernel.project_dir%/var/media-test'

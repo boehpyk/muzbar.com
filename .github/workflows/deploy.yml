@@ -130,6 +130,14 @@ jobs:
               echo "::error::messenger-worker is not staying up ($before -> $after). docker compose logs messenger-worker"
               exit 1
             fi
+            # The media volume (ADR-0046): what `app` writes, the worker (which sweeps) must see and be
+            # able to write. The probe stays, outside every swept directory; the smoke check fetches it.
+            docker compose exec -T app sh -c "printf %s '${GITHUB_SHA}' > /srv/media/deploy-probe.webp"
+            seen="$(docker compose exec -T messenger-worker sh -c 'test -w /srv/media && cat /srv/media/deploy-probe.webp' || true)"
+            if [ "$seen" != "$GITHUB_SHA" ]; then
+              echo "::error::messenger-worker does not see app's probe in a writable /srv/media. Check the media volume in docker-compose.yml and its ownership."
+              exit 1
+            fi
             # The mail path's config must come from the box .env (phase2-gate, 2026-12-06). A var
             # missing there silently falls back to the image's src/.env DEV default: MAILER_DSN
             # `smtp://mailpit:1025` (every mail into `failed`) and DEFAULT_URI `http://localhost:8080`
@@ -262,3 +270,9 @@ jobs:
             image/png*) ;;
             *) echo "::error::/tiles/0/0/0.png is served as '$type', expected image/png. Check the nginx tile cache, TILE_PROXY_CONTACT and whether OSM blocks the box."; exit 1 ;;
           esac
+          # Uploaded pictures are served by nginx from the media volume, with nosniff (ADR-0046).
+          probe="$(curl -fsS -D "$RUNNER_TEMP/probe.headers" https://muzbar.com/media/deploy-probe.webp)"
+          if [ "$probe" != "$GITHUB_SHA" ] || ! grep -qi '^x-content-type-options: *nosniff' "$RUNNER_TEMP/probe.headers"; then
+            echo "::error::/media/deploy-probe.webp did not return this SHA with nosniff. Check nginx's /media/ location and the media volume."
+            exit 1
+          fi

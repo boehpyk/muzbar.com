@@ -27,6 +27,10 @@
             <ul class="article-list">
                 {% for card in articles %}
                     <li class="article-list-item">
+                        {% if card.image is not null %}
+                            {# The large file's size: the thumbnail has the same ratio, which is all the browser needs. #}
+                            <img class="article-thumb" src="{{ article_image(card.image, 'thumb') }}" alt="{{ card.image.alt.toString }}" width="{{ card.image.width }}" height="{{ card.image.height }}" loading="lazy">
+                        {% endif %}
                         <h2><a href="{{ path('app_article', {section: section, slug: card.slug}) }}">{{ card.title }}</a></h2>
                         {% if dated %}
                             <p class="article-date"><time datetime="{{ card.publishedAt|date('c') }}">{{ card.publishedAt|date('j F Y') }}</time></p>

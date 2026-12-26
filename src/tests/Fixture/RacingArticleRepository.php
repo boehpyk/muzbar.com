@@ -11,6 +11,7 @@ use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\HeaderImage;
 
 /**
  * Delegates to the real repository, but its pre-check lies once: `isSlugTaken()` runs the
@@ -65,6 +66,11 @@ final class RacingArticleRepository implements ArticleRepository
     public function save(Article $article): void
     {
         $this->inner->save($article);
+    }
+
+    public function redescribeHeaderImage(ArticleId $id, HeaderImage $image): bool
+    {
+        return $this->inner->redescribeHeaderImage($id, $image);
     }
 
     public function remove(Article $article): void

@@ -11,6 +11,7 @@ use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\HeaderImage;
 
 /**
  * The collection of articles. No lock and no `holdSteady()`: Editorial reads no other context's
@@ -45,6 +46,16 @@ interface ArticleRepository
      *                          must not read through it again in this request.
      */
     public function save(Article $article): void;
+
+    /**
+     * Stores a new alt text for the article's current picture — only while the stored row still names
+     * `$image`'s key (M-4): a plain `save()` could bring back a key whose files are already discarded.
+     * An `Article` loaded earlier does not see the change.
+     *
+     * @return bool false, with nothing written, when the picture was replaced or removed, or the
+     *              article deleted, in the meantime
+     */
+    public function redescribeHeaderImage(ArticleId $id, HeaderImage $image): bool;
 
     /** Deletes the article. The caller has asked `assertDeletable()` first (E-11). */
     public function remove(Article $article): void;

@@ -19,6 +19,8 @@ runbook docs/infrastructure.md §*GDPR erasure*):
 - **A new table fails `ErasureCompletenessTest` until it is classified.** If it can hold anything about a person,
   delete it in its context's `PersonalDataHolder` *and* give Ann a row in the fixture; only otherwise add it to
   `HOLDS_NO_PERSON`. A new **column** holding a person in an exempt table is caught by nothing.
+- **It sees tables, not files.** Article pictures belong to no person; the first context that stores a member's picture
+  deletes its files in its own `PersonalDataHolder`, with its own test (ADR-0046).
 - **It classifies tables, not message types.** `messenger_messages` also holds `MatchSearchAlerts`, which carries
   the seller's id and stays in `failed` forever (found by `/verify`). A new queued message that names a person
   must be findable by their id or address, and gets a queued + `failed` copy in the fixture.

@@ -12,15 +12,18 @@ use App\Domain\Editorial\ValueObject\ArticleKind;
 use App\Domain\Editorial\ValueObject\ArticleSlug;
 use App\Domain\Editorial\ValueObject\GearBrandId;
 use App\Domain\Editorial\ValueObject\GearModelId;
+use App\Domain\Editorial\ValueObject\HeaderImage;
 use App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleIdType;
 use App\Infrastructure\Editorial\Persistence\Doctrine\Type\ArticleSlugType;
+use App\Infrastructure\Editorial\Persistence\Doctrine\Type\HeaderImageType;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * The `Article` aggregate's adapter (ADR-0007: implements the port, no `ServiceEntityRepository`).
- * A plain flush: no `version`, no lock (ADR-0041 decision 8).
+ * A plain flush: no `version`, no lock (ADR-0041 decision 8). `redescribeHeaderImage()` is the one
+ * compare-and-set, because there a lost race would name deleted files.
  *
  * `save()` is `DoctrineCategoryRepository::save()`'s shape: the unique index on `(kind, slug)` is
  * E-6's guarantee, so a race lost there is the same `ArticleSlugTaken` the handler's pre-check
@@ -95,6 +98,15 @@ final readonly class DoctrineArticleRepository implements ArticleRepository
             // key, and a UUIDv7 collision is not a case worth a branch. The EM is closed now.
             throw ArticleSlugTaken::in($article->kind(), $article->slug(), $e);
         }
+    }
+
+    public function redescribeHeaderImage(ArticleId $id, HeaderImage $image): bool
+    {
+        return 1 === (int) $this->entityManager->getConnection()->executeStatement(
+            "UPDATE editorial_article SET header_image = :image WHERE id = :id AND header_image->>'key' = :key",
+            ['image' => $image, 'id' => $id, 'key' => $image->key()],
+            ['image' => HeaderImageType::NAME, 'id' => ArticleIdType::NAME],
+        );
     }
 
     public function remove(Article $article): void

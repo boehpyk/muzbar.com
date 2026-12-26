@@ -17,7 +17,7 @@ Tailwind (admin UI) + hand-authored SCSS (public UI) · Doctrine · PostgreSQL 1
 Docker Compose · Traefik · Nginx.
 
 **Status (2026-12-25):** Phases 0, 1 and 2 are complete. Phase 3 is in progress: Directory, listing location,
-`search-near`, Editorial, the admin slices and `gear-reference` are built; **Billing is next**
+`search-near`, Editorial, the admin slices and `gear-reference` are built; **Images (5c–5i) are next**, then Billing
 ([roadmap](./docs/roadmap.md)). Still open from Phase 0: the Claude Code hooks from
 [docs/tooling.md](./docs/tooling.md). What each slice shipped, and why: [docs/history.md](./docs/history.md).
 
@@ -46,6 +46,7 @@ This file holds only what applies everywhere. The footguns and invariants of eac
 | [infrastructure](./.claude/rules/infrastructure.md) | Docker, env, nginx, logging, mail queue, Sentry, deploy |
 | [listing-form](./.claude/rules/listing-form.md) | The seller form and its Live Component |
 | [listing](./.claude/rules/listing.md) | Listing: values, publish, contact, relay, expiry, reminders, location |
+| [media](./.claude/rules/media.md) | Uploaded pictures: storage, processing, sweep, backup |
 | [moderation](./.claude/rules/moderation.md) | Admin moderation of listings and places |
 | [notification](./.claude/rules/notification.md) | Notification: search alerts and their mail |
 | [persistence](./.claude/rules/persistence.md) | Doctrine, DBAL and read models |
@@ -214,6 +215,9 @@ make console cmd="muzbar:identity:prune-challenges"              # a full run; e
 # Renewal reminders — run hourly at :23 UTC by Symfony Scheduler inside messenger-worker (ADR-0032)
 make console cmd="muzbar:listing:remind-renewals --limit=50"     # a hand run is the same code
 curl -s localhost:8080/health/ready | jq .jobs.challenge_pruning  # the backlog — the signal to trust
+# Uploaded pictures — the sweep runs daily at 03:41 UTC in messenger-worker (ADR-0046); back up the database first, then media
+make console cmd="muzbar:media:sweep --dry-run"                  # report only
+make media.dump                                                  # archive to backups/, straight after `make db.dump`
 # Seller-contact spam reports (read-only, ids only — map a buyer_id to an account with dbal:run-sql)
 make console cmd="muzbar:listing:spam-reports --limit=50"
 # Pre-launch "notify me" list (coming-soon stub at `/`, temporary — unmapped raw-DBAL table)

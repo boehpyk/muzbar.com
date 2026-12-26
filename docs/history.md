@@ -577,6 +577,16 @@ the "About" field (`Brand > Model` per line); a listing page shows ≤ 5 article
 listings, **model matches first, brand only when there are none**. Gear an article is about cannot be deleted.
 [ADR-0045](./adr/0045-gear-reference-a-curated-brand-and-model-list-in-editorial-matched-by-name-on-read.md)
 + ADR-0017/0019/0021/0027/0031/0041 amendments. **Migrate before the code** (`Version20261225150000`, `Version20261225200000`).
+`article-header-image` (2026-12-25) — Phase 3 item 5c: an article's one optional **header image** with required alt text
+(E-14…E-16), and the shared picture base for 5d–5i. `HeaderImage` is a value in one nullable `jsonb` column; Editorial's
+port `HeaderImages`, adapter `ArticleImages`, engine `Infrastructure/Media/MediaStore` (GD, in the request: JPEG, PNG or WebP,
+≤ 10 MiB, ≤ 25 MP → two WebP files, upright, no metadata, **original not kept**). Files before the row, discards after it;
+`muzbar:media:sweep` daily at 03:41 UTC, 7 days, **any doubt deletes nothing**. A `media` volume served by nginx at `/media/`;
+`disk` in `/health/ready`; `make media.dump`. Shown in the section lists, on the article page and as `og:image`.
+All 13 mutations bit; 25 MP uploads pass through FPM on the production image.
+[ADR-0046](./adr/0046-images-files-in-a-volume-behind-a-port-per-context-processed-by-gd-in-the-request.md)
++ ADR-0032/0041/0044 amendments, Constitution §3. **Migrate before or with the code** (`Version20261225220657`).
+
 One Phase 0 item still carries over — the Claude Code hooks from
 [docs/tooling.md](./tooling.md). Not covered by Sentry, by design: crash loops and pre-boot
 failures (owned by the deploy's image + stays-up checks and `jobs.messenger.stale`).

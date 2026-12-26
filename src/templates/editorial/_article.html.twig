@@ -8,5 +8,8 @@
         <p class="article-date"><time datetime="{{ article.publishedAt|date('c') }}">{{ article.publishedAt|date('j F Y') }}</time></p>
     {% endif %}
     <p class="article-lede">{{ article.lede }}</p>
+    {% if article.image is not null %}
+        <img class="article-image" src="{{ article_image(article.image, 'large') }}" alt="{{ article.image.alt.toString }}" width="{{ article.image.width }}" height="{{ article.image.height }}">
+    {% endif %}
     <div class="article-body">{{ article.text|article_markdown }}</div>
 </article>
