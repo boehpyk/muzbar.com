@@ -1542,7 +1542,8 @@ make console cmd="muzbar:media:sweep --dry-run"    # report only
 
 **`article-body` is never swept** (M-6, ADR-0046 amendment of 2026-12-26), so it is not in the report either. To delete one
 picture by hand, take it out of **every** article's text first, then remove its two files. The key is the 32 characters in its
-URL. This is final, and browsers that have seen it may keep a copy (`immutable`).
+URL. This is final, and browsers that have seen it may keep a copy (`immutable`). The query below finds the key only as the
+server writes it: a key typed with HTML entities (`&#97;` for `a`) still shows the picture and is not found.
 
 ```bash
 KEY=…   # 32 characters, 0-9 and a-f

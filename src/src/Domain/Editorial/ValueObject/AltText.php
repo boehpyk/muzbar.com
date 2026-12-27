@@ -7,7 +7,8 @@ namespace App\Domain\Editorial\ValueObject;
 use App\Domain\Editorial\Exception\InvalidAltText;
 
 /**
- * What a header image shows, for someone who cannot see it; also the page's `og:image:alt`. E-16:
+ * What a picture shows, for someone who cannot see it: an article's header image (also the page's
+ * `og:image:alt`), or a picture uploaded for its text. E-16:
  * 1–200 characters after trimming ASCII spaces (`mb_strlen`), **one line**, no control characters,
  * valid UTF-8.
  *

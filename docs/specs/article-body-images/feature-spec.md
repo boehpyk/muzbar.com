@@ -93,15 +93,16 @@ As the **admin**, I want **to put pictures between the paragraphs of an article*
 
 ### In the browser
 
-- [ ] **AC-12 [H]** With JavaScript: type, put the cursor in the middle, add a picture. The snippet appears at the cursor, nothing typed is lost, the focus is in the text with the
+- [x] **AC-12 [H]** With JavaScript: type, put the cursor in the middle, add a picture. The snippet appears at the cursor, nothing typed is lost, the focus is in the text with the
       cursor after the snippet, and the file and description fields are empty. No new tab opens. If text was selected, it is kept and the snippet follows it.
-- [ ] **AC-13 [H]** Ctrl+Z after an insertion removes the snippet, and once more undoes what was typed before it. Chrome and Firefox.
-- [ ] **AC-14 [H]** On a page where the text was never touched, the snippet goes to the **end** of the text.
-- [ ] **AC-15 [H]** A refusal is shown next to the button; the file, the description and the article's text stay. A lost connection, an ended session and a file over nginx's 16 MB say
+- [ ] **AC-13 [H]** Ctrl+Z after an insertion removes the snippet, and pressing it again goes on to undo what was typed before, in the order the browser keeps. Chromium has one
+      history for the whole page, so a description typed after the text takes one press of its own. No typed text is lost. Chrome and Firefox.
+- [x] **AC-14 [H]** On a page where the text was never touched, the snippet goes to the **end** of the text.
+- [x] **AC-15 [H]** A refusal is shown next to the button; the file, the description and the article's text stay. A lost connection, an ended session and a file over nginx's 16 MB say
       that no picture was added and what to check. Pressing again is always safe.
 - [ ] **AC-16 [H]** Keyboard only: choose, describe, add, go on typing. A screen reader hears "Adding…" and the result. No `alert()` and no `prompt()`. A second press while one is being sent does nothing.
-- [ ] **AC-17 [H]** Without JavaScript: the answer opens in a new tab with the picture and the snippet; the article page keeps its unsaved text.
-- [ ] **AC-18 [H]** On a phone-wide public page the picture stays inside the column, and the text does not jump while it loads.
+- [x] **AC-17 [H]** Without JavaScript: the answer opens in a new tab with the picture and the snippet; the article page keeps its unsaved text.
+- [x] **AC-18 [H]** On a phone-wide public page the picture stays inside the column, and the text does not jump while it loads.
 - [x] **AC-19 [T]** The script writes no HTML from a string (`innerHTML`, `insertAdjacentHTML`, `outerHTML` do not occur).
 
 ### Files, and nothing else moved

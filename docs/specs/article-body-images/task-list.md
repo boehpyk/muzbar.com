@@ -45,6 +45,11 @@
 
 ## Close
 - [ ] T14 [owner + devops]: hand checks on dev, AC-12 to AC-18: Chrome and Firefox, a phone, a screen reader, JavaScript off. Write each result here.
+      **2026-12-27, scripted in Chromium only (`/verify`):** AC-12, 14, 15, 17, 18 pass (AC-18 at 375 px wide with a delayed picture: no layout shift).
+      AC-13: the first Ctrl+Z removes the snippet. The second does **not** reach the text if the description was typed after it: Chromium keeps one
+      undo history per page, so that press goes to the emptied description field (and moves the focus there); the third undoes the text. Nothing is lost.
+      AC-16: tab order, `role="status"`, one request for two presses, focus back in the text: pass.
+      **Left for the owner:** Firefox (AC-13), a screen reader (AC-16), a real phone.
 - [x] T15: docs (disk figures are recorded at the deploy, T17).
       `.claude/rules/editorial.md`: the "images as alt text" rule becomes E-13's new form; the server writes the snippet; the markup the script reads; changing the URL shape or directory turns every existing body picture into text.
       `.claude/rules/media.md`: M-6; `article-body` is unclaimed on purpose, **never claim it with a search of the raw text**; `ArticleImages` does not cover it.

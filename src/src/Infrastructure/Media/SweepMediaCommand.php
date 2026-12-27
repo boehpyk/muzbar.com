@@ -14,14 +14,18 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Deletes the stored files no row names any more (ADR-0046 decision 8). The Scheduler runs it daily
- * at 03:41 UTC inside `messenger-worker`; a hand run is the same code.
+ * Deletes the files no row names any more from the directories a `MediaReferences` claims (ADR-0046
+ * decision 8). The Scheduler runs it daily at 03:41 UTC inside `messenger-worker`; a hand run is the
+ * same code.
+ *
+ * M-6: `article-body` is unclaimed ON PURPOSE and never swept, because no row names its pictures
+ * (`BodyPictures`). Its absence from the report is not a forgotten registration.
  *
  * M-5: EVERY DOUBT ENDS IN "DELETE NOTHING". The originals are not kept, so a wrong delete is final.
  * All lists are read and all deletions worked out before the first one is made. No catch: an
  * exception propagates — exit ≠ 0, `critical` → Sentry — and nothing has been deleted yet.
  *
- * A file in use or in upload is safe: its key is written to a row seconds after the file, and is
+ * In a claimed directory, a file in use or in upload is safe: its key is written to a row seconds after the file, and is
  * never used again once dropped (an owner that rewrites a row without new files must check that the
  * row still names the key: `ArticleRepository::redescribeHeaderImage()`), so a file unreferenced after 7 days stays unreferenced.
  *
