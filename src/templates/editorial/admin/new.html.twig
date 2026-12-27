@@ -6,11 +6,16 @@
     <h1>New article</h1>
 
     {# Save draft only (Q1): nothing goes public before its preview has been seen on the edit page. #}
-    {{ form_start(form) }}
-        {# Root-level errors (an invalid CSRF token) land on the form, not a field. #}
-        {{ form_errors(form) }}
-        {{ form_rest(form) }}
-    {{ form_end(form) }}
+    {# The script puts the picture form's answer into the text field. #}
+    <div data-controller="article-picture">
+        {{ form_start(form) }}
+            {# Root-level errors (an invalid CSRF token) land on the form, not a field. #}
+            {{ form_errors(form) }}
+            {{ form_rest(form) }}
+        {{ form_end(form) }}
+
+        {{ include('editorial/_picture_form.html.twig') }}
+    </div>
 
     <p><a href="{{ path('admin_article_index') }}">Back to articles</a></p>
 {% endblock %}

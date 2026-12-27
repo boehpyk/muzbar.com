@@ -1518,6 +1518,14 @@ docker compose exec -T app php bin/console muzbar:media:sweep --dry-run
 docker compose start messenger-worker
 ```
 
+`missing 0` says nothing about the pictures inside article texts: no row names them. Compare their number in the archive with
+the volume; the two must be equal (after a restore over an existing volume, the volume may have more):
+
+```bash
+tar -tf "$MEDIA" | grep -c 'article-body/.*\.webp$'
+docker compose exec -T app sh -c 'ls /srv/media/article-body | grep -c "\.webp$"'
+```
+
 Rehearse with step 5b of *Restore rehearsal (runbook)*.
 
 ### The sweep
@@ -1530,6 +1538,18 @@ non-zero and reaches Sentry as `critical`. A day the worker is down is skipped, 
 
 ```bash
 make console cmd="muzbar:media:sweep --dry-run"    # report only
+```
+
+**`article-body` is never swept** (M-6, ADR-0046 amendment of 2026-12-26), so it is not in the report either. To delete one
+picture by hand, take it out of **every** article's text first, then remove its two files. The key is the 32 characters in its
+URL. This is final, and browsers that have seen it may keep a copy (`immutable`). The query below finds the key only as the
+server writes it: a key typed with HTML entities (`&#97;` for `a`) still shows the picture and is not found.
+
+```bash
+KEY=…   # 32 characters, 0-9 and a-f
+echo "SELECT id, kind, slug FROM editorial_article WHERE text LIKE '%$KEY%'" \
+  | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'   # expect no rows
+docker compose exec -T app rm -v "/srv/media/article-body/$KEY-large.webp" "/srv/media/article-body/$KEY-thumb.webp"
 ```
 
 ### Disk monitor (owner, once)

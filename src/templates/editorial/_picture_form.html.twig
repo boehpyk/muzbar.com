@@ -1,0 +1,12 @@
+{# Adds a picture to the text, on the new and the edit page. Its own form and route, outside the article's
+   form. The answer opens in a new tab, so without JavaScript the unsaved text stays where it is; with it,
+   `article_picture_controller.js` (on the element around both forms) puts the answer into the text. #}
+<section aria-labelledby="body-picture-heading">
+    <h2 id="body-picture-heading">Add a picture to the text</h2>
+    <p>You get the picture’s Markdown for the text. It belongs on a line of its own, where the picture should be.</p>
+
+    {{ form_start(bodyPictureForm, {attr: {target: '_blank', 'data-action': 'submit->article-picture#add'}}) }}
+        {{ form_rest(bodyPictureForm) }}
+        <p role="status" data-article-picture-target="status"></p>
+    {{ form_end(bodyPictureForm) }}
+</section>

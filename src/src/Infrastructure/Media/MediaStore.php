@@ -70,6 +70,19 @@ final readonly class MediaStore
         return '/media/'.$directory.'/'.self::fileName($key, $size);
     }
 
+    /**
+     * The stored large picture's width and height, read from its header; null when the file is missing
+     * or no picture.
+     *
+     * @return array{int, int}|null
+     */
+    public function sizeOf(string $directory, string $key): ?array
+    {
+        $header = @getimagesize($this->mediaDir.'/'.$directory.'/'.self::fileName($key, 'large'));
+
+        return false !== $header ? [$header[0], $header[1]] : null;
+    }
+
     /** Best effort and never throws: what is left behind is swept. A missing file is what we want. */
     public function discard(string $directory, string $key): void
     {

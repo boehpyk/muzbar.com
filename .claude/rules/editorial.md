@@ -23,9 +23,14 @@ paths:
   so "another Article article" was the naive message. Don't rebuild it in the controller.
 - **`article_markdown` is the only `is_safe` output under `templates/editorial/`**; `|raw` and
   `autoescape false` there fail `EditorialIsolationTest`. Its config is E-13: `html_input: strip` (not
-  `escape`), `allow_unsafe_links: false`, images as alt text (renderer above core's priority),
+  `escape`), `allow_unsafe_links: false`, an image as its alt text unless it is a stored body picture of ours (renderer above core's priority),
   `ExternalLinkExtension` with `rel="noopener"` only — no `nofollow`, no new window. Any change or
   `league/commonmark` upgrade re-runs `ArticleMarkdownTest`.
+- **Body pictures** (ADR-0041/0046 amendments of 2026-12-26): `BodyPictures` is the one place that knows the directory, the URL shape and
+  the snippet. Changing the directory or the shape turns every picture already in a text into its alt text. `src`, `width` and `height` come from
+  the file, never from the text. The **server** writes and escapes the snippet; the script only inserts it.
+- **`article_picture_controller.js` reads the answer page of `admin_article_picture`**: `[data-article-picture-snippet]` (its `value`) on a 200,
+  `[data-article-picture-refusal]` (its text) on a 422, never both. `ArticleBodyPictureTest` pins it.
 - **CommonMark emits `rel` before `href`** (`<a rel="noopener" href=…>`) — match the attribute, not
   the order. A `<javascript:…>` autolink renders with **no** `href`; assert no `href` carries the
   scheme, not that the text is gone.

@@ -23,6 +23,9 @@ runbook docs/infrastructure.md §*Media (runbook)*):
 - **The sweep deletes nothing on any doubt (M-5)**: an owner's list that throws, or that is empty while its directory has
   files due, or two owners on one directory. Never add a catch there. Originals are not kept, so a wrong delete is final.
 - **A context that forgets to register leaks files instead of losing them**: unclaimed directories are never swept.
+- **`article-body` is unclaimed on purpose (M-6)**: only an article's Markdown names a body picture, and its key may wait in an unsaved text or come
+  back later, so the application never deletes one. **Never claim it with a search of the raw text**: that misses what the renderer accepts
+  (`&#97;` is an `a`) and loses late-saved pictures. `ArticleImages` answers for `articles` only.
 - **Judge the bytes, before decoding**: size, sniffed type, pixels from the header. Never the client's name or MIME type.
 - **Free the original before rotating, and rotate the large copy.** Rotating 25 MP needs a second 95 MiB bitmap. Through
   FPM on the production image all formats pass at 256M and still at 200M; PNG fails at 120M (measured 2026-12-25).

@@ -7,10 +7,13 @@ namespace App\Domain\Editorial\Exception;
 /**
  * A picture that cannot be an article's header image. Fixed messages, shown to the admin as they are
  * (`malformed()` apart: no form can cause it). The input is never echoed.
+ *
+ * `missing()`, `unusable()`, `tooLarge()` and `tooManyPixels()` also refuse a picture for the article's
+ * text: the rules are the same, and a second copy of the sentences would be worse than the name.
  */
 final class InvalidHeaderImage extends \DomainException
 {
-    /** No file was sent and the article has no picture to keep. */
+    /** No file was sent, and there is none to keep: the article has no picture, or it is one for its text. */
     public static function missing(): self
     {
         return new self('Choose a picture.');

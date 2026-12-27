@@ -253,6 +253,31 @@ final class SweepMediaCommandTest extends KernelTestCase
         self::assertSame(1, substr_count((string) file_get_contents($log, false, null, $offset), 'media sweep run'), 'The line reaches the log although nothing failed.');
     }
 
+    /** article-body-images AC-20 (M-6): nothing claims `article-body`, so nothing in it is ever deleted. */
+    public function testBodyPicturesNoArticleNamesSurviveTheSweepThatDeletesAHeaderImageOrphan(): void
+    {
+        $this->boot();
+        ArticleFactory::new()->illustrated(self::key('1'))->create();
+        foreach (['articles' => ['1', '2'], 'article-body' => ['3', '4']] as $directory => $keys) {
+            foreach ($keys as $hex) {
+                foreach (self::filesOf(self::key($hex)) as $name) {
+                    self::put($directory, $name, 400 * 86400, time());
+                }
+            }
+        }
+
+        $tester = $this->wiredSweep();
+        $tester->execute([]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringContainsString('articles: kept 2, deleted 2, missing 0', $tester->getDisplay());
+        self::assertSame(self::filesOf(self::key('1')), self::storedFiles());
+        self::assertSame(
+            [...self::filesOf(self::key('3')), ...self::filesOf(self::key('4'))],
+            self::storedFiles('article-body'),
+        );
+    }
+
     private function boot(): void
     {
         self::bootKernel();

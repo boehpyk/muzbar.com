@@ -280,4 +280,38 @@ final class MediaStoreTest extends TestCase
         self::assertSame(2, $written, 'Both writes were attempted.');
         self::assertSame([], $left);
     }
+
+    // ---------------------------------------------------------------- article-body-images: sizeOf()
+
+    public function testSizeOfSaysTheLargeFilesWidthAndHeight(): void
+    {
+        $image = $this->keep(self::plain(3000, 2000));
+
+        self::assertSame([1600, 1067], $this->store->sizeOf('articles', $image->key));
+        self::assertNull($this->store->sizeOf('article-body', $image->key), 'Only the directory asked about.');
+    }
+
+    public function testSizeOfIsNullWhenTheLargeFileIsMissing(): void
+    {
+        $image = $this->keep(self::plain(40, 20));
+        unlink(self::mediaDir().'/articles/'.$image->key.'-large.webp');
+
+        self::assertNull($this->store->sizeOf('articles', $image->key), 'The thumbnail is still there and is not asked.');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function noPictures(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'not an image' => ['just words'];
+    }
+
+    #[DataProvider('noPictures')]
+    public function testSizeOfIsNullForAFileThatIsNoPicture(string $contents): void
+    {
+        $image = $this->keep(self::plain(40, 20));
+        file_put_contents(self::mediaDir().'/articles/'.$image->key.'-large.webp', $contents);
+
+        self::assertNull($this->store->sizeOf('articles', $image->key));
+    }
 }

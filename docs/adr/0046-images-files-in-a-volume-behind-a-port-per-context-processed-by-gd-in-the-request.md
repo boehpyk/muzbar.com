@@ -71,3 +71,19 @@ database row **cannot commit together**.
 2. **A refused write discards the files it has just stored.** A listing can fill up or be deleted while the picture is
    being decoded. A domain refusal proves that nothing was committed; any other failure still cleans up nothing.
 3. **Decision 7's compare-and-set is one way to keep a list from naming discarded files.** Photos use a row lock.
+
+### Amendment, 2026-12-26 — pictures inside an article's text ([spec](../specs/article-body-images/feature-spec.md); plan D1, D2)
+
+A **body picture** is named only by the Markdown of a text, so four decisions read differently for it. The owner
+approved this on 2026-12-26.
+
+1. **Decision 2: it has no port and no command.** An upload changes no aggregate and nothing inside the hexagon would
+   call the port (Constitution §4.3; ADR-0041 decision 6 left Markdown without one for the same reason). `BodyPictures`,
+   in Editorial's Infrastructure, uses `MediaStore` directly.
+2. **Decision 3: it is a value of no aggregate.** `Article` does not read its own text.
+3. **Decision 7 does not apply**: no row names the file, so there is no order to keep.
+4. **Decision 8: its directory, `article-body`, is unclaimed on purpose, so the application never deletes a body
+   picture (M-6).** The sweep is safe because a key reaches a row seconds after its file and never comes back once
+   dropped. Here the key may wait for weeks in an unsaved text, and may return from another article or an undo.
+   Deriving the keys from the texts would lose both kinds, for good. The cost is about 0.4 MB per unused picture. A
+   picture that must go is deleted by hand (runbook).

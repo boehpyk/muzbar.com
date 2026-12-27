@@ -34,14 +34,20 @@ final readonly class ArticleImages implements HeaderImages, MediaReferences
         try {
             $stored = $this->store->keep(self::DIRECTORY, $uploadedFile);
         } catch (UnusableUpload $e) {
-            throw match ($e->reason) {
-                'unusable' => InvalidHeaderImage::unusable(),
-                'too_large' => InvalidHeaderImage::tooLarge(),
-                'too_many_pixels' => InvalidHeaderImage::tooManyPixels(),
-            };
+            throw self::refusal($e);
         }
 
         return HeaderImage::of($stored->key, $stored->width, $stored->height, $alt);
+    }
+
+    /** The refusal in Editorial's words, for a header image and for a picture in the text alike. */
+    public static function refusal(UnusableUpload $e): InvalidHeaderImage
+    {
+        return match ($e->reason) {
+            'unusable' => InvalidHeaderImage::unusable(),
+            'too_large' => InvalidHeaderImage::tooLarge(),
+            'too_many_pixels' => InvalidHeaderImage::tooManyPixels(),
+        };
     }
 
     public function discard(HeaderImage $image): void

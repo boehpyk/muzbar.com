@@ -59,7 +59,7 @@ final class ArticleFormType extends AbstractType
                     : 'Lower-case letters, digits and single hyphens. Leave blank to derive it from the title.',
             ] + $text)
             ->add('lede', TextareaType::class, ['label' => 'Lede', 'attr' => ['rows' => 3], 'help' => 'One paragraph, no line breaks. It is also the page description search engines show.'] + $text)
-            ->add('text', TextareaType::class, ['label' => 'Text', 'attr' => ['rows' => 25], 'help' => 'Markdown. Start headings at ## — the title is the page’s only top-level heading.'] + $text)
+            ->add('text', TextareaType::class, ['label' => 'Text', 'attr' => ['rows' => 25, 'data-article-picture-target' => 'text'], 'help' => 'Markdown. Start headings at ## — the title is the page’s only top-level heading.'] + $text)
             ->add('about', TextareaType::class, ['label' => 'About', 'attr' => ['rows' => 5], 'help' => 'Optional. Brands and models from the gear list, one per line: “Roland” or “Roland > SH-200”. A model alone does not include its brand.'] + $text)
             ->add('save', SubmitType::class, ['label' => $options['save_label']]);
 
